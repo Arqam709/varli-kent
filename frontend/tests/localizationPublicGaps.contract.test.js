@@ -578,7 +578,9 @@ test('11. legacy examples remain translated but only submitted reviews are rende
 
   const source = await read('pages/HomePage.jsx')
   assert.match(source, /isSectionVisible\('testimonials'\) && reviews\.length > 0/)
-  assert.ok(source.includes('reviews.slice(0, 3)'))
+  assert.match(source, /read\('\/reviews'.*item\?\.visible !== false && item\?\.text/)
+  assert.match(source, /<HomeRail>\s*\{reviews\.map\(/)
+  assert.doesNotMatch(source, /reviews\.slice\(/)
   assert.ok(!source.includes('t.testimonials.items'))
 })
 

@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { homeContacts, isListingPlatform, loadGalleries, projectInfo } from '../src/lib/homeShowcase.js'
 import { homeUI, serviceInterest } from '../src/lib/homeUI.js'
 import { installHomeMotion } from '../src/lib/homeMotion.js'
+import { connectRail, visibleEntries } from '../src/lib/homeRail.js'
 import translations from '../src/locales/translations.js'
 
 const signal = () => new AbortController().signal
@@ -108,7 +109,7 @@ test('cards respect localised copy, captions, legacy data and video', () => {
   assert.equal(projectInfo({}, 'tr', 'Mimarlık').title, 'Mimarlık')
 })
 
-test('listing platforms stay separate from references', () => {
+test('listing platforms can be labelled separately from project references', () => {
   for (const name of ['Sahibinden', 'Hepsi Emlak', 'EmlakJet']) assert.ok(isListingPlatform({ name }))
   assert.equal(isListingPlatform({ name: 'Örnek Yapı' }), false)
 })
@@ -192,4 +193,71 @@ test('service pages have complete briefs and preserve the shared contact categor
       assert.ok(FALLBACK_CONTACT_INTERESTS.some(item => item.id === serviceInterest(service)))
     }
   }
+})
+
+test('logo and review windows wrap without duplicates or missing the last slide', () => {
+  assert.deepEqual(visibleEntries([], 0, 3), [])
+  assert.deepEqual(visibleEntries([1, 2], 0, 3), [1, 2])
+  assert.deepEqual(visibleEntries([1, 2, 3], 0, 3), [1, 2, 3])
+  assert.deepEqual(visibleEntries([1, 2, 3, 4, 5, 6], 5, 3), [6, 1, 2])
+  const list = Array.from({ length: 10 }, (_, i) => i)
+  assert.deepEqual(list.flatMap(i => visibleEntries(list, i, 1)), list)
+})
+
+test('rotation respects the viewport, timer, motion preference, manual input and unmount', t => {
+  const root = new EventTarget()
+  const doc = new EventTarget()
+  const preference = Object.assign(new EventTarget(), { matches: false })
+  let notify, timeout, state, disconnected = false
+  const fake = {
+    window: { matchMedia: () => preference },
+    document: doc,
+    getComputedStyle: () => ({ direction: 'ltr' }),
+    IntersectionObserver: class {
+      constructor(fn) { notify = isIntersecting => fn([{ isIntersecting }]) }
+      observe(target) { assert.equal(target, root) }
+      disconnect() { disconnected = true }
+    },
+    setTimeout(fn, ms) { assert.equal(ms, 5000); timeout = fn; return fn },
+    clearTimeout(id) { if (id === timeout) timeout = undefined },
+  }
+  for (const [key, value] of Object.entries(fake)) {
+    const old = Object.getOwnPropertyDescriptor(globalThis, key)
+    t.after(() => old ? Object.defineProperty(globalThis, key, old) : delete globalThis[key])
+    Object.defineProperty(globalThis, key, { value, configurable: true })
+  }
+
+  const click = step => {
+    root.closest = () => ({ hasAttribute: name => name === 'data-toggle' && !step, dataset: { step } })
+    root.dispatchEvent(new Event('click'))
+  }
+  const stop = connectRail(root, 6, value => { state = value })
+  assert.equal(timeout, undefined)
+  notify(true)
+  timeout()
+  assert.equal(state.index, 1)
+  click('-1')
+  click('-1')
+  assert.equal(state.index, 5)
+  click('1')
+  assert.equal(state.index, 0)
+  click()
+  assert.equal(timeout, undefined)
+  click()
+  assert.equal(typeof timeout, 'function')
+  doc.hidden = true
+  doc.dispatchEvent(new Event('visibilitychange'))
+  assert.equal(timeout, undefined)
+  doc.hidden = false
+  doc.dispatchEvent(new Event('visibilitychange'))
+  assert.equal(typeof timeout, 'function')
+  preference.matches = true
+  preference.dispatchEvent(new Event('change'))
+  assert.equal(timeout, undefined)
+  click('1')
+  assert.deepEqual(state, { index: 1, paused: true })
+  stop()
+  assert.ok(disconnected)
+  click('1')
+  assert.equal(state.index, 1)
 })

@@ -23,6 +23,7 @@ test('every language has the same six service covers and the two property action
     assert.equal(new Set(cards.map(card => card.url)).size, 6)
     for (const [index, card] of cards.entries()) {
       assert.equal(card.tile, index)
+      assert.equal(card.cover, index === 0 ? '/images/serviceCovers.webp' : '/images/' + card.intent + '.webp')
       assert.ok(card.title.trim() && card.detailText.trim())
     }
     for (const request of ['selling', 'buying']) {

@@ -274,21 +274,10 @@
   background:var(--vk-section-dark);
   color:var(--vk-section-light);
 }
-.vk-home #references .vk-logos,
-.vk-home #references .vk-review-wrap,
 .vk-home #references .vk-request-samples .vk-wrap {
   padding-top:clamp(2.75rem,4.8vw,5rem);
   padding-bottom:clamp(2.75rem,4.8vw,5rem);
 }
-.vk-home #references .vk-review-wrap > :first-child { margin-bottom:clamp(1.65rem,3vw,2.65rem); }
-.vk-home #references .vk-review-wrap article { overflow-wrap:anywhere; min-width:0; border-radius:.65rem; }
-.vk-home #references .vk-review-wrap h2 { overflow-wrap:anywhere; text-wrap:balance; }
-.vk-home #partners .vk-logo-frame { max-height:6rem; }
-.vk-home #partners .vk-logo-frame img.rounded-full { width:auto; aspect-ratio:1; }
-.vk-home #partners .vk-logo-frame:empty { display:none; }
-.vk-home #partners[data-tone=dark] .vk-logo-frame img { filter:drop-shadow(0 0 1px #f7eed4a6); }
-.vk-home #partners .vk-logos > [dir=ltr]:focus-within .w-max,
-.vk-home #partners .vk-logos > [dir=ltr]:hover .w-max { animation-play-state:paused !important; }
 .vk-home #services { position:relative; }
 .vk-home #references + #services::before,
 .vk-home #references + #services::after {
@@ -353,13 +342,6 @@
   .vk-home .vk-steps p { font-size:.98rem; line-height:1.45; }
   .vk-home .vk-journey-head .vk-kicker { letter-spacing:.25em; }
   .vk-home .vk-journey-head h2 { font-size:clamp(1.55rem,5vw,2.2rem); }
-  .vk-home #references .vk-review-wrap article { padding:1.25rem; }
-  .vk-home #references .vk-review-wrap article > :last-child { margin-top:1.15rem; padding-top:.85rem; }
-  .vk-home #references .vk-review-wrap article > :first-child { margin-bottom:.75rem; }
-  .vk-home #references .vk-review-wrap .grid { gap:.9rem; }
-  .vk-home #references .vk-review-wrap, .vk-home #references .vk-logos { padding-top:2.45rem; padding-bottom:2.45rem; }
-  .vk-home #partners .vk-logo-frame { max-height:4rem; max-width:34vw; }
-  .vk-home #partners .vk-logo-frame + span { font-size:.82rem; }
 }
 @media (max-width:720px) {
   .vk-home #services .vk-wrap { padding-top:2.8rem; padding-bottom:2.8rem; row-gap:1.35rem; }

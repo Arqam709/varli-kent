@@ -1,9 +1,15 @@
-/* These two sheets of six photographs share the same 2 x 3 order. Their natural aspect
-   ratios differ. Crop around the centre of each tile without stretching it. */
+/* Only the original plan uses the service contact sheet. Keep the centre
+   of each before/after image aligned across the card and detail view. */
 .vk-pick .vk-cover-frame::before { padding-top:56.25%; }
-.vk-pick .vk-cover-frame img { height:355.5556%; top:-9.2593%; }
-.vk-pick .vk-cover-frame[data-tile="2"] img, .vk-pick .vk-cover-frame[data-tile="3"] img { top:-127.7778%; }
-.vk-pick .vk-cover-frame[data-tile="4"] img, .vk-pick .vk-cover-frame[data-tile="5"] img { top:-246.2963%; }
+.vk-pick .vk-cover-frame[data-tile="0"] img { height:355.5556%; top:-9.2593%; }
+.vk-home .vk-pick .vk-cover-frame:not([data-tile="0"]) img,
+.vk-view[data-kind="service"] .vk-canvas .vk-cover-frame:not([data-tile="0"]) img {
+  left:0; top:0; width:100%; height:100%; max-width:none; max-height:none;
+  object-fit:cover; object-position:center; transform:scale(1); transform-origin:center;
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .vk-home .vk-pick:hover .vk-cover-frame:not([data-tile="0"]) img { transform:scale(1.045); }
+}
 .vk-view[data-kind="service"] .vk-cover-frame::before { padding-top:66.6667%; }
 .vk-case .vk-cover-frame::before, .vk-case-page .vk-cover-frame::before { padding-top:44.4444%; }
 .vk-case .vk-cover-frame img, .vk-case-page .vk-cover-frame img { transform:scale(1.065); }

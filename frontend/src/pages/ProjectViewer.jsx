@@ -51,7 +51,7 @@ export default function ProjectViewer({ projects, index, routes, onSelect, onClo
         <div className="vk-canvas">
           {current.intent ? (
             <span aria-hidden="true" className="vk-cover-frame" data-tile={current.tile}>
-              <img src="/images/serviceCovers.webp" alt="" />
+              <img src={current.cover} key={current.cover} alt="" />
             </span>
           ) : video
             ? <video key={current.url} src={current.url} controls preload="metadata" playsInline aria-label={title} />

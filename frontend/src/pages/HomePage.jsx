@@ -14,6 +14,7 @@ import HomeExamplePage from './HomeExamplePage'
 import { serviceHighlights } from '../lib/homeHighlights.js'
 import ProjectViewer from './ProjectViewer'
 import HomeQuote from './HomeQuote'
+import HomeRail from './HomeRail'
 import useHomeProjects from './useHomeProjects'
 import { useLanguage } from '../contexts/LanguageContext'
 import usePageContent from '../lib/usePageContent'
@@ -24,6 +25,7 @@ import { enquiryCopy, revisedCopy } from '../lib/enquiry'
 import './homeEnquiry.css'
 import './homeSections.css'
 import './homePortfolio.css'
+import './homeReferences.css'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -401,54 +403,6 @@ function FeaturedCarousel({ loading, featured, t, cms, navigate, C, mv, vp, Sect
   )
 }
 
-function PartnersMarquee({ partners, nameColor, edgeColor }) {
-  const reduce = useReducedMotion()
-  if (!partners.length) return null
-
-  const LOOP_THRESHOLD = 5
-  const shouldLoop = !reduce && partners.length > LOOP_THRESHOLD
-  const track = shouldLoop ? [...partners, ...partners] : partners
-  const duration = Math.max(partners.length * 4, 18)
-  // Fewer logos get much more room to breathe; the strip only shrinks once
-  // there are enough companies that it actually needs to loop.
-  const boxSize = partners.length <= 3 ? 152 : partners.length <= 5 ? 128 : partners.length <= 9 ? 104 : 84
-
-  const Logo = ({ pr }) => {
-    const inner = (
-      <div className="flex flex-col items-center gap-4 px-4 md:px-8 shrink-0">
-        {pr.logo && <div className="vk-logo-frame flex items-center justify-center transition-transform duration-300 hover:scale-105" style={{ height: boxSize, width: boxSize * (pr.circular ? 1 : 1.7), maxWidth: '34vw' }}>
-          <img
-            src={pr.logo} loading="lazy" alt="" onError={e => { e.currentTarget.hidden = true }}
-            className={pr.circular ? 'h-full w-full rounded-full object-cover ring-1 ring-black/10' : 'max-h-full max-w-full object-contain'}
-          />
-        </div>}
-        <span className="text-sm md:text-base font-semibold tracking-wide text-center" style={{ color: nameColor, maxWidth: 'min(72vw, 17rem)', overflowWrap: 'anywhere' }}>{pr.name}</span>
-      </div>
-    )
-    return /^https?:\/\//i.test(pr.link) ? (
-      <a href={pr.link} target="_blank" rel="noopener noreferrer" className="cursor-pointer">{inner}</a>
-    ) : inner
-  }
-
-  // The scroll/fan-out motion is a visual device, not text — it must always
-  // run left-to-right and lay out in source order, even on the Arabic (RTL)
-  // site, otherwise the RTL flex-direction flip fights the translateX
-  // keyframes and the whole strip ends up rendering off-screen.
-  return (
-    <div dir="ltr" className="relative overflow-hidden">
-      {shouldLoop && (
-        <>
-          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 md:w-28" style={{ background: `linear-gradient(to right, ${edgeColor}, transparent)` }} />
-          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 md:w-28" style={{ background: `linear-gradient(to left, ${edgeColor}, transparent)` }} />
-        </>
-      )}
-      <div className={shouldLoop ? 'flex w-max' : 'flex flex-wrap items-center justify-center gap-y-10'} style={shouldLoop ? { animation: `vk-marquee ${duration}s linear infinite` } : undefined}>
-        {track.map((pr, i) => <Logo key={`${pr._id}-${i}`} pr={pr} />)}
-      </div>
-    </div>
-  )
-}
-
 // Decorative elevation for the consultation block. No project data or measurements.
 function BuildingStudy() {
   return (
@@ -507,7 +461,6 @@ function HomeLanding({ examples, content }) {
   const bg = (key) => sectionBackground(key, bandFor(key), DEFAULT_BANDS, SECTION_BG, CANONICAL_BG)
   const isDark = (key) => bandFor(key) === 'dark'
   const fg = (key) => (isDark(key) ? C.marble : C.charcoal)
-  const fgMuted = (key) => (isDark(key) ? C.mutedOnDark : C.muted)
   const prefersReducedMotion = useReducedMotion()
   const { settings } = useSiteSettings()
   const contacts = homeContacts(settings)
@@ -539,7 +492,6 @@ function HomeLanding({ examples, content }) {
     body: revisedCopy(cms('trustBody', ''), '', t.trust.body),
   }
   const hasNote = Boolean(note?.heading || note?.body)
-  const references = partners.filter(partner => !isListingPlatform(partner))
   const platforms = partners.filter(isListingPlatform)
 
   useEffect(() => {
@@ -560,8 +512,9 @@ function HomeLanding({ examples, content }) {
     return () => controller.abort()
   }, [])
 
-  const hasProof = (isSectionVisible('partners') && references.length > 0)
-    || (isSectionVisible('testimonials') && reviews.length > 0)
+  const hasPartners = isSectionVisible('partners') && partners.length > 0
+  const hasReviews = isSectionVisible('testimonials') && reviews.length > 0
+  const hasProof = hasPartners || hasReviews
   const showReferenceRequest = location.hash === '#references' && proofReady && !hasProof
 
   // A fragment keeps the examples open on Back and on direct links.
@@ -661,61 +614,55 @@ function HomeLanding({ examples, content }) {
 
         {(hasProof || showReferenceRequest) && (
           <div id="references" tabIndex={-1}>
-            {/* ── PARTNERS ── */}
-            {isSectionVisible('partners') && references.length > 0 && (
-              <section id="partners" data-tone={bandFor('partners')} aria-label={t.accessibility?.partnersSection} style={{ backgroundColor: bg('partners'), color: fg('partners') }}>
-                <div className="vk-wrap vk-logos">
-                  <h2>{cms('partnersLabel', t.partners.label)}</h2>
-                  <PartnersMarquee partners={references} edgeColor={bg('partners')} nameColor={fg('partners')} />
-                </div>
-              </section>
-            )}
-
-            {/* ── TESTIMONIALS ── */}
-            {isSectionVisible('testimonials') && reviews.length > 0 && (
-              <section id="reviews" data-tone={bandFor('testimonials')} aria-label={t.accessibility?.testimonialsSection} style={{ backgroundColor: bg('testimonials')}}>
-                <div style={{ height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.53), transparent)' }} />
-                <div className="vk-review-wrap mx-auto max-w-7xl px-6 py-20">
-                  <motion.div initial="hidden" whileInView="show" viewport={vp} variants={stagger(0.09)} className="mb-14 text-center">
-                    <motion.div variants={mv.fadeIn()}><SectionLabel dark={isDark('testimonials')}>{cms('testimonialsLabel', t.testimonials?.label || 'Client Stories')}</SectionLabel></motion.div>
-                    <div className="overflow-hidden">
-                      <motion.h2 variants={mv.clipReveal(0.05)} style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.9rem, 4vw, 2.8rem)', color: fg('testimonials') }}>
-                        {cms('testimonialsHeading', t.testimonials?.heading || 'What Our Clients Say')}
-                      </motion.h2>
-                    </div>
-                  </motion.div>
-
-                  <div className={`mx-auto grid gap-6 ${
-                    reviews.length === 1 ? 'max-w-2xl' : reviews.length === 2 ? 'max-w-4xl md:grid-cols-2' : 'md:grid-cols-3'
-                  }`}>
-                    {reviews.slice(0, 3).map((item, i) => (
-                      <motion.article key={item._id || i} initial="hidden" whileInView="show" viewport={vp}
-                        variants={reviews.length < 3 ? mv.slideUp() : i === 0 ? mv.slideLeft() : i === 2 ? mv.slideRight() : mv.slideUp()}
-                        className="flex flex-col rounded-2xl p-8" style={{ backgroundColor: isDark('testimonials') ? '#292a26' : '#fff', border: `1px solid rgba(var(--vk-gold-rgb), 0.12)`, boxShadow: '0 2px 20px rgba(var(--vk-dark-rgb), 0.06)' }}>
-                        <div className="flex gap-1 mb-5">
-                          {Array.from({ length: Math.max(0, Math.min(5, Number(item.rating) || 0)) }).map((_, j) => (
-                            <svg key={j} className="h-3.5 w-3.5" style={{ color: C.gold }} fill="currentColor" viewBox="0 0 20 20">
-                              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                            </svg>
-                          ))}
-                        </div>
-
-                        <blockquote className="flex-1 leading-relaxed" style={{ color: fg('testimonials'), overflowWrap: 'anywhere' }}>{item.text}</blockquote>
-                        <div className="mt-7 flex items-center gap-4 pt-5" style={{ borderTop: `1px solid rgba(var(--vk-gold-rgb), 0.12)` }}>
-                          {item.avatar
-                            ? <img src={item.avatar} alt={item.name} className="h-11 w-11 rounded-full object-cover shrink-0" loading="lazy" />
-                            : <div className="h-11 w-11 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0" style={{ backgroundColor: C.green }}>{item.name?.[0]?.toUpperCase()}</div>
-                          }
-                          <div>
-                            <p style={{ fontFamily: 'Cinzel, serif', fontSize: '0.8rem', color: fg('testimonials') }}>{item.name}</p>
-                            <p className="text-xs mt-0.5" style={{ color: fgMuted('testimonials') }}>{item.role || item.title}</p>
+            {/* ── PARTNERS AND TESTIMONIALS ── */}
+            {hasProof && (
+              <div className="vk-reference-grid">
+                {hasPartners && (
+                  <section id="partners" data-tone={bandFor('partners')} aria-label={t.accessibility?.partnersSection}
+                    style={{ backgroundColor: bg('partners'), color: fg('partners') }}>
+                    <p className="vk-kicker">{ui.references}</p>
+                    <h2>{platforms.length === partners.length
+                      ? t.homeExtras.platforms
+                      : cms('partnersLabel', platforms.length ? ui.partnersAndPlatforms : t.partners.label)}</h2>
+                    <HomeRail size={3}>
+                      {partners.map((partner, i) => {
+                        const linked = /^https?:\/\//i.test(partner.link)
+                        const Tag = linked ? 'a' : 'div'
+                        return (
+                          <Tag key={partner._id || i} className="vk-partner" {...(linked ? { href: partner.link, target: '_blank', rel: 'noopener noreferrer' } : {})}>
+                            {partner.logo && <img className={partner.circular ? 'vk-round' : ''} src={partner.logo}
+                              alt="" loading="lazy" onError={e => { e.currentTarget.hidden = true }} />}
+                            <strong dir="auto">{partner.name}</strong>
+                            {platforms.length !== partners.length && isListingPlatform(partner) && <small>{ui.listingPlatform}</small>}
+                          </Tag>
+                        )
+                      })}
+                    </HomeRail>
+                  </section>
+                )}
+                {hasReviews && (
+                  <section id="reviews" data-tone={bandFor('testimonials')} aria-label={t.accessibility?.testimonialsSection}
+                    style={{ backgroundColor: bg('testimonials'), color: fg('testimonials') }}>
+                    <p className="vk-kicker">{cms('testimonialsLabel', t.testimonials.label)}</p>
+                    <h2>{cms('testimonialsHeading', t.testimonials.heading)}</h2>
+                    <HomeRail>
+                      {reviews.map((item, i) => (
+                        <article key={item._id || i} className="vk-feedback">
+                          <blockquote dir="auto">“{item.text}”</blockquote>
+                          <div className="vk-author">
+                            {item.avatar && <img src={item.avatar} alt="" loading="lazy" onError={e => { e.currentTarget.hidden = true }} />}
+                            <div>
+                              <strong dir="auto">{item.name}</strong>
+                              {Number(item.rating) > 0 && <span className="vk-stars">{'★'.repeat(Math.min(5, Number(item.rating)))}</span>}
+                              <small dir="auto">{item.role || item.title}</small>
+                            </div>
                           </div>
-                        </div>
-                      </motion.article>
-                    ))}
-                  </div>
-                </div>
-              </section>
+                        </article>
+                      ))}
+                    </HomeRail>
+                  </section>
+                )}
+              </div>
             )}
 
             {showReferenceRequest && (
@@ -791,7 +738,7 @@ function HomeLanding({ examples, content }) {
                   <button type="button" className="vk-pick" key={item.intent} aria-haspopup="dialog"
                     onClick={() => setSelectedWork(item.url)}>
                     <span aria-hidden="true" className="vk-cover-frame" data-tile={item.tile}>
-                      <img src="/images/serviceCovers.webp" alt="" decoding="async" loading="lazy" />
+                      <img src={item.cover} alt="" decoding="async" loading="lazy" />
                     </span>
                     <span className="vk-pick-name">{item.title}</span>
                     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
