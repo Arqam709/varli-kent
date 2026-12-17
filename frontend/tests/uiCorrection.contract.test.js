@@ -589,12 +589,13 @@ test('nothing behind the pin needs to be light for the hero to read', async () =
     'the hero section lost its own charcoal ground'
   )
 
-  // The first band, when site figures are enabled, continues the dark ground.
+  // The pinned hero keeps its dark background until the normal-flow studio
+  // scrolls in. Its figures and story now share one deliberate light surface.
   const bands = src.match(/const SECTION_BG = \{[\s\S]*?\}/)
   assert.ok(bands, 'SECTION_BG not found')
   assert.ok(
-    /stats: C\.darkGrey/.test(bands[0]),
-    'the section after the hero is no longer dark — the handoff will flash'
+    /stats: C\.softWhite, about: C\.softWhite/.test(bands[0]),
+    'the metrics and studio must share a single background'
   )
 })
 

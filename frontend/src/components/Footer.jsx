@@ -31,7 +31,7 @@ export default function Footer() {
     <footer className="vk-footer">
       <div className="vk-foot-grid">
         <div className="vk-foot-office">
-          <Link to="/" className="vk-foot-brand">VARLI <span>KENT</span></Link>
+          <Link to="/" className="vk-foot-brand" dir="ltr">VARLI <span>KENT</span></Link>
           <address>
             <p>{address}</p>
             {map && <a href={map} target="_blank" rel="noopener noreferrer">{t.contactPage.viewOnMaps} ↗</a>}

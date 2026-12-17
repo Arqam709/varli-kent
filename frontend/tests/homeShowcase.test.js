@@ -3,9 +3,68 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { homeContacts, isListingPlatform, loadGalleries, projectInfo } from '../src/lib/homeShowcase.js'
 import { homeUI, serviceInterest } from '../src/lib/homeUI.js'
+import { installHomeMotion } from '../src/lib/homeMotion.js'
 import translations from '../src/locales/translations.js'
 
 const signal = () => new AbortController().signal
+
+test('studio counters run on entry, respect reduced motion and release observers', t => {
+  const numbers = [
+    { dataset: { count: '200' }, textContent: '200+' },
+    { dataset: { count: '97', percent: 'true' }, textContent: '%97' },
+  ]
+  const targets = numbers.map(number => ({
+    classList: { add() {}, remove() {}, contains: () => false },
+    querySelector: () => number,
+  }))
+  let entered, changed, id = 0
+  const observed = new Set()
+  const frames = new Map()
+  const preference = {
+    matches: false,
+    addEventListener(_, listener) { changed = listener },
+    removeEventListener(_, listener) { if (changed === listener) changed = null },
+  }
+  const fake = {
+    window: { matchMedia: () => preference },
+    IntersectionObserver: class {
+      constructor(cb) { entered = cb }
+      observe(el) { observed.add(el) }
+      unobserve(el) { observed.delete(el) }
+      disconnect() { observed.clear() }
+    },
+    requestAnimationFrame(fn) { frames.set(++id, fn); return id },
+    cancelAnimationFrame(key) { frames.delete(key) },
+  }
+  for (const [key, value] of Object.entries(fake)) {
+    const old = Object.getOwnPropertyDescriptor(globalThis, key)
+    t.after(() => old ? Object.defineProperty(globalThis, key, old) : delete globalThis[key])
+    Object.defineProperty(globalThis, key, { configurable: true, value })
+  }
+  const stop = installHomeMotion({ lang: 'tr', querySelectorAll: () => targets })
+  assert.equal(observed.size, 2)
+  entered([{ target: targets[0], isIntersecting: false }])
+  assert.equal(numbers[0].textContent, '200+')
+  entered(targets.map(target => ({ target, isIntersecting: true })))
+  assert.equal(observed.size, 0)
+  assert.deepEqual(numbers.map(n => n.textContent), ['0+', '%0'])
+  const tick = (key, delay) => {
+    const fn = frames.get(key)
+    frames.delete(key)
+    fn(performance.now() + delay)
+  }
+  tick(1, 500)
+  const partial = Number.parseInt(numbers[0].textContent, 10)
+  assert.ok(partial > 0 && partial < 200)
+  tick(3, 1500)
+  assert.equal(numbers[0].textContent, '200+')
+  preference.matches = true
+  changed()
+  assert.equal(numbers[1].textContent, '%97')
+  assert.equal(frames.size, 0)
+  stop()
+  assert.equal(changed, null)
+})
 
 test('an entry from each enabled service comes first, followed by distinct extra work', async () => {
   const get = async path => {
@@ -91,7 +150,7 @@ test('valid saved office details win, independently per channel', () => {
 
 test('home introduces the team and proof before services, projects and properties', async () => {
   const src = await readFile(new URL('../src/pages/HomePage.jsx', import.meta.url), 'utf8')
-  const parts = ['<PinnedHero ', "bg('stats')", 'id="studio"', 'id="references"', 'id="reviews"', 'id="services"', 'id="renewal"', 'id="projects"', 'id="process"', 'id="listings"', '<FeaturedCarousel', 'id="quote"']
+  const parts = ['<PinnedHero ', 'id="studio"', 'className="vk-metrics"', 'className="vk-story"', 'id="references"', 'id="reviews"', 'id="services"', 'id="renewal"', 'id="projects"', 'id="process"', 'id="listings"', '<FeaturedCarousel', 'id="quote"']
   const at = parts.map(part => src.indexOf(part))
   assert.ok(at.every((index, i) => index >= 0 && (!i || index > at[i-1])))
   assert.doesNotMatch(src, /t\.testimonials\.items/)

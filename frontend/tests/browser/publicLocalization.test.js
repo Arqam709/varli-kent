@@ -9,9 +9,12 @@ import { chromium, expect } from '@playwright/test'
 import { createServer } from 'vite'
 import { readFile } from 'node:fs/promises'
 import translations from '../../src/locales/translations.js'
+import { enquiryCopy } from '../../src/lib/enquiry.js'
+import { serviceBrief } from '../../src/lib/serviceBrief.js'
 import { localeFor } from '../../src/lib/locale.js'
 
 let server
+let publicServer
 let browser
 let base
 const FIXTURE = '/__public-l10n.html'
@@ -24,6 +27,7 @@ import {LanguageProvider,useLanguage} from '/src/contexts/LanguageContext.jsx'; 
 import {FavouritesProvider} from '/src/contexts/FavouritesContext.jsx'; import {ToastContainer} from 'react-toastify';
 import PropertyDetailsPage from '/src/pages/PropertyDetailsPage.jsx'; import ContactPage from '/src/pages/ContactPage.jsx';
 import ResetPassword from '/src/pages/ResetPassword.jsx'; import Navbar from '/src/components/Navbar.jsx'; import '/src/index.css';
+import ArchitecturePage from '/src/pages/ArchitecturePage.jsx'; import {SiteSettingsProvider} from '/src/contexts/SiteSettingsContext.jsx';
 import ConstructionPage from '/src/pages/ConstructionPage.jsx'; import LoginPage from '/src/pages/LoginPage.jsx'; import RegisterPage from '/src/pages/RegisterPage.jsx';
 import PropertyCard from '/src/components/PropertyCard.jsx'; import {GoogleOAuthProvider} from '@react-oauth/google';
 import {ThemeProvider} from '/src/contexts/ThemeContext.jsx'; import {ChatProvider} from '/src/contexts/ChatContext.jsx';
@@ -37,12 +41,13 @@ const CARDS=[card({_id:'c1',title:'Rent Fixture',listingType:'Rent',propertyType
   card({_id:'c3',title:'On Request Fixture',listingType:'Rent',propertyType:'Office',price:null,priceLabel:''})];
 const Switcher=()=>{const {setLanguage}=useLanguage();return e('div',{id:'switcher'},['en','tr','ar','de','ru','ur'].map(l=>e('button',{key:l,id:'set-'+l,onClick:()=>setLanguage(l)},l)))};
 const screen=new URLSearchParams(location.search).get('screen');
-const entry={details:'/properties/p1',contact:'/contact',reset:'/reset-password?token=abc',resetNoToken:'/reset-password',navbar:'/',construction:'/construction',login:'/login',register:'/register',cards:'/cards',settings:'/settings',favourites:'/favourites',forgot:'/forgot-password',renovation:'/renovation',interior:'/interior-design',home:'/home',about:'/about'}[screen];
+const entry={details:'/properties/p1',contact:'/contact',reset:'/reset-password?token=abc',resetNoToken:'/reset-password',navbar:'/',architecture:'/architecture',construction:'/construction',login:'/login',register:'/register',cards:'/cards',settings:'/settings',favourites:'/favourites',forgot:'/forgot-password',renovation:'/renovation',interior:'/interior-design',home:'/home',about:'/about'}[screen];
 createRoot(document.getElementById('root')).render(e(GoogleOAuthProvider,{clientId:'fixture-client'},e(MemoryRouter,{initialEntries:[entry]},e(LanguageProvider,null,e(AuthProvider,null,e(ThemeProvider,null,e(ChatProvider,null,e(FavouritesProvider,null,
   e(Switcher),e(ToastContainer),
   e(Routes,null,
     e(Route,{path:'/properties/:id',element:e(PropertyDetailsPage)}),
-    e(Route,{path:'/contact',element:e(ContactPage)}),
+    e(Route,{path:'/contact',element:e(SiteSettingsProvider,null,e(ContactPage))}),
+    e(Route,{path:'/architecture',element:e(ArchitecturePage)}),
     e(Route,{path:'/reset-password',element:e(ResetPassword)}),
     e(Route,{path:'/construction',element:e(ConstructionPage)}),
     e(Route,{path:'/login',element:e(LoginPage)}),
@@ -58,31 +63,42 @@ createRoot(document.getElementById('root')).render(e(GoogleOAuthProvider,{client
     e(Route,{path:'/',element:e(Navbar)}))))))))));
 </script></body></html>`
 
-before(async () => {
-  server = await createServer({
-    logLevel: 'error',
-    server: { host: '127.0.0.1', port: 0 },
-    plugins: [{
-      name: 'public-l10n-fixture',
-      enforce: 'pre',
-      async load(id) {
-        if (id.replaceAll('\\', '/').endsWith('/src/index.css')) {
-          return (await readFile(id, 'utf8')).replace('@import "tailwindcss";', '@import "tailwindcss" source(none);\n@source ".";')
+// Keep normal dev-server coverage for labelled previews. Also exercise the
+// public branch of the components with production env flags, without
+// rewriting any component code or contacting a deployment.
+const fixtureServer = (production) => createServer({
+  // Vite invalidates the dependency cache when define changes.
+  ...(production ? { cacheDir: 'node_modules/.vite-public-localization' } : {}),
+  define: {
+    'import.meta.env.DEV': !production,
+    'import.meta.env.VITE_VERCEL_ENV': JSON.stringify(production ? 'production' : 'preview'),
+  },
+  logLevel: 'error',
+  server: { host: '127.0.0.1', port: 0 },
+  plugins: [{
+    name: 'public-l10n-fixture',
+    enforce: 'pre',
+    async load(id) {
+      if (id.replaceAll('\\', '/').endsWith('/src/index.css')) {
+        return (await readFile(id, 'utf8')).replace('@import "tailwindcss";', '@import "tailwindcss" source(none);\n@source ".";')
+      }
+    },
+    configureServer(vite) {
+      vite.middlewares.use(async (req, res, next) => {
+        if (!req.url.startsWith(FIXTURE) || req.url.includes('html-proxy')) return next()
+        try {
+          res.setHeader('Content-Type', 'text/html')
+          res.end(await vite.transformIndexHtml(FIXTURE, html))
+        } catch (error) {
+          next(error)
         }
-      },
-      configureServer(vite) {
-        vite.middlewares.use(async (req, res, next) => {
-          if (!req.url.startsWith(FIXTURE) || req.url.includes('html-proxy')) return next()
-          try {
-            res.setHeader('Content-Type', 'text/html')
-            res.end(await vite.transformIndexHtml(FIXTURE, html))
-          } catch (error) {
-            next(error)
-          }
-        })
-      },
-    }],
-  })
+      })
+    },
+  }],
+})
+
+before(async () => {
+  server = await fixtureServer(false)
   await server.listen()
   base = `http://127.0.0.1:${server.httpServer.address().port}`
   browser = await chromium.launch({ headless: true })
@@ -90,6 +106,7 @@ before(async () => {
 
 after(async () => {
   await browser?.close()
+  await publicServer?.close()
   await server?.close()
 })
 
@@ -120,7 +137,7 @@ const USER = { _id: 'fixture-user', role: 'user', name: 'Fixture Visitor', email
 
 // `replies` is read on every request, so a test can change what the server
 // says between two submissions without reloading the page.
-async function open(t, screen, { language = 'tr', resetReply, loginReply, registerReply, property = PROPERTY, user = null, replies = {}, palettes = {}, pageContent = null } = {}) {
+async function open(t, screen, { language = 'tr', resetReply, loginReply, registerReply, property = PROPERTY, user = null, replies = {}, palettes = {}, pageContent = null, production = false } = {}) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(15000)
   t.after(() => page.close())
@@ -136,10 +153,15 @@ async function open(t, screen, { language = 'tr', resetReply, loginReply, regist
     }
   }, { lang: language, user })
 
+  if (production && !publicServer) {
+    publicServer = await fixtureServer(true)
+    await publicServer.listen()
+  }
+  const origin = production ? `http://127.0.0.1:${publicServer.httpServer.address().port}` : base
   const calls = []
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url())
-    if (!url.pathname.includes('/api/')) return url.origin === base ? route.continue() : route.abort()
+    if (!url.pathname.includes('/api/')) return url.origin === origin ? route.continue() : route.abort()
     const path = url.pathname.split('/api')[1]
     calls.push({ path, method: route.request().method() })
 
@@ -150,6 +172,8 @@ async function open(t, screen, { language = 'tr', resetReply, loginReply, regist
     if (path === '/users/me/profile') return answer(route, replies.profile || { status: 200, json: { success: true, user } })
     if (path === '/users/me/password') return answer(route, replies.password)
     if (path === '/contact') return answer(route, replies.contact)
+    if (path === '/projects/featured') return route.fulfill({ json: { success: true, project: replies.project || null } })
+    if (path === '/settings') return route.fulfill({ json: { success: true, settings: replies.settings || null } })
     if (path === '/about') return route.fulfill({ json: { success: true, about: replies.about || null } })
     if (path === '/users/favourites') return route.fulfill({ json: { favourites: [] } })
     if (path === '/chat/conversations') return route.fulfill({ json: { conversations: [] } })
@@ -162,7 +186,7 @@ async function open(t, screen, { language = 'tr', resetReply, loginReply, regist
     return route.fulfill({ json: { success: true } })
   })
 
-  await page.goto(`${base}${FIXTURE}?screen=${screen}`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await page.goto(`${origin}${FIXTURE}?screen=${screen}`, { waitUntil: 'domcontentloaded', timeout: 60000 })
   return { page, calls }
 }
 
@@ -254,9 +278,13 @@ test('contact page: office hours, labels and title are Turkish', async (t) => {
   const c = translations.tr.contactPage
 
   await expect(page.getByText(c.officeHours, { exact: true })).toBeVisible({ timeout: 45000 })
-  for (const text of [c.weekdays, c.saturday, c.sunday, c.closed, c.viewOnMaps, c.nameLabel, c.messageLabel, c.responseNotice]) {
+  for (const text of [c.weekdays, c.saturday, c.sunday, c.nameLabel, c.messageLabel, c.responseNotice]) {
     await expect(page.getByText(text, { exact: true }).first()).toBeVisible()
   }
+  await expect(page.locator('dl dd')).toHaveText(['09:00 – 19:00', '10:00 – 18:00', '10:00 – 18:00'])
+  await expect(page.locator('a[href^="tel:"]')).toHaveAttribute('href', 'tel:+905331664910')
+  await expect(page.locator('a[href^="https://wa.me/"]')).toHaveAttribute('href', /^https:\/\/wa\.me\/905331664910\?text=/)
+  await expect(page.locator('a[href*="Levent"], a[href*="905301234567"]')).toHaveCount(0)
   await expect(page.getByPlaceholder(c.emailPlaceholder)).toBeVisible()
   assert.equal(await page.title(), `${translations.tr.seo.contact} | VarliKent`)
 
@@ -264,6 +292,14 @@ test('contact page: office hours, labels and title are Turkish', async (t) => {
   for (const english of ['Office Hours', 'Monday – Friday', 'Saturday', 'Sunday', 'View on Maps', 'Full Name', 'within 24 hours']) {
     assert.ok(!body.includes(english), `"${english}" still shown in Turkish`)
   }
+})
+
+test('contact: saved office channels and map override defaults with a translated link', async (t) => {
+  const settings = { _id: 'hq', address: 'Fixture Sokak', mapsUrl: 'https://example.test/map', phone: '0532 111 22 33', whatsapp: '0532 111 22 44' }
+  const { page } = await open(t, 'contact', { replies: { settings } })
+  await expect(page.getByRole('link', { name: translations.tr.contactPage.viewOnMaps })).toHaveAttribute('href', settings.mapsUrl, { timeout: 45000 })
+  await expect(page.locator('a[href^="tel:"]')).toHaveAttribute('href', 'tel:+905321112233')
+  await expect(page.locator('a[href^="https://wa.me/"]')).toHaveAttribute('href', /^https:\/\/wa\.me\/905321112244\?text=/)
 })
 
 // ── Reset password ───────────────────────────────────────────────────────
@@ -352,7 +388,7 @@ const constructionStrings = (lang) => {
     services: c.services.flatMap((item) => [item.title, item.desc]),
     process: c.processSteps.map((item) => item.label),
     seismic: c.seismicItems.flatMap((item) => [item.title, item.desc]),
-    progress: [...c.phases, c.sampleProject.name, c.sampleProject.completion],
+    progress: [enquiryCopy[lang].sample, ...c.phases, c.sampleProject.name, c.sampleProject.completion],
   }
 }
 
@@ -394,6 +430,40 @@ test('construction page: lists and meta description follow a language change wit
     assert.ok(text.includes(c.services[0].title) && text.includes(c.processSteps[0].label) && text.includes(c.seismicItems[0].title), lang)
     assert.ok(!text.includes(translations.tr.constructionPage.services[0].title), `${lang}: the Turkish list is gone`)
   }
+})
+
+for (const screen of ['architecture', 'construction', 'interior', 'renovation']) {
+  test(`${screen}: public copy, request checklist and quote links without demo claims`, async (t) => {
+    const { page } = await open(t, screen, { production: true })
+    const copy = translations.tr[screen + 'Page']
+    await expect(page.getByRole('heading', { level: 1, name: copy.h1 })).toBeAttached({ timeout: 45000 })
+    const brief = serviceBrief('tr', screen)
+    assert.equal(brief.items.length, 3)
+    await expect(page.locator('.vk-service-brief p')).toHaveText(brief.heading)
+    await expect(page.locator('.vk-service-brief li')).toHaveText(brief.items)
+    const interest = screen === 'interior' ? 'interior_design' : screen
+    await expect(page.locator(`a[href="/contact?interest=${interest}"]`)).toHaveCount(2)
+    const text = await bodyText(page)
+    assert.ok(text.includes(copy.ctaBody))
+    assert.doesNotMatch(text, /30\s*dakika/i)
+    assert.ok(!text.includes(enquiryCopy.tr.sample))
+    if (screen === 'architecture') assert.doesNotMatch(text, /200\+|%97/)
+    if (screen === 'construction') {
+      assert.ok(!text.includes(copy.sampleProject.name) && !text.includes(copy.sampleProject.completion))
+      await expect(page.locator('#progress > section')).toHaveCount(0)
+    }
+  })
+}
+
+test('construction: saved progress renders in public view without a sample completion date', async (t) => {
+  const project = { name: 'Fixture Tower', phases: [{ label: 'Bölme duvarlar', pct: 34 }, { label: 'Invalid phase', pct: 123 }] }
+  const { page } = await open(t, 'construction', { production: true, replies: { project } })
+  const progress = page.locator('#progress')
+  await expect(progress.getByRole('heading', { name: project.name })).toBeAttached({ timeout: 45000 })
+  await expect(progress).toContainText('Bölme duvarlar')
+  await expect(progress).toContainText('34%')
+  await expect(progress).not.toContainText('Invalid phase')
+  await expect(progress).not.toContainText(translations.tr.constructionPage.sampleProject.completion)
 })
 
 // ── Prices ───────────────────────────────────────────────────────────────
@@ -685,7 +755,7 @@ for (const lang of LANGS) {
 const aboutDefaults = (lang) => {
   const copy = translations[lang].aboutPage
   return [copy.heroLabel, copy.heroHeading, copy.heroSubtext, copy.missionLabel, copy.missionHeading,
-    copy.missionParagraph1, copy.missionParagraph2, copy.teamLabel, copy.teamHeading, ...copy.stats, ...copy.teamRoles]
+    copy.missionParagraph1, copy.missionParagraph2]
 }
 
 for (const lang of LANGS) {
@@ -696,6 +766,12 @@ for (const lang of LANGS) {
     await expect(page.locator('html')).toHaveAttribute('dir', direction(lang))
 
     const text = await bodyText(page)
+    await expect(page.locator('a[href="/team"]')).toContainText(translations[lang].nav.team)
+    await expect(page.locator('a[href="/contact"]')).toHaveText(translations[lang].nav.contact)
+    await expect(page.getByRole('heading', { name: copy.teamHeading })).toHaveCount(0)
+    for (const demo of ['Selin Kaya', 'Mert Demir', 'Lina Öztürk', '500+', ...copy.stats, ...copy.teamRoles]) {
+      await expect(page.getByText(demo, { exact: true })).toHaveCount(0)
+    }
     for (const string of aboutDefaults(lang)) assert.ok(text.includes(string), `${lang}: "${string}" is not rendered`)
     if (lang !== 'en') {
       for (const string of aboutDefaults('en')) assert.ok(!text.includes(string), `${lang}: English "${string}" is still rendered`)
@@ -707,15 +783,27 @@ for (const lang of LANGS) {
 test('about: a saved record still replaces the built-in text, field by field', async (t) => {
   const saved = {
     heroHeading: { sourceLang: 'tr', tr: 'Kayıtlı Başlık', en: 'Saved Heading' },
-    stats: [{ value: '7', label: { sourceLang: 'tr', tr: 'Kayıtlı İstatistik', en: 'Saved Stat' } }],
+    stats: [{ value: '7', label: { sourceLang: 'tr', tr: 'Kayıtlı İstatistik', en: 'Saved Stat' } },
+      { value: '500+', label: 'Properties Listed' }],
+    team: [{ name: 'Selin Kaya', role: 'Senior Agent', avatar: '' },
+      { name: 'Fixture Member', role: { sourceLang: 'tr', tr: 'Tasarımcı', en: 'Designer' } }],
   }
   const { page } = await open(t, 'about', { replies: { about: saved } })
   await expect(page.getByRole('heading', { level: 1, name: 'Kayıtlı Başlık' })).toBeAttached({ timeout: 45000 })
   const text = await bodyText(page)
   const tr = translations.tr.aboutPage
   assert.ok(text.includes('Kayıtlı İstatistik'))
+  assert.ok(text.includes('Fixture Member') && text.includes('Tasarımcı') && text.includes(tr.teamLabel))
+  assert.doesNotMatch(text, /Selin Kaya|500\+|Properties Listed/)
+  await expect(page.locator('h3').filter({ hasText: 'Fixture Member' }).locator('..').locator('img')).toHaveCount(0)
   assert.ok(!text.includes(tr.heroHeading) && !text.includes(tr.stats[0]), 'the saved fields replaced their defaults')
   assert.ok(text.includes(tr.missionHeading) && text.includes(tr.teamHeading), 'fields the record lacks keep their translated default')
+  await page.click('#set-en')
+  await expect(page.getByRole('heading', { name: 'Saved Heading' })).toBeAttached()
+  await expect(page.getByText('Saved Stat', { exact: true })).toBeAttached()
+  await expect(page.getByText('Designer', { exact: true })).toBeAttached()
+  await expect(page.getByRole('heading', { name: translations.en.aboutPage.teamHeading })).toBeAttached()
+  await expect(page.getByText('Selin Kaya', { exact: true })).toHaveCount(0)
 })
 
 // ── CMS Phase B: translation state never reaches, or changes, a public page ─

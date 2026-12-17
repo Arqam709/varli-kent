@@ -97,7 +97,7 @@ function ContactContent({ requested }) {
     }
   }
 
-  const inputCls = 'w-full rounded-xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm text-white placeholder-white/55 focus:outline-none focus:ring-1 focus:ring-[#4b6741] focus:border-[#4b6741] transition-colors'
+  const inputCls = 'w-full rounded-xl border border-white/10 bg-white/5 px-5 py-3.5 text-base md:text-sm text-white placeholder-white/55 focus:outline-none focus:ring-1 focus:ring-[#4b6741] focus:border-[#4b6741] transition-colors'
   const selectCls = inputCls + ' [&>option]:bg-[#1E1E1C] [&>option]:text-white'
 
   return (
@@ -225,7 +225,7 @@ function ContactContent({ requested }) {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 <h2 style={{ fontFamily: 'Cinzel, serif', fontSize: '1.6rem', color: '#f5f0e8' }} className="mt-5 mb-3">{cms('successHeading', c.successHeading || 'Message Sent')}</h2>
-                <p className="text-slate-400 text-sm leading-relaxed">{cms('successBody', c.successBody || 'Our team will contact you within 24 hours.')}</p>
+                <p className="text-slate-400 text-sm leading-relaxed">{cms('successBody', c.successBody)}</p>
                 <button
                   onClick={() => { setSubmitted(false); setForm(emptyForm) }}
                   className="mt-8 rounded-full px-8 py-3 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90 cursor-pointer"

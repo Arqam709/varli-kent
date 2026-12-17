@@ -8,6 +8,7 @@ import PropertyCard from '../components/PropertyCard'
 import { useSiteSettings } from '../contexts/SiteSettingsContext'
 import { homeContacts, projectInfo, isListingPlatform } from '../lib/homeShowcase.js'
 import { homeUI, serviceInterest } from '../lib/homeUI.js'
+import { installHomeMotion } from '../lib/homeMotion.js'
 import ProjectViewer from './ProjectViewer'
 import HomeQuote from './HomeQuote'
 import useHomeProjects from './useHomeProjects'
@@ -74,12 +75,12 @@ const SVC_HREFS = { realestate: '/properties', architecture: '/architecture', co
 // Same order as the page. Renewal is an independent band with its own colours.
 const SECTION_ORDER = ['stats', 'about', 'trust', 'partners', 'testimonials', 'services', 'projects', 'process', 'browse', 'featured', 'cta']
 const DEFAULT_BANDS = {
-  services: 'dark', projects: 'light', stats: 'dark', about: 'light', trust: 'dark',
-  process: 'light', partners: 'light', testimonials: 'light', browse: 'dark', featured: 'light', cta: 'dark',
+  services: 'dark', projects: 'light', stats: 'light', about: 'light', trust: 'light',
+  process: 'dark', partners: 'light', testimonials: 'light', browse: 'light', featured: 'light', cta: 'dark',
 }
 const SECTION_BG = {
-  services: C.charcoal, projects: C.marble, stats: C.darkGrey, about: C.softWhite, trust: C.charcoal,
-  process: C.softWhite, partners: C.softWhite, testimonials: C.marble, browse: C.charcoal, featured: C.marble, cta: C.charcoal,
+  services: C.charcoal, projects: C.marble, stats: C.softWhite, about: C.softWhite, trust: C.softWhite,
+  process: C.charcoal, partners: C.softWhite, testimonials: C.marble, browse: C.softWhite, featured: C.marble, cta: C.charcoal,
 }
 const CANONICAL_BG = { dark: C.charcoal, light: C.softWhite }
 
@@ -109,6 +110,15 @@ function PinnedHero({ t, cms, language, prefersReducedMotion, showServices, onQu
     if (prefersReducedMotion) return
     // A pinned animation must never trap the last service on a short screen.
     const ctx = gsap.matchMedia()
+    // Short screens scroll freely. Keep every service reachable while the image moves.
+    ctx.add('(max-width: 980px), (max-height: 759px)', () => {
+      const mobile = gsap.timeline({ scrollTrigger: {
+        trigger: sectionRef.current, start: 'top top', end: 'bottom top', scrub: .35,
+      } })
+      mobile.to(bgRef.current, { scale: 1.075, ease: 'none', duration: 1 }, 0)
+        .to(headlineRef.current, { y: -18, ease: 'none', duration: 1 }, 0)
+        .to(overlayRef.current, { opacity: .63, ease: 'none', duration: 1 }, 0)
+    }, sectionRef)
     ctx.add('(min-width: 981px) and (min-height: 760px)', () => {
       if (sectionRef.current.offsetHeight > window.innerHeight + 1) return
       const tl = gsap.timeline({
@@ -123,6 +133,7 @@ function PinnedHero({ t, cms, language, prefersReducedMotion, showServices, onQu
       })
       tl.to(scrollRef.current,   { opacity: 0, duration: 0.10 }, 0.00)
         .to(headlineRef.current, { opacity: 0, y: -90, duration: 0.30, ease: 'power2.in' }, 0.00)
+        .to(subRef.current.previousElementSibling, { opacity: 0, y: -60, duration: 0.24, ease: 'power2.in' }, 0.04)
         .to(subRef.current,      { autoAlpha: 0, y: -60, duration: 0.24, ease: 'power2.in' }, 0.04)
         .to(servicesRef.current, { autoAlpha: 0, y: -40, duration: 0.20, ease: 'power2.in' }, 0.08)
         .to(bgRef.current,       { scale: 1.20, duration: 1.00, ease: 'none' }, 0.00)
@@ -147,12 +158,12 @@ function PinnedHero({ t, cms, language, prefersReducedMotion, showServices, onQu
         // fog all went transparent together. Nothing behind the pin is dark:
         // the pin spacer is transparent and <body> has no background rule, so
         // it falls back to the browser default white. The result was a
-        // full-screen white/cream wash right before the dark services
+        // full-screen white/cream wash right before the next
         // section arrived.
         //
         // Fading brand + tagline instead leaves the dark charcoal overlay and
         // the green fog painted at full strength until the pin releases, so
-        // the handoff reads dark hero -> dark services with no pale frame.
+        // there is no flash ahead of the next section.
         .to(brandRef.current,   { opacity: 0, duration: 0.16, ease: 'power1.in' }, 0.86)
         .to(taglineRef.current, { opacity: 0, duration: 0.14 }, 0.86)
     }, sectionRef)
@@ -233,7 +244,7 @@ function PinnedHero({ t, cms, language, prefersReducedMotion, showServices, onQu
       </div>
 
       {/* Stage 3 — Brand reveal */}
-      <div ref={brandRef} style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', opacity: 0, pointerEvents: 'none', textAlign: 'center', padding: '0 1.5rem' }}>
+      <div ref={brandRef} aria-hidden="true" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', opacity: 0, pointerEvents: 'none', textAlign: 'center', padding: '0 1.5rem' }}>
         {/*
           Sized so the whole wordmark always fits, with margin to spare.
 
@@ -488,6 +499,11 @@ export default function HomePage() {
   const prefersReducedMotion = useReducedMotion()
   const { settings } = useSiteSettings()
   const contacts = homeContacts(settings)
+  const homeRef = useRef(null)
+  const withFigures = Boolean(metrics && isSectionVisible('stats'))
+  useEffect(() => {
+    if (!loadingPage) return installHomeMotion(homeRef.current)
+  }, [loadingPage, language, withFigures])
   const { marker, projects } = useHomeProjects(!loadingPage && isSectionVisible('projects'), settings)
   const [showAll, setShowAll] = useState(false)
 
@@ -542,59 +558,71 @@ export default function HomePage() {
     <>
       <style>{`@keyframes vk-pulse { 0%,100%{transform:scaleY(0);opacity:0} 50%{transform:scaleY(1);opacity:1} }`}</style>
 
-      <div className="vk-home w-full overflow-x-hidden" style={{ backgroundColor: C.marble }}>
+      <div ref={homeRef} lang={language} className="vk-home w-full overflow-x-hidden" style={{ backgroundColor: C.marble }}>
 
         {/* ── HERO ── */}
         <PinnedHero onQuote={setRequested} t={t} cms={cms} language={language} showServices={isSectionVisible('services')} prefersReducedMotion={prefersReducedMotion} />
 
-        {/* ── STATS ── */}
-        {isSectionVisible('stats') && metrics && (
-          <section aria-label={t.accessibility?.statsSection} style={{ backgroundColor: bg('stats') }} className="vk-metrics">
-            {showSamples && <p className="mb-6 text-sm" style={{ color: fg('stats') }}>{copy.sample}</p>}
-            <dl className="vk-figures">
-              {[
-                [metrics.projects, revisedCopy(cms('statsLabel1', t.stats.properties), t.architecturePage.stats.projects, t.stats.properties)],
-                [metrics.clients, revisedCopy(cms('statsLabel2', t.stats.years), copy.clients, t.stats.years)],
-                [Intl.NumberFormat(language, { style: 'percent' }).format(metrics.satisfaction / 100),
-                  revisedCopy(cms('statsLabel3', t.stats.clients), t.architecturePage.stats.satisfaction, t.stats.clients)],
-                [metrics.years, revisedCopy(cms('statsLabel4', t.stats.districts), ui.years, t.stats.districts)],
-              ].map(([value, label], i) => value != null && (
-                <div key={i} className="flex flex-col-reverse gap-2">
-                  <dt className="text-sm" style={{ color: fgMuted('stats') }}>{label}</dt>
-                  <dd dir="ltr" style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.55rem, 4vw, 2.8rem)', color: isDark('stats') ? C.gold : C.deepGreen, fontWeight: 700 }}>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        )}
-
         {/* ── ABOUT / WHO WE ARE ── */}
-        {(isSectionVisible('about') || isSectionVisible('trust')) && (
-          <div className="vk-studio" id="studio">
-            {isSectionVisible('about') && (
-              <section aria-label={t.accessibility?.aboutSection} style={{ backgroundColor: bg('about'), color: fg('about') }}>
-                <div className="vk-studio-copy">
-                  <p className="vk-kicker">{cms('aboutLabel', t.about.label)}</p>
-                  <h2>{cms('aboutHeading', t.about.heading)}</h2>
-                  <p className="vk-lede">{cms('aboutBody1', t.about.body1)}</p>
-                  <p className="vk-lede">{cms('aboutBody2', t.about.body2)}</p>
-                  <div className="vk-actions">
-                    <Link className="vk-text-link" to="/team">{t.nav.team} ↗</Link>
-                    <Link className="vk-text-link" to="/about">{cms('aboutCta', t.about.cta)} ↗</Link>
-                  </div>
+        {(withFigures || isSectionVisible('about') || isSectionVisible('trust')) && (
+          <div id="studio" className="vk-studio" data-figures={withFigures ? 'yes' : 'no'}
+            style={{ backgroundColor: bg('about'), color: fg('about') }}>
+            <div className="vk-wrap vk-studio-grid">
+              {withFigures && (
+                <section aria-label={t.accessibility?.statsSection} className="vk-metrics" style={{ backgroundColor: bg('stats'), color: fg('stats') }}>
+                  <dl className="vk-figures">
+                    {[
+                      [metrics.years, revisedCopy(cms('statsLabel4', t.stats.districts), ui.years, t.stats.districts)],
+                      [metrics.projects, revisedCopy(cms('statsLabel1', t.stats.properties), t.architecturePage.stats.projects, t.stats.properties)],
+                      [metrics.clients, revisedCopy(cms('statsLabel2', t.stats.years), copy.clients, t.stats.years)],
+                      [metrics.satisfaction, revisedCopy(cms('statsLabel3', t.stats.clients), t.architecturePage.stats.satisfaction, t.stats.clients), true],
+                    ].map(([value, label, percent], index) => {
+                      const number = Number.parseInt(value, 10)
+                      const formatted = percent
+                        ? Intl.NumberFormat(language, { style: 'percent' }).format(number / 100)
+                        : Intl.NumberFormat(language).format(number) + '+'
+                      return (
+                        <div key={`${language}-${index}-${number}`}>
+                          <dt>{label}</dt>
+                          <dd dir="ltr">
+                            <span className="sr-only">{formatted}</span>
+                            <span aria-hidden="true" data-count={number} data-percent={percent ? 'true' : 'false'}>{formatted}</span>
+                          </dd>
+                        </div>
+                      )
+                    })}
+                  </dl>
+                  {showSamples && <p className="vk-example">{copy.sample}</p>}
+                </section>
+              )}
+              {isSectionVisible('trust') && !withFigures && (
+                <div className="vk-studio-image" style={{ backgroundColor: bg('trust') }}>
+                  <img src={cms('trustImage', '/images/why-villa.png')} alt={t.trust?.imageAlt} loading="lazy" />
                 </div>
-              </section>
-            )}
-            {isSectionVisible('trust') && (
-              <section aria-label={t.trust?.label} className="vk-studio-image" style={{ backgroundColor: bg('trust') }}>
-                <img src={cms('trustImage', '/images/why-villa.png')} alt={t.trust?.imageAlt} loading="lazy" />
-                <div>
-                  <p className="vk-kicker">{cms('trustLabel', t.trust.label)}</p>
-                  <h3>{cms('trustHeading', t.trust.heading)}</h3>
-                  <p className="vk-lede">{cms('trustBody', t.trust.body)}</p>
-                </div>
-              </section>
-            )}
+              )}
+              {(isSectionVisible('about') || isSectionVisible('trust')) && (
+                <section className="vk-story" aria-label={t.accessibility?.aboutSection}>
+                  {isSectionVisible('about') && <>
+                    <p className="vk-kicker">{cms('aboutLabel', t.about.label)}</p>
+                    <h2>{cms('aboutHeading', t.about.heading)}</h2>
+                    <p className="vk-lede">{cms('aboutBody1', t.about.body1)}</p>
+                    <p className="vk-lede">{cms('aboutBody2', t.about.body2)}</p>
+                    <div className="vk-actions">
+                      <Link className="vk-quote" to="/about">{cms('aboutCta', t.about.cta)} <span aria-hidden="true">↗</span></Link>
+                      <Link className="vk-text-link" to="/team">{t.nav.team} <span aria-hidden="true">↗</span></Link>
+                    </div>
+                  </>}
+                  {isSectionVisible('trust') && (
+                    <details className="vk-meeting" aria-label={t.trust?.label}>
+                      <summary>{cms('trustHeading', t.trust.heading)}</summary>
+                      <p className="vk-kicker">{cms('trustLabel', t.trust.label)}</p>
+                      <p className="vk-lede">{cms('trustBody', t.trust.body)}</p>
+                      {withFigures && <img src={cms('trustImage', '/images/why-villa.png')} alt={t.trust?.imageAlt} loading="lazy" />}
+                    </details>
+                  )}
+                </section>
+              )}
+            </div>
           </div>
         )}
 
@@ -771,14 +799,16 @@ export default function HomePage() {
 
         {/* ── PROCESS ── */}
         {isSectionVisible('process') && (
-          <section id="process" aria-label={t.process?.label} style={{ backgroundColor: bg('process'), color: fg('process') }}>
+          <section id="process" className="vk-journey" aria-label={t.process?.label} style={{ backgroundColor: bg('process'), color: fg('process') }}>
             <div className="vk-wrap">
-              <p className="vk-kicker">{cms('processLabel', t.process.label)}</p>
-              <h2>{cms('processHeading', t.process.heading)}</h2>
+              <div className="vk-journey-head">
+                <p className="vk-kicker">{cms('processLabel', t.process.label)}</p>
+                <h2>{cms('processHeading', t.process.heading)}</h2>
+              </div>
               <ol className="vk-steps">
                 {t.process.steps.map(step => (
                   <li key={step.num}>
-                    <span aria-hidden="true">{step.num}</span>
+                    <span className="vk-step-no" aria-hidden="true">{step.num}</span>
                     <h3>{step.title}</h3>
                     <p>{step.desc}</p>
                   </li>

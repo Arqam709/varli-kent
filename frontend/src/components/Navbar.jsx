@@ -132,7 +132,7 @@ export default function Navbar() {
     </button>
   ))
   const logo = (
-    <Link className="vk-nav-logo" to="/" aria-label={t.accessibility.homeLink} onClick={closeMobile}>
+    <Link className="vk-nav-logo" dir="ltr" to="/" aria-label={t.accessibility.homeLink} onClick={closeMobile}>
       VARLI<span>KENT</span><span className="sr-only">{t.nav.home}</span>
     </Link>
   )
