@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { homeContacts, isListingPlatform, loadGalleries, projectInfo } from '../src/lib/homeShowcase.js'
+import { homeUI, serviceInterest } from '../src/lib/homeUI.js'
 import translations from '../src/locales/translations.js'
 
 const signal = () => new AbortController().signal
@@ -67,9 +68,9 @@ test('only use the configured office details', () => {
   assert.equal(homeContacts({ _id: 'site', phone: '0530 123 4567' }).tel, null)
 })
 
-test('home follows service, work, figures, renewal, team, proof, listings and contact order', async () => {
+test('home introduces the team and proof before services, projects and properties', async () => {
   const src = await readFile(new URL('../src/pages/HomePage.jsx', import.meta.url), 'utf8')
-  const parts = ['id="services"', 'id="projects"', "bg('stats')", 'id="renewal"', 'id="studio"', 'id="process"', 'id="references"', 'id="reviews"', 'id="listings"', '<FeaturedCarousel', 'id="quote"']
+  const parts = ['<PinnedHero ', "bg('stats')", 'id="studio"', 'id="references"', 'id="reviews"', 'id="services"', 'id="renewal"', 'id="projects"', 'id="process"', 'id="listings"', '<FeaturedCarousel', 'id="quote"']
   const at = parts.map(part => src.indexOf(part))
   assert.ok(at.every((index, i) => index >= 0 && (!i || index > at[i-1])))
   assert.doesNotMatch(src, /t\.testimonials\.items/)
@@ -77,4 +78,22 @@ test('home follows service, work, figures, renewal, team, proof, listings and co
     const extra = translations[lang].homeExtras
     for (const key of ['renewalHeading','renewalBody','renewalCta','less','platforms']) assert.ok(extra[key].trim())
   }
+})
+
+test('all six languages cover the new menu, quote form and years label', () => {
+  for (const lang of Object.keys(translations)) {
+    const ui = homeUI(lang)
+    for (const key of ['about','references','referenceRequest','renewal','renewalMessage','realEstateMessage','years','quote','close']) {
+      assert.ok(ui[key]?.trim(), lang + '.' + key)
+    }
+  }
+  assert.equal(serviceInterest('interior'), 'interior_design')
+  assert.equal(serviceInterest('architecture'), 'architecture')
+})
+
+test('new footer keeps account and privacy links, and uses configured contacts', async () => {
+  const footer = await readFile(new URL('../src/components/Footer.jsx', import.meta.url), 'utf8')
+  for (const path of ['/#renewal', '/#references', '/privacy', '/favourites', '/team', '/contact']) assert.ok(footer.includes(path))
+  assert.ok(footer.includes('homeContacts(settings)'))
+  assert.doesNotMatch(footer, /530 123 4567|905301234567/)
 })

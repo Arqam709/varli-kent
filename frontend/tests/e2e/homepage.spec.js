@@ -20,12 +20,40 @@ test.describe('Homepage', () => {
     }
   })
 
-  test('the renewal action opens a construction enquiry without submitting anything', async ({ page }) => {
+  test('quotes open in-place for every service, with no unexpected submissions', async ({ page }) => {
+    let posts = 0
+    await page.route('**/api/contact', async route => {
+      if (route.request().method() === 'POST') posts++
+      await route.abort()
+    })
+    await page.route('**/api/contact/interests', route => route.fulfill({ json: { interests: [] } }))
     await page.goto('/')
-    await expect(page.locator('.vk-home-hero .vk-quote')).toHaveAttribute('href', '/contact?interest=general')
+    const dialog = page.locator('dialog.vk-home-quote')
+    const interest = dialog.locator('#home-quote-interest')
+    const hero = page.locator('.vk-home-hero .vk-quote')
+    await hero.click()
+    await expect(interest).toHaveValue('General')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(hero).toBeFocused()
+
+    const inputs = ['Architecture', 'Interior Design', 'Renovation', 'Construction', 'General']
+    const rows = page.locator('#services .vk-service-line')
+    await expect(rows).toHaveCount(5)
+    for (const [index, value] of inputs.entries()) {
+      const row = rows.nth(index)
+      await expect(row.getByRole('link')).toHaveAttribute('href', ['/architecture','/interior-design','/renovation','/construction','/properties'][index])
+      await row.getByRole('button').click()
+      await expect(interest).toHaveValue(value)
+      if (index === 4) await expect(dialog.locator('textarea')).not.toHaveValue('')
+      await dialog.locator('.vq-close').click()
+    }
     await page.locator('#renewal .vk-quote').click()
-    await expect(page).toHaveURL(/\/contact\?interest=construction$/)
-    await expect(page.locator('#interestType')).toHaveValue('Construction')
+    await expect(interest).toHaveValue('Construction')
+    await expect(dialog.locator('textarea')).not.toHaveValue('')
+    await page.keyboard.press('Escape')
+    await expect(page).toHaveURL(/\/$/)
+    expect(posts).toBe(0)
   })
 
   test('no JS console errors on load', async ({ page }) => {

@@ -1,44 +1,80 @@
 import { test, expect } from '@playwright/test'
 
+const services = ['/architecture', '/interior-design', '/renovation', '/construction', '/properties', '/#renewal']
+const pages = ['/about', '/team', '/#references', '/contact']
+const destinations = links => links.evaluateAll(nodes => nodes.map(node => node.getAttribute('href')))
+const toggle = (page, id) => page.locator(`button[aria-controls="${id}"]`)
+
 test.describe('Navbar', () => {
-  test('renders logo and main links', async ({ page }) => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
-    // Logo text (VARLI or KENT)
-    await expect(page.getByText(/varli/i).first()).toBeVisible()
+    await expect(page.locator('.vk-nav .vk-nav-logo')).toHaveAttribute('href', '/')
   })
 
-  test('Properties link navigates correctly', async ({ page }) => {
-    await page.goto('/')
-    const link = page.getByRole('link', { name: /properties/i }).first()
-    await expect(link).toBeVisible()
-    await link.click()
-    await expect(page).toHaveURL(/\/properties/)
+  test('primary links and service links stay in the advertised order', async ({ page }) => {
+    await expect(page.locator('.vk-nav-links > a')).toHaveCount(pages.length)
+    expect(await destinations(page.locator('.vk-nav-links > a'))).toEqual(pages)
+    const button = toggle(page, 'vk-nav-services')
+    await expect(button).toHaveAttribute('aria-expanded', 'false')
+    await button.click()
+    const links = page.locator('#vk-nav-services a')
+    await expect(links.last()).toBeVisible()
+    expect(await destinations(links)).toEqual(services)
+    await links.nth(4).click()
+    await expect(page).toHaveURL(/\/properties$/)
+    await expect(button).toHaveAttribute('aria-expanded', 'false')
   })
 
-  test('language switcher shows EN/TR/AR', async ({ page }) => {
-    await page.goto('/')
-    await expect(page.getByText('EN')).toBeVisible()
-    await expect(page.getByText('TR')).toBeVisible()
-    await expect(page.getByText('AR')).toBeVisible()
+  test('keyboard navigation, dismissal and both homepage anchors work', async ({ page }) => {
+    const button = toggle(page, 'vk-nav-services')
+    await button.press('Enter')
+    await page.keyboard.press('Tab')
+    await expect(page.locator('#vk-nav-services a').first()).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(button).toBeFocused()
+    await expect(page.locator('#vk-nav-services')).toBeHidden()
+    await button.click()
+    await page.locator('#vk-nav-services a[href="/#renewal"]').click()
+    await expect(page).toHaveURL(/\/#renewal$/)
+    await expect(page.locator('#renewal')).toBeInViewport()
+    await page.locator('.vk-nav-links > a[href="/#references"]').click()
+    await expect(page).toHaveURL(/\/#references$/)
+    await expect(page.locator('#references')).toBeInViewport()
   })
 
-  test('language switcher changes language', async ({ page }) => {
-    await page.goto('/')
-    const trBtn = page.getByRole('button', { name: 'TR' }).first()
-    await trBtn.click()
-    // After switching to Turkish, page should update
-    await page.waitForTimeout(300)
-    const enBtn = page.getByRole('button', { name: 'EN' }).first()
-    await enBtn.click()
-  })
-
-  test('mobile hamburger menu opens', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 812 })
-    await page.goto('/')
-    const menuBtn = page.getByRole('button', { name: /menu|open/i }).first()
-    if (await menuBtn.isVisible()) {
-      await menuBtn.click()
-      await page.waitForTimeout(300)
+  test('the language menu offers all six locales and switches direction', async ({ page }) => {
+    const button = toggle(page, 'vk-nav-languages')
+    await button.click()
+    const labels = page.locator('#vk-nav-languages [lang]')
+    expect(await labels.evaluateAll(nodes => nodes.map(n => n.lang).sort())).toEqual(['ar','de','en','ru','tr','ur'])
+    for (const language of ['ar', 'tr']) {
+      if (language === 'tr') await button.click()
+      await page.locator(`#vk-nav-languages [lang="${language}"]`).click()
+      await expect(button).toHaveAttribute('aria-expanded', 'false')
+      await expect(page.locator('html')).toHaveAttribute('lang', language)
+      await expect(page.locator('html')).toHaveAttribute('dir', language === 'ar' ? 'rtl' : 'ltr')
     }
+  })
+
+  test('mobile keeps Services visible and provides the same links in the drawer', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 })
+    await toggle(page, 'vk-nav-services').click()
+    await expect(page.locator('#vk-nav-services a').last()).toBeVisible()
+    const menu = toggle(page, 'vk-nav-drawer')
+    await menu.click()
+    const drawer = page.locator('#vk-nav-drawer')
+    await expect(drawer).toBeVisible()
+    await expect(drawer.locator('[lang]')).toHaveCount(6)
+    await toggle(page, 'vk-drawer-services').click()
+    expect(await destinations(drawer.locator('#vk-drawer-services a'))).toEqual(services)
+    expect(await destinations(drawer.locator('nav > a'))).toEqual(pages)
+    await page.keyboard.press('Escape')
+    await expect(drawer).toBeHidden()
+    await expect(menu).toBeFocused()
+    await menu.click()
+    await drawer.locator('a[href="/team"]').click()
+    await expect(drawer).toBeHidden()
+    await expect(page).toHaveURL(/\/team$/)
   })
 })

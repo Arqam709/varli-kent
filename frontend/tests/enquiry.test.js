@@ -21,11 +21,15 @@ test('service links use active contact IDs and preserve server values', async ()
   }
 })
 
-test('both home quote buttons use General and the renewal button uses Construction', async () => {
+test('homepage buttons open a dialog with the intended interest', async () => {
   const src = await readFile(new URL('../src/pages/HomePage.jsx', import.meta.url), 'utf8')
-  const ids = [...src.matchAll(/to="\/contact\?interest=([a-z_]+)"/g)].map(match => match[1])
-  assert.deepEqual(ids, ['general', 'construction', 'general'])
-  assert.deepEqual(ids.map(key => initialInterest(interests, key)), ['General', 'Construction', 'General'])
+  const dialog = await readFile(new URL('../src/pages/HomeQuote.jsx', import.meta.url), 'utf8')
+  assert.deepEqual([...src.matchAll(/(?:onQuote|setRequested)\('([a-z]+)'\)/g)].map(match => match[1]), ['general', 'renewal', 'general'])
+  assert.ok(src.includes('setRequested(serviceInterest(key))'))
+  assert.ok(src.includes('<HomeQuote requested={requested}'))
+  assert.ok(dialog.includes("renewal ? 'construction'"))
+  assert.ok(dialog.includes('interestType: selection.value'))
+  assert.ok(dialog.includes("api.post('/contact', payload)"))
 })
 
 test('a disabled, missing or invalid interest never becomes a submitted option', () => {

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useLocation, useNavigate, Link } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -7,6 +7,8 @@ import api from '../lib/api'
 import PropertyCard from '../components/PropertyCard'
 import { useSiteSettings } from '../contexts/SiteSettingsContext'
 import { homeContacts, projectInfo, isListingPlatform } from '../lib/homeShowcase.js'
+import { homeUI, serviceInterest } from '../lib/homeUI.js'
+import HomeQuote from './HomeQuote'
 import useHomeProjects from './useHomeProjects'
 import { useLanguage } from '../contexts/LanguageContext'
 import usePageContent from '../lib/usePageContent'
@@ -42,7 +44,7 @@ const vp = { once: true, margin: '-60px' }
 /* ─── Helpers ──────────────────────────────────────────────────────────────── */
 // Illustrative only. Production has no metrics until the team verifies the figures.
 const showSamples = import.meta.env.DEV || import.meta.env.VITE_VERCEL_ENV === 'preview'
-const metrics = showSamples ? { projects: '200+', clients: '500+', satisfaction: 97 } : null
+const metrics = showSamples ? { projects: '200+', clients: '500+', years: '10+', satisfaction: 97 } : null
 
 const GoldRule = ({ dark = false, className = '' }) => (
   <div className={`flex items-center justify-center gap-3 ${className}`}>
@@ -68,20 +70,19 @@ const SVC_ICONS = {
 const SVC_KEYS  = ['architecture', 'interior', 'renovation', 'construction', 'realestate']
 const SVC_HREFS = { realestate: '/properties', architecture: '/architecture', construction: '/construction', renovation: '/renovation', interior: '/interior-design' }
 
-// Keep the display order in sync with CMS band computation. The consultation
-// between stats and the studio has its own fixed architectural background.
-const SECTION_ORDER = ['services', 'projects', 'stats', 'about', 'trust', 'process', 'partners', 'testimonials', 'browse', 'featured', 'cta']
+// Same order as the page. Renewal is an independent band with its own colours.
+const SECTION_ORDER = ['stats', 'about', 'trust', 'partners', 'testimonials', 'services', 'projects', 'process', 'browse', 'featured', 'cta']
 const DEFAULT_BANDS = {
   services: 'dark', projects: 'light', stats: 'dark', about: 'light', trust: 'dark',
   process: 'light', partners: 'light', testimonials: 'light', browse: 'dark', featured: 'light', cta: 'dark',
 }
 const SECTION_BG = {
   services: C.charcoal, projects: C.marble, stats: C.darkGrey, about: C.softWhite, trust: C.charcoal,
-  process: C.marble, partners: C.softWhite, testimonials: C.marble, browse: C.charcoal, featured: C.marble, cta: C.charcoal,
+  process: C.softWhite, partners: C.softWhite, testimonials: C.marble, browse: C.charcoal, featured: C.marble, cta: C.charcoal,
 }
 const CANONICAL_BG = { dark: C.charcoal, light: C.softWhite }
 
-function PinnedHero({ t, cms, language, prefersReducedMotion, showServices }) {
+function PinnedHero({ t, cms, language, prefersReducedMotion, showServices, onQuote }) {
   const copy = enquiryCopy[language] || enquiryCopy.en
   const title = [
     revisedCopy(cms('heroHeading1', t.hero.heading1), copy.heading[0], t.hero.heading1, 'Tasarlıyoruz, İnşa Ediyoruz'),
@@ -194,12 +195,12 @@ function PinnedHero({ t, cms, language, prefersReducedMotion, showServices }) {
 
         <div ref={subRef} style={{ willChange: 'transform, opacity' }}>
           <p className="vk-place" dir="ltr">{place}</p>
-          <Link className="vk-quote" to="/contact?interest=general">
+          <button type="button" className="vk-quote" aria-haspopup="dialog" onClick={() => onQuote('general')}>
             {quote}
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 12h17m-7-7 7 7-7 7" />
             </svg>
-          </Link>
+          </button>
         </div>
 
         <div ref={servicesRef} className="vk-shortcuts" hidden={!showServices}>
@@ -475,6 +476,8 @@ export default function HomePage() {
     path: '/',
   })
   const navigate = useNavigate()
+  const location = useLocation()
+  const ui = homeUI(language)
   const mv       = useMotionVariants()
   const copy = enquiryCopy[language] || enquiryCopy.en
   const { get: cms, isSectionVisible, bandFor, loading: loadingPage } = usePageContent('home', SECTION_ORDER, DEFAULT_BANDS)
@@ -494,32 +497,175 @@ export default function HomePage() {
   const [loading,   setLoading]   = useState(true)
   const [reviews,   setReviews]   = useState([])
   const [partners, setPartners] = useState([])
+  const [requested, setRequested] = useState(null)
+  const [proofReady, setProofReady] = useState(false)
   const references = partners.filter(partner => !isListingPlatform(partner))
   const platforms = partners.filter(isListingPlatform)
 
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    const read = (path, apply) => api.get(path, { signal })
+    const read = (path, apply) => api.get(path, { signal, timeout: 10000 })
       .then(({ data }) => { if (!signal.aborted) apply(data) })
       .catch(() => {}) // Hide unavailable content independently.
     read('/properties?featured=true&limit=6', data => setFeatured(data.properties || []))
       .finally(() => { if (!signal.aborted) setLoading(false) })
     read('/properties/sale', data => setSaleCount(data.count ?? null))
     read('/properties/rent', data => setRentCount(data.count ?? null))
-    read('/reviews', data => setReviews((data.reviews || []).filter(item => item?.visible !== false && item?.text)))
-    read('/partners', data => setPartners((data.partners || []).filter(item => item?.visible !== false && item?.name)))
+    const reviewRequest = read('/reviews', data => setReviews((data.reviews || []).filter(item => item?.visible !== false && item?.text)))
+    const partnerRequest = read('/partners', data => setPartners((data.partners || []).filter(item => item?.visible !== false && item?.name)))
+    Promise.all([reviewRequest, partnerRequest]).then(() => {
+      if (!signal.aborted) setProofReady(true)
+    })
     return () => controller.abort()
   }, [])
+
+  const hasProof = (isSectionVisible('partners') && references.length > 0)
+    || (isSectionVisible('testimonials') && reviews.length > 0)
+  const showReferenceRequest = location.hash === '#references' && proofReady && !hasProof
+
+  // Wait until the two sections above services have settled. Also handle
+  // repeated clicks on the same hash and routing here from another page.
+  useEffect(() => {
+    if (!['#references', '#renewal'].includes(location.hash) || loadingPage || !proofReady) return
+    const frame = requestAnimationFrame(() => {
+      const target = document.getElementById(location.hash.slice(1))
+      target?.focus({ preventScroll: true })
+      target?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion ? 'instant' : 'smooth' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [location.key, location.hash, loadingPage, proofReady, prefersReducedMotion])
 
   return (
     <>
       <style>{`@keyframes vk-pulse { 0%,100%{transform:scaleY(0);opacity:0} 50%{transform:scaleY(1);opacity:1} }`}</style>
 
-      <main className="vk-home w-full overflow-x-hidden" style={{ backgroundColor: C.marble }}>
+      <div className="vk-home w-full overflow-x-hidden" style={{ backgroundColor: C.marble }}>
 
         {/* ── HERO ── */}
-        <PinnedHero t={t} cms={cms} language={language} showServices={isSectionVisible('services')} prefersReducedMotion={prefersReducedMotion} />
+        <PinnedHero onQuote={setRequested} t={t} cms={cms} language={language} showServices={isSectionVisible('services')} prefersReducedMotion={prefersReducedMotion} />
+
+        {/* ── STATS ── */}
+        {isSectionVisible('stats') && metrics && (
+          <section aria-label={t.accessibility?.statsSection} style={{ backgroundColor: bg('stats') }} className="vk-metrics">
+            {showSamples && <p className="mb-6 text-sm" style={{ color: fg('stats') }}>{copy.sample}</p>}
+            <dl className="vk-figures">
+              {[
+                [metrics.projects, revisedCopy(cms('statsLabel1', t.stats.properties), t.architecturePage.stats.projects, t.stats.properties)],
+                [metrics.clients, revisedCopy(cms('statsLabel2', t.stats.years), copy.clients, t.stats.years)],
+                [Intl.NumberFormat(language, { style: 'percent' }).format(metrics.satisfaction / 100),
+                  revisedCopy(cms('statsLabel3', t.stats.clients), t.architecturePage.stats.satisfaction, t.stats.clients)],
+                [metrics.years, revisedCopy(cms('statsLabel4', t.stats.districts), ui.years, t.stats.districts)],
+              ].map(([value, label], i) => value != null && (
+                <div key={i} className="flex flex-col-reverse gap-2">
+                  <dt className="text-sm" style={{ color: fgMuted('stats') }}>{label}</dt>
+                  <dd dir="ltr" style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.55rem, 4vw, 2.8rem)', color: isDark('stats') ? C.gold : C.deepGreen, fontWeight: 700 }}>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
+
+        {/* ── ABOUT / WHO WE ARE ── */}
+        {(isSectionVisible('about') || isSectionVisible('trust')) && (
+          <div className="vk-studio" id="studio">
+            {isSectionVisible('about') && (
+              <section aria-label={t.accessibility?.aboutSection} style={{ backgroundColor: bg('about'), color: fg('about') }}>
+                <div className="vk-studio-copy">
+                  <p className="vk-kicker">{cms('aboutLabel', t.about.label)}</p>
+                  <h2>{cms('aboutHeading', t.about.heading)}</h2>
+                  <p className="vk-lede">{cms('aboutBody1', t.about.body1)}</p>
+                  <p className="vk-lede">{cms('aboutBody2', t.about.body2)}</p>
+                  <div className="vk-actions">
+                    <Link className="vk-text-link" to="/team">{t.nav.team} ↗</Link>
+                    <Link className="vk-text-link" to="/about">{cms('aboutCta', t.about.cta)} ↗</Link>
+                  </div>
+                </div>
+              </section>
+            )}
+            {isSectionVisible('trust') && (
+              <section aria-label={t.trust?.label} className="vk-studio-image" style={{ backgroundColor: bg('trust') }}>
+                <img src={cms('trustImage', '/images/why-villa.png')} alt={t.trust?.imageAlt} loading="lazy" />
+                <div>
+                  <p className="vk-kicker">{cms('trustLabel', t.trust.label)}</p>
+                  <h3>{cms('trustHeading', t.trust.heading)}</h3>
+                  <p className="vk-lede">{cms('trustBody', t.trust.body)}</p>
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+
+        {(hasProof || showReferenceRequest) && (
+          <div id="references" tabIndex={-1}>
+            {/* ── PARTNERS ── */}
+            {isSectionVisible('partners') && references.length > 0 && (
+              <section id="partners" aria-label={t.accessibility?.partnersSection} style={{ backgroundColor: bg('partners'), color: fg('partners') }}>
+                <div className="vk-wrap vk-logos">
+                  <h2>{cms('partnersLabel', t.partners.label)}</h2>
+                  <PartnersMarquee partners={references} nameColor={fg('partners')} />
+                </div>
+              </section>
+            )}
+
+            {/* ── TESTIMONIALS ── */}
+            {isSectionVisible('testimonials') && reviews.length > 0 && (
+              <section id="reviews" aria-label={t.accessibility?.testimonialsSection} style={{ backgroundColor: bg('testimonials')}}>
+                <div style={{ height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.53), transparent)' }} />
+                <div className="mx-auto max-w-7xl px-6 py-20">
+                  <motion.div initial="hidden" whileInView="show" viewport={vp} variants={stagger(0.09)} className="mb-14 text-center">
+                    <motion.div variants={mv.fadeIn()}><SectionLabel dark={isDark('testimonials')}>{cms('testimonialsLabel', t.testimonials?.label || 'Client Stories')}</SectionLabel></motion.div>
+                    <div className="overflow-hidden">
+                      <motion.h2 variants={mv.clipReveal(0.05)} style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.9rem, 4vw, 2.8rem)', color: fg('testimonials') }}>
+                        {cms('testimonialsHeading', t.testimonials?.heading || 'What Our Clients Say')}
+                      </motion.h2>
+                    </div>
+                  </motion.div>
+
+                  <div className={`mx-auto grid gap-6 ${
+                    reviews.length === 1 ? 'max-w-2xl' : reviews.length === 2 ? 'max-w-4xl md:grid-cols-2' : 'md:grid-cols-3'
+                  }`}>
+                    {reviews.slice(0, 3).map((item, i) => (
+                      <motion.article key={item._id || i} initial="hidden" whileInView="show" viewport={vp}
+                        variants={reviews.length < 3 ? mv.slideUp() : i === 0 ? mv.slideLeft() : i === 2 ? mv.slideRight() : mv.slideUp()}
+                        className="flex flex-col rounded-2xl p-8" style={{ backgroundColor: '#fff', border: `1px solid rgba(var(--vk-gold-rgb), 0.12)`, boxShadow: '0 2px 20px rgba(var(--vk-dark-rgb), 0.06)' }}>
+                        <div className="flex gap-1 mb-5">
+                          {Array.from({ length: Math.max(0, Math.min(5, Number(item.rating) || 0)) }).map((_, j) => (
+                            <svg key={j} className="h-3.5 w-3.5" style={{ color: C.gold }} fill="currentColor" viewBox="0 0 20 20">
+                              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                            </svg>
+                          ))}
+                        </div>
+
+                        <p className="flex-1 text-sm leading-relaxed" style={{ color: C.muted }}>{item.text}</p>
+                        <div className="mt-7 flex items-center gap-4 pt-5" style={{ borderTop: `1px solid rgba(var(--vk-gold-rgb), 0.12)` }}>
+                          {item.avatar
+                            ? <img src={item.avatar} alt={item.name} className="h-11 w-11 rounded-full object-cover shrink-0" loading="lazy" />
+                            : <div className="h-11 w-11 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0" style={{ backgroundColor: C.green }}>{item.name?.[0]?.toUpperCase()}</div>
+                          }
+                          <div>
+                            <p style={{ fontFamily: 'Cinzel, serif', fontSize: '0.8rem', color: C.charcoal }}>{item.name}</p>
+                            <p className="text-xs mt-0.5" style={{ color: C.muted }}>{item.role || item.title}</p>
+                          </div>
+                        </div>
+                      </motion.article>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {showReferenceRequest && (
+              <section className="vk-request-samples">
+                <div className="vk-wrap">
+                  <h2>{ui.references}</h2>
+                  <p className="vk-lede">{ui.referenceRequest}</p>
+                  <Link className="vk-text-link" to="/contact">{t.nav.contact} ↗</Link>
+                </div>
+              </section>
+            )}
+          </div>
+        )}
 
         {/* ── SERVICES ── */}
         {isSectionVisible('services') && (
@@ -532,22 +678,41 @@ export default function HomePage() {
               </div>
               <div className="vk-rows">
                 {SVC_KEYS.map(key => (
-                  <Link key={key} to={SVC_HREFS[key]} className="vk-service-row">
-                    <span aria-hidden="true">{SVC_ICONS[key]}</span>
-                    <div>
-                      <h3>{t.services.items[key].label}</h3>
-                      <p>{t.services.items[key].desc}</p>
-                    </div>
-                    <span className="vk-row-end">
-                      {key === 'realestate' && <small>{cms('heroCtaSecondary', t.hero.ctaSecondary)}</small>}
-                      <span aria-hidden="true">↗</span>
-                    </span>
-                  </Link>
+                  <div className="vk-service-line" key={key}>
+                    <Link to={SVC_HREFS[key]} className="vk-service-row">
+                      <span aria-hidden="true">{SVC_ICONS[key]}</span>
+                      <div>
+                        <h3>{t.services.items[key].label} <span aria-hidden="true">↗</span></h3>
+                        <p>{t.services.items[key].desc}</p>
+                        {key === 'realestate' && <small>{cms('heroCtaSecondary', t.hero.ctaSecondary)}</small>}
+                      </div>
+                    </Link>
+                    <button type="button" className="vk-btn-quick" aria-haspopup="dialog"
+                      aria-label={`${ui.quote} · ${t.services.items[key].label}`}
+                      onClick={() => setRequested(serviceInterest(key))}>
+                      {ui.quote}
+                    </button>
+                  </div>
                 ))}
               </div>
             </div>
           </section>
         )}
+
+        {/* ── URBAN RENEWAL ── */}
+        <section id="renewal" tabIndex={-1} className="vk-renewal" aria-labelledby="renewal-heading">
+          <div className="vk-wrap">
+            <div>
+              <p className="vk-kicker">Beylikdüzü · Büyükçekmece</p>
+              <h2 id="renewal-heading">{t.homeExtras.renewalHeading}</h2>
+              <p className="vk-lede">{t.homeExtras.renewalBody}</p>
+              <button type="button" className="vk-quote" aria-haspopup="dialog" onClick={() => setRequested('renewal')}>
+                {t.homeExtras.renewalCta} <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+            <BuildingStudy />
+          </div>
+        </section>
 
         {/* ── FEATURED PROJECTS ── */}
         <div ref={marker} aria-hidden="true" />
@@ -602,72 +767,6 @@ export default function HomePage() {
           </section>
         )}
 
-        {/* ── STATS — charcoal bg ── */}
-        {isSectionVisible('stats') && metrics && (
-          <section aria-label={t.accessibility?.statsSection} style={{ backgroundColor: bg('stats') }} className="px-4 py-14 text-center">
-            {showSamples && <p className="mb-6 text-sm" style={{ color: fg('stats') }}>{copy.sample}</p>}
-            <dl className="mx-auto flex max-w-4xl flex-wrap justify-evenly gap-5">
-              {[
-                [metrics.projects, revisedCopy(cms('statsLabel1', t.stats.properties), t.architecturePage.stats.projects, t.stats.properties)],
-                [metrics.clients, revisedCopy(cms('statsLabel2', t.stats.years), copy.clients, t.stats.years)],
-                [Intl.NumberFormat(language, { style: 'percent' }).format(metrics.satisfaction / 100),
-                  revisedCopy(cms('statsLabel3', t.stats.clients), t.architecturePage.stats.satisfaction, t.stats.clients)],
-                [metrics.districts, cms('statsLabel4', t.stats.districts)],
-              ].map(([value, label], i) => value != null && (
-                <div key={i} className="flex flex-col-reverse gap-2">
-                  <dt className="text-sm" style={{ color: fgMuted('stats') }}>{label}</dt>
-                  <dd dir="ltr" style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.55rem, 4vw, 2.8rem)', color: isDark('stats') ? C.gold : C.deepGreen, fontWeight: 700 }}>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        )}
-
-        {/* ── URBAN RENEWAL ── */}
-        <section id="renewal" className="vk-renewal" aria-labelledby="renewal-heading">
-          <div className="vk-wrap">
-            <div>
-              <p className="vk-kicker">Beylikdüzü · Büyükçekmece</p>
-              <h2 id="renewal-heading">{t.homeExtras.renewalHeading}</h2>
-              <p className="vk-lede">{t.homeExtras.renewalBody}</p>
-              <Link className="vk-quote" to="/contact?interest=construction">
-                {t.homeExtras.renewalCta} <span aria-hidden="true">↗</span>
-              </Link>
-            </div>
-            <BuildingStudy />
-          </div>
-        </section>
-
-        {/* ── ABOUT / WHO WE ARE ── */}
-        {(isSectionVisible('about') || isSectionVisible('trust')) && (
-          <div className="vk-studio" id="studio">
-            {isSectionVisible('about') && (
-              <section aria-label={t.accessibility?.aboutSection} style={{ backgroundColor: bg('about'), color: fg('about') }}>
-                <div className="vk-studio-copy">
-                  <p className="vk-kicker">{cms('aboutLabel', t.about.label)}</p>
-                  <h2>{cms('aboutHeading', t.about.heading)}</h2>
-                  <p className="vk-lede">{cms('aboutBody1', t.about.body1)}</p>
-                  <p className="vk-lede">{cms('aboutBody2', t.about.body2)}</p>
-                  <div className="vk-actions">
-                    <Link className="vk-text-link" to="/team">{t.nav.team} ↗</Link>
-                    <Link className="vk-text-link" to="/about">{cms('aboutCta', t.about.cta)} ↗</Link>
-                  </div>
-                </div>
-              </section>
-            )}
-            {isSectionVisible('trust') && (
-              <section aria-label={t.trust?.label} className="vk-studio-image" style={{ backgroundColor: bg('trust') }}>
-                <img src={cms('trustImage', '/images/why-villa.png')} alt={t.trust?.imageAlt} loading="lazy" />
-                <div>
-                  <p className="vk-kicker">{cms('trustLabel', t.trust.label)}</p>
-                  <h3>{cms('trustHeading', t.trust.heading)}</h3>
-                  <p className="vk-lede">{cms('trustBody', t.trust.body)}</p>
-                </div>
-              </section>
-            )}
-          </div>
-        )}
-
         {/* ── PROCESS ── */}
         {isSectionVisible('process') && (
           <section id="process" aria-label={t.process?.label} style={{ backgroundColor: bg('process'), color: fg('process') }}>
@@ -685,63 +784,6 @@ export default function HomePage() {
               </ol>
             </div>
           </section>
-        )}
-
-        {/* ── PARTNERS ── */}
-        {isSectionVisible('partners') && references.length > 0 && (
-          <section id="references" aria-label={t.accessibility?.partnersSection} style={{ backgroundColor: bg('partners'), color: fg('partners') }}>
-            <div className="vk-wrap vk-logos">
-              <h2>{cms('partnersLabel', t.partners.label)}</h2>
-              <PartnersMarquee partners={references} nameColor={fg('partners')} />
-            </div>
-          </section>
-        )}
-
-        {/* ── TESTIMONIALS — soft white bg ── */}
-        {isSectionVisible('testimonials') && reviews.length > 0 && (
-        <section id="reviews" aria-label={t.accessibility?.testimonialsSection} style={{ backgroundColor: bg('testimonials')}}>
-          <div style={{ height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.53), transparent)' }} />
-          <div className="mx-auto max-w-7xl px-6 py-20">
-            <motion.div initial="hidden" whileInView="show" viewport={vp} variants={stagger(0.09)} className="mb-14 text-center">
-              <motion.div variants={mv.fadeIn()}><SectionLabel dark={isDark('testimonials')}>{cms('testimonialsLabel', t.testimonials?.label || 'Client Stories')}</SectionLabel></motion.div>
-              <div className="overflow-hidden">
-                <motion.h2 variants={mv.clipReveal(0.05)} style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.9rem, 4vw, 2.8rem)', color: fg('testimonials') }}>
-                  {cms('testimonialsHeading', t.testimonials?.heading || 'What Our Clients Say')}
-                </motion.h2>
-              </div>
-            </motion.div>
-
-            <div className={`mx-auto grid gap-6 ${
-              reviews.length === 1 ? 'max-w-2xl' : reviews.length === 2 ? 'max-w-4xl md:grid-cols-2' : 'md:grid-cols-3'
-            }`}>
-              {reviews.slice(0, 3).map((item, i) => (
-                <motion.article key={item._id || i} initial="hidden" whileInView="show" viewport={vp}
-                  variants={reviews.length < 3 ? mv.slideUp() : i === 0 ? mv.slideLeft() : i === 2 ? mv.slideRight() : mv.slideUp()}
-                  className="flex flex-col rounded-2xl p-8" style={{ backgroundColor: '#fff', border: `1px solid rgba(var(--vk-gold-rgb), 0.12)`, boxShadow: '0 2px 20px rgba(var(--vk-dark-rgb), 0.06)' }}>
-                  <div className="flex gap-1 mb-5">
-                    {Array.from({ length: Math.max(0, Math.min(5, Number(item.rating) || 0)) }).map((_, j) => (
-                      <svg key={j} className="h-3.5 w-3.5" style={{ color: C.gold }} fill="currentColor" viewBox="0 0 20 20">
-                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                      </svg>
-                    ))}
-                  </div>
-
-                  <p className="flex-1 text-sm leading-relaxed" style={{ color: C.muted }}>{item.text}</p>
-                  <div className="mt-7 flex items-center gap-4 pt-5" style={{ borderTop: `1px solid rgba(var(--vk-gold-rgb), 0.12)` }}>
-                    {item.avatar
-                      ? <img src={item.avatar} alt={item.name} className="h-11 w-11 rounded-full object-cover shrink-0" loading="lazy" />
-                      : <div className="h-11 w-11 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0" style={{ backgroundColor: C.green }}>{item.name?.[0]?.toUpperCase()}</div>
-                    }
-                    <div>
-                      <p style={{ fontFamily: 'Cinzel, serif', fontSize: '0.8rem', color: C.charcoal }}>{item.name}</p>
-                      <p className="text-xs mt-0.5" style={{ color: C.muted }}>{item.role || item.title}</p>
-                    </div>
-                  </div>
-                </motion.article>
-              ))}
-            </div>
-          </div>
-        </section>
         )}
 
         {/* ── FOR SALE / RENT ── */}
@@ -801,9 +843,9 @@ export default function HomePage() {
               <h2>{cms('ctaHeading', t.cta.heading)}</h2>
               <p className="vk-lede">{cms('ctaBody', t.cta.body)}</p>
               <div className="vk-actions">
-                <Link className="vk-quote" to="/contact?interest=general">
+                <button type="button" className="vk-quote" aria-haspopup="dialog" onClick={() => setRequested('general')}>
                   {revisedCopy(cms('ctaBrowse', t.cta.browse), t.constructionPage.ctaPrimary, t.cta.browse, 'Explore Services')} ↗
-                </Link>
+                </button>
                 <Link className="vk-text-link" to="/contact">{cms('ctaContact', t.cta.contact)} ↗</Link>
               </div>
               <div className="vk-contacts">
@@ -815,7 +857,8 @@ export default function HomePage() {
           </section>
         )}
 
-      </main>
+      </div>
+      {requested && <HomeQuote requested={requested} onClose={() => setRequested(null)} />}
     </>
   )
 }

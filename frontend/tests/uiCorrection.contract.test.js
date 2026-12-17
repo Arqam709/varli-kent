@@ -7,7 +7,7 @@
 //   hero line / size    HomePage.jsx  headline containing block + clamp()
 //   scroll indicator    HomePage.jsx  cue inside the centered flow, not absolute
 //   navbar readability  Navbar.jsx    route-aware navSolid
-//   home section order  HomePage.jsx  services -> process -> browse
+//   home section order  HomePage.jsx  about -> services -> process -> browse
 //   chat delete UI      AIChatbot.jsx Delete All + per-row trash
 //
 // Static source contracts in the style of adminPolish.contract.test.js: no
@@ -51,7 +51,7 @@ const at = (obj, path) => path.split('.').reduce((a, k) => a?.[k], obj)
 
 /* ══════════════════ HOME SECTION ORDER ══════════════════ */
 
-test('Home renders Services -> Vision/Handover -> Sale/Rent', async () => {
+test('Home introduces the team and references before Services, then process and listings', async () => {
   const src = await readRaw('pages', 'HomePage.jsx')
 
   const services = src.indexOf('── SERVICES')
@@ -66,8 +66,9 @@ test('Home renders Services -> Vision/Handover -> Sale/Rent', async () => {
 
   // The whole point of the reorder: process (From Vision to Handover) must
   // come BEFORE browse (For Sale or Rent).
-  assert.ok(services < about, 'services must precede about')
-  assert.ok(about < process, 'about must precede process')
+  const partners = src.indexOf('── PARTNERS')
+  assert.ok(about < partners && partners < services, 'team and references must come before services')
+  assert.ok(services < process, 'services must precede process')
   assert.ok(process < browse, 'From Vision to Handover must precede For Sale or Rent')
   assert.ok(browse < featured, 'browse must precede featured')
 })
@@ -588,11 +589,11 @@ test('nothing behind the pin needs to be light for the hero to read', async () =
     'the hero section lost its own charcoal ground'
   )
 
-  // The exit hands off to the services section, which must also be dark.
+  // The first band, when site figures are enabled, continues the dark ground.
   const bands = src.match(/const SECTION_BG = \{[\s\S]*?\}/)
   assert.ok(bands, 'SECTION_BG not found')
   assert.ok(
-    /services: C\.charcoal/.test(bands[0]),
+    /stats: C\.darkGrey/.test(bands[0]),
     'the section after the hero is no longer dark — the handoff will flash'
   )
 })
