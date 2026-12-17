@@ -278,7 +278,7 @@ export default function RenovationPage() {
           </motion.h1>
           <motion.p variants={fadeUp} className="max-w-lg text-lg leading-relaxed" style={{ color: 'rgba(246,243,237,0.6)' }}>{cms('heroSubtitle', p.subtitle)}</motion.p>
           <motion.div variants={fadeUp} className="flex flex-wrap gap-4 justify-center mt-4">
-            <Link to="/contact" style={{ backgroundColor: C.gold, color: '#000' }}
+            <Link to="/contact?interest=renovation" style={{ backgroundColor: C.gold, color: '#000' }}
               className="px-8 py-3 font-semibold tracking-wider uppercase text-sm hover:opacity-90 transition-opacity">
               {cms('heroCtaPrimary', p.ctaPrimary)}
             </Link>
@@ -441,7 +441,7 @@ export default function RenovationPage() {
           <span className="section-rule mx-auto block mb-8" />
           <h2 style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.4rem, 3.5vw, 2rem)', color: fg('cta') }} className="mb-4">{cms('ctaHeading', p.ctaHeading)}</h2>
           <p style={{ color: fgMuted('cta') }} className="mb-8 max-w-md mx-auto">{cms('ctaBody', p.ctaBody)}</p>
-          <Link to="/contact" style={{ backgroundColor: C.gold, color: '#000' }}
+          <Link to="/contact?interest=renovation" style={{ backgroundColor: C.gold, color: '#000' }}
             className="inline-block px-10 py-4 text-sm font-semibold uppercase tracking-wider hover:opacity-90 transition-opacity">
             {cms('ctaBtn', p.ctaBtn)}
           </Link>

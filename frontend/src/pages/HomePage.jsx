@@ -11,6 +11,8 @@ import usePageContent from '../lib/usePageContent'
 import { sectionBackground } from '../lib/pageContentResolve'
 import { C } from '../contexts/ThemeContext'
 import useSeo from '../lib/useSeo'
+import { enquiryCopy, revisedCopy } from '../lib/enquiry'
+import './homeEnquiry.css'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -35,24 +37,9 @@ const useMotionVariants = () => {
 const vp = { once: true, margin: '-60px' }
 
 /* ─── Helpers ──────────────────────────────────────────────────────────────── */
-const CountUp = ({ target, suffix = '' }) => {
-  const [count, setCount] = useState(0)
-  const ref = useRef(null)
-  const started = useRef(false)
-  useEffect(() => {
-    const obs = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting && !started.current) {
-        started.current = true
-        const num = parseInt(target), step = Math.ceil(num / 60)
-        let cur = 0
-        const t = setInterval(() => { cur = Math.min(cur + step, num); setCount(cur); if (cur >= num) clearInterval(t) }, 22)
-      }
-    })
-    if (ref.current) obs.observe(ref.current)
-    return () => obs.disconnect()
-  }, [target])
-  return <span ref={ref}>{count}{suffix}</span>
-}
+// Illustrative only. Production has no metrics until the team verifies the figures.
+const showSamples = import.meta.env.DEV || import.meta.env.VITE_VERCEL_ENV === 'preview'
+const metrics = showSamples ? { projects: '200+', clients: '500+', satisfaction: 97 } : null
 
 const Spinner = () => (
   <div className="flex justify-center py-20">
@@ -77,11 +64,13 @@ const SectionLabel = ({ children, dark = false }) => (
 const SVC_ICONS = {
   realestate:   <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 12l9-9 9 9M5 10v9a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1v-9" /></svg>,
   architecture: <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>,
-  construction: <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 21h8m-4 0v-4m-7-4h18M5 3h14l1 10H4L5 3z" /></svg>,
-  renovation:   <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15.232 5.232l3.536 3.536M9 11l6-6 3 3-6 6H9v-3z" /></svg>,
+  construction: <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 17v-1a9 9 0 0 1 6-8.5M15 7.5A9 9 0 0 1 21 16v1M9 13V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v7M3 17h18a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-1a1 1 0 0 1 1-1Z" /></svg>,
+  renovation:   <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 3h12a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM17 6h3a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-8a1 1 0 0 0-1 1v2M10 15h2a.5.5 0 0 1 .5.5v5a1.5 1.5 0 0 1-3 0v-5a.5.5 0 0 1 .5-.5Z" /></svg>,
   interior:     <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" /></svg>,
 }
 const SVC_KEYS  = ['architecture', 'interior', 'renovation', 'construction', 'realestate']
+const serviceName = (t, key, language) =>
+  language === 'tr' && key === 'interior' ? 'İç Mimarlık' : t.services.items[key].label
 const SVC_HREFS = { realestate: '/properties', architecture: '/architecture', construction: '/construction', renovation: '/renovation', interior: '/interior-design' }
 
 const TRUST_PATHS = {
@@ -133,7 +122,17 @@ const SECTION_BG = {
 }
 const CANONICAL_BG = { dark: C.charcoal, light: C.softWhite }
 
-function PinnedHero({ t, cms, prefersReducedMotion }) {
+function PinnedHero({ t, cms, language, prefersReducedMotion, showServices }) {
+  const copy = enquiryCopy[language] || enquiryCopy.en
+  const title = [
+    revisedCopy(cms('heroHeading1', t.hero.heading1), copy.heading[0], t.hero.heading1, 'Tasarlıyoruz, İnşa Ediyoruz'),
+    revisedCopy(cms('heroHeading2', t.hero.heading2), copy.heading[1], t.hero.heading2),
+    revisedCopy(cms('heroHeading3', t.hero.heading3), copy.heading[2], t.hero.heading3),
+  ]
+  const place = revisedCopy(cms('heroLabel', t.hero.label), 'İstanbul · Beylikdüzü', t.hero.label)
+  const quote = revisedCopy(cms('heroCtaPrimary', t.hero.ctaPrimary), t.constructionPage.ctaPrimary,
+    t.hero.ctaPrimary, 'Hizmetleri Keşfedin', 'Explore Services')
+
   const sectionRef  = useRef(null)
   const bgRef       = useRef(null)
   const overlayRef  = useRef(null)
@@ -147,7 +146,10 @@ function PinnedHero({ t, cms, prefersReducedMotion }) {
 
   useEffect(() => {
     if (prefersReducedMotion) return
-    const ctx = gsap.context(() => {
+    // A pinned animation must never trap the last service on a short screen.
+    const ctx = gsap.matchMedia()
+    ctx.add('(min-width: 981px) and (min-height: 760px)', () => {
+      if (sectionRef.current.offsetHeight > window.innerHeight + 1) return
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: sectionRef.current,
@@ -160,7 +162,7 @@ function PinnedHero({ t, cms, prefersReducedMotion }) {
       })
       tl.to(scrollRef.current,   { opacity: 0, duration: 0.10 }, 0.00)
         .to(headlineRef.current, { opacity: 0, y: -90, duration: 0.30, ease: 'power2.in' }, 0.00)
-        .to(subRef.current,      { opacity: 0, y: -60, duration: 0.24, ease: 'power2.in' }, 0.04)
+        .to(subRef.current,      { autoAlpha: 0, y: -60, duration: 0.24, ease: 'power2.in' }, 0.04)
         .to(servicesRef.current, { autoAlpha: 0, y: -40, duration: 0.20, ease: 'power2.in' }, 0.08)
         .to(bgRef.current,       { scale: 1.20, duration: 1.00, ease: 'none' }, 0.00)
         .to(overlayRef.current,  { opacity: 0.85, duration: 0.28 }, 0.28)
@@ -194,21 +196,10 @@ function PinnedHero({ t, cms, prefersReducedMotion }) {
         .to(taglineRef.current, { opacity: 0, duration: 0.14 }, 0.86)
     }, sectionRef)
     return () => ctx.revert()
-  }, [prefersReducedMotion])
-
-  const scrollToServices = () => {
-  const servicesSection = document.getElementById('services')
-
-  if (servicesSection) {
-    servicesSection.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-    })
-  }
-}
+  }, [prefersReducedMotion, showServices, language])
 
   return (
-    <section ref={sectionRef} style={{ position: 'relative', height: '100vh', overflow: 'hidden', backgroundColor: C.charcoal }}>
+    <section ref={sectionRef} className="vk-home-hero" style={{ position: 'relative', overflow: 'hidden', backgroundColor: C.charcoal }}>
 
       {/* Villa BG */}
       <div ref={bgRef} style={{ position: 'absolute', inset: 0, transformOrigin: 'center', willChange: 'transform' }}>
@@ -231,61 +222,44 @@ function PinnedHero({ t, cms, prefersReducedMotion }) {
       }} />
 
       {/* Stage 1 — headline content */}
-      <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '0 1.5rem', paddingTop: 'clamp(3.5rem, 12vh, 9rem)', paddingBottom: 'clamp(3.5rem, 10vh, 7rem)' }}>
+      <div className="vk-first" style={{ paddingTop: 'clamp(3.5rem, 12vh, 9rem)', paddingBottom: 'clamp(3.5rem, 10vh, 7rem)' }}>
 
         <div ref={headlineRef} style={{ willChange: 'transform, opacity' }}>
           <h1 style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.7rem, 5vw, 4.2rem)', lineHeight: 1.14, fontWeight: 700, color: C.marble, textShadow: '0 2px 18px rgba(0,0,0,0.45)', maxWidth: 'min(94vw, 960px)' }}>
-            {cms('heroHeading1', t.hero?.heading1 || 'We Design, Build')}
-            <br />
-            <span style={{ color: C.marble }}>{cms('heroHeading2', t.hero?.heading2 || '& Deliver Exceptional')}</span>
-            <br />
-            <span style={{ color: C.marble }}>{cms('heroHeading3', t.hero?.heading3 || 'Spaces in Istanbul')}</span>
+            {title[0]}<br />
+            {title[1]}<br />
+            {title[2]}
           </h1>
         </div>
 
         <GoldRule dark className="my-4 sm:my-5" />
 
         <div ref={subRef} style={{ willChange: 'transform, opacity' }}>
-          <p style={{ color: C.gold, letterSpacing: '0.42em', fontSize: '0.68rem', fontWeight: 600, textTransform: 'uppercase', marginBottom: 'clamp(1rem, 3vh, 2rem)' }}>
-            {cms('heroLabel', t.hero?.label || 'Istanbul · Architecture · Construction · Real Estate')}
-          </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'center' }}>
-            <button
-  type="button"
-  onClick={scrollToServices}
-  style={{
-    backgroundColor: C.green,
-    color: '#fff',
-    borderRadius: '9999px',
-    padding: '0.9rem 2.4rem',
-    fontSize: '0.68rem',
-    fontWeight: 600,
-    textTransform: 'uppercase',
-    letterSpacing: '0.16em',
-    textDecoration: 'none',
-    border: 'none',
-    cursor: 'pointer',
-  }}
->
-  {cms('heroCtaPrimary', t.hero?.ctaPrimary || 'Explore Services')}
-</button>
-            <Link to="/properties" style={{ border: `1px solid rgba(246,243,237,0.3)`, color: C.marble, borderRadius: '9999px', padding: '0.9rem 2.4rem', fontSize: '0.68rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.16em', textDecoration: 'none' }}>
-              {cms('heroCtaSecondary', t.hero?.ctaSecondary || 'View Properties')}
-            </Link>
-          </div>
+          <p className="vk-place" dir="ltr">{place}</p>
+          <Link className="vk-quote" to="/contact?interest=general">
+            {quote}
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 12h17m-7-7 7 7-7 7" />
+            </svg>
+          </Link>
         </div>
 
-        <nav ref={servicesRef} aria-label={t.nav.services}
-          className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 sm:gap-x-7"
-          style={{ marginTop: 'clamp(1rem, 3vh, 2rem)', color: C.marble }}>
-          {SVC_KEYS.map(key => (
-            <Link key={key} to={SVC_HREFS[key]}
-              className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap text-sm font-semibold underline-offset-4 hover:underline focus-visible:underline">
-              <span aria-hidden="true" className="hidden sm:inline-flex" style={{ color: C.gold }}>{SVC_ICONS[key]}</span>
-              {t.services.items[key].label}
-            </Link>
-          ))}
-        </nav>
+        <div ref={servicesRef} className="vk-shortcuts" hidden={!showServices}>
+          <p className="vk-choices-title" id="home-services-label">
+            {language === 'tr' ? 'Hizmetlerimiz' : t.nav.services}
+          </p>
+          <nav aria-labelledby="home-services-label">
+            {SVC_KEYS.map(key => (
+              <Link key={key} to={SVC_HREFS[key]} className="vk-shortcut">
+                <span aria-hidden="true">{SVC_ICONS[key]}</span>
+                {serviceName(t, key, language)}
+                <svg className="vk-forward" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 19 19 5M6 5h13v13" />
+                </svg>
+              </Link>
+            ))}
+          </nav>
+        </div>
 
         {/* Scroll cue — lives inside the same centered flow as the rest of
             the hero content, so however tall the translated heading turns
@@ -335,7 +309,7 @@ function PinnedHero({ t, cms, prefersReducedMotion }) {
           <p style={{ color: C.gold, fontSize: 'clamp(0.58rem, 1.5vw, 0.82rem)', letterSpacing: '0.45em', textTransform: 'uppercase', fontWeight: 500 }}>
             {/* The five service names, from the same labels the service cards use. */}
             {SVC_KEYS
-              .map(key => t.services?.items?.[key]?.label)
+              .map(key => serviceName(t, key, language))
               .filter(Boolean)
               .join(' \u00a0·\u00a0 ')}
           </p>
@@ -525,6 +499,7 @@ export default function HomePage() {
   })
   const navigate = useNavigate()
   const mv       = useMotionVariants()
+  const copy = enquiryCopy[language] || enquiryCopy.en
   const { get: cms, isSectionVisible, bandFor } = usePageContent('home', SECTION_ORDER, DEFAULT_BANDS)
   const bg = (key) => sectionBackground(key, bandFor(key), DEFAULT_BANDS, SECTION_BG, CANONICAL_BG)
   const isDark = (key) => bandFor(key) === 'dark'
@@ -570,7 +545,7 @@ export default function HomePage() {
       <main className="w-full overflow-x-hidden" style={{ backgroundColor: C.marble }}>
 
         {/* ── HERO ── */}
-        <PinnedHero t={t} cms={cms} prefersReducedMotion={prefersReducedMotion} />
+        <PinnedHero t={t} cms={cms} language={language} showServices={isSectionVisible('services')} prefersReducedMotion={prefersReducedMotion} />
 
         {/* ── SERVICES — dark charcoal + green glow ── */}
         {isSectionVisible('services') && (
@@ -597,12 +572,12 @@ export default function HomePage() {
                     <span style={{ color: C.green }} className="transition-colors duration-300 group-hover:text-[#C9A35A]">{SVC_ICONS[key]}</span>
                     <div className="flex-1">
                       <h3 style={{ fontFamily: 'Cinzel, serif', fontSize: '0.85rem', color: fg('services') }} className="mb-2 transition-colors duration-300 group-hover:text-[#C9A35A]">
-                        {t.services?.items?.[key]?.label || key}
+                        {serviceName(t, key, language)}
                       </h3>
                       <p className="text-xs leading-relaxed" style={{ color: fgFaint('services') }}>{t.services?.items?.[key]?.desc || ''}</p>
                     </div>
-                    <span className="flex items-center gap-1.5 text-[10px] font-semibold tracking-widest uppercase opacity-0 transition-all duration-300 group-hover:opacity-100 group-hover:translate-x-1" style={{ color: C.gold }}>
-                      {t.services?.learnMore || 'Learn more'}
+                    <span className="flex items-center gap-1.5 text-[10px] font-semibold tracking-widest uppercase transition-all duration-300 group-hover:translate-x-1" style={{ color: C.gold }}>
+                      {key === 'realestate' ? cms('heroCtaSecondary', t.hero.ctaSecondary) : t.services.learnMore}
                       <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                     </span>
                   </Link>
@@ -619,24 +594,8 @@ export default function HomePage() {
         <section aria-label={t.accessibility?.aboutSection} style={{ backgroundColor: bg('about')}}>
           <div style={{ height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.53), transparent)' }} />
           <div className="mx-auto max-w-7xl px-6 py-32">
-            <div className="grid gap-20 lg:grid-cols-2 items-center">
-
-              <div className="flex flex-col gap-5">
-                {[
-                  { value: t.about?.stat1value || '10+',  label: t.about?.stat1label || 'Years of Excellence' },
-                  { value: t.about?.stat2value || '500+', label: t.about?.stat2label || 'Projects Delivered' },
-                  { value: t.about?.stat3value || '5',    label: t.about?.stat3label || 'Services Under One Roof' },
-                ].map((stat, i) => (
-                  <motion.div key={i} initial="hidden" whileInView="show" viewport={vp} variants={mv.slideLeft(i * 0.1)}
-                    className="flex items-center gap-7 rounded-2xl p-8"
-                    style={{ backgroundColor: '#fff', border: `1px solid rgba(var(--vk-gold-rgb), 0.18)`, boxShadow: '0 2px 20px rgba(var(--vk-dark-rgb), 0.06)' }}>
-                    <span style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(2.4rem, 4.5vw, 3rem)', color: C.gold, fontWeight: 700, lineHeight: 1, minWidth: '5rem' }}>{stat.value}</span>
-                    <span style={{ fontSize: '0.78rem', color: C.charcoal, textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 500 }}>{stat.label}</span>
-                  </motion.div>
-                ))}
-              </div>
-
-              <motion.div initial="hidden" whileInView="show" viewport={vp} variants={stagger(0.08)} className="lg:pl-10">
+            <div className="mx-auto max-w-3xl text-center">
+              <motion.div initial="hidden" whileInView="show" viewport={vp} variants={stagger(0.08)}>
                 <motion.div variants={mv.fadeIn()}><SectionLabel dark={isDark('about')}>{cms('aboutLabel', t.about?.label || 'Who We Are')}</SectionLabel></motion.div>
                 <div className="overflow-hidden mb-6">
                   <motion.h2 variants={mv.clipReveal(0.05)} style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.8rem, 3.8vw, 2.6rem)', color: fg('about'), lineHeight: 1.18 }}>
@@ -714,10 +673,6 @@ export default function HomePage() {
               <motion.div initial="hidden" whileInView="show" viewport={vp} variants={mv.slideLeft()} className="relative">
                 <div className="overflow-hidden rounded-2xl" style={{ border: `1px solid rgba(var(--vk-gold-rgb), 0.18)`, boxShadow: '0 8px 40px rgba(var(--vk-dark-rgb), 0.10)' }}>
                   <img src={cms('trustImage', '/images/why-villa.png')} alt={t.trust?.imageAlt} className="h-full w-full object-cover" loading="lazy" />
-                </div>
-                <div className="absolute -bottom-6 -right-6 hidden lg:block rounded-xl px-6 py-5" style={{ backgroundColor: '#fff', border: `1px solid rgba(var(--vk-gold-rgb), 0.3)`, boxShadow: '0 4px 20px rgba(var(--vk-dark-rgb), 0.1)' }}>
-                  <p style={{ fontFamily: 'Cinzel, serif', fontSize: '2rem', color: C.gold, fontWeight: 700, lineHeight: 1 }}>10+</p>
-                  <p className="text-xs tracking-widest uppercase mt-1.5" style={{ color: C.muted }}>{t.trust?.stat || 'Years of Excellence'}</p>
                 </div>
               </motion.div>
 
@@ -877,24 +832,24 @@ export default function HomePage() {
         )}
 
         {/* ── STATS — charcoal bg ── */}
-        {isSectionVisible('stats') && (
-        <section aria-label={t.accessibility?.statsSection} style={{ backgroundColor: bg('stats')}} className="relative py-24">
-          <div className="mx-auto max-w-5xl px-6">
-            <div className="grid grid-cols-2 gap-10 text-center md:grid-cols-4">
+        {isSectionVisible('stats') && metrics && (
+          <section aria-label={t.accessibility?.statsSection} style={{ backgroundColor: bg('stats') }} className="px-4 py-14 text-center">
+            {showSamples && <p className="mb-6 text-sm" style={{ color: fg('stats') }}>{copy.sample}</p>}
+            <dl className="mx-auto flex max-w-4xl flex-wrap justify-evenly gap-5">
               {[
-                { n: '500', s: '+', l: cms('statsLabel1', t.stats?.properties || 'Properties Listed') },
-                { n: '10',  s: '+', l: cms('statsLabel2', t.stats?.years      || 'Years Experience') },
-                { n: '120', s: '+', l: cms('statsLabel3', t.stats?.clients    || 'Happy Clients') },
-                { n: '40',  s: '+', l: cms('statsLabel4', t.stats?.districts  || 'Districts Covered') },
-              ].map(({ n, s, l }, i) => (
-                <motion.div key={l} initial="hidden" whileInView="show" viewport={vp} variants={mv.slideUp(i * 0.1)}>
-                  <div style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(2rem, 3.8vw, 2.8rem)', color: C.gold, fontWeight: 700 }}><CountUp target={n} suffix={s} /></div>
-                  <div className="mt-2 text-[10px] tracking-[0.32em] uppercase" style={{ color: fgMuted('stats') }}>{l}</div>
-                </motion.div>
+                [metrics.projects, revisedCopy(cms('statsLabel1', t.stats.properties), t.architecturePage.stats.projects, t.stats.properties)],
+                [metrics.clients, revisedCopy(cms('statsLabel2', t.stats.years), copy.clients, t.stats.years)],
+                [Intl.NumberFormat(language, { style: 'percent' }).format(metrics.satisfaction / 100),
+                  revisedCopy(cms('statsLabel3', t.stats.clients), t.architecturePage.stats.satisfaction, t.stats.clients)],
+                [metrics.districts, cms('statsLabel4', t.stats.districts)],
+              ].map(([value, label], i) => value != null && (
+                <div key={i} className="flex flex-col-reverse gap-2">
+                  <dt className="text-sm" style={{ color: fgMuted('stats') }}>{label}</dt>
+                  <dd dir="ltr" style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.55rem, 4vw, 2.8rem)', color: isDark('stats') ? C.gold : C.deepGreen, fontWeight: 700 }}>{value}</dd>
+                </div>
               ))}
-            </div>
-          </div>
-        </section>
+            </dl>
+          </section>
         )}
 
         {/* ── TESTIMONIALS — soft white bg ── */}

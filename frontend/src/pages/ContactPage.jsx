@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router-dom'
+import { enquiryCopy, initialInterest, revisedCopy } from '../lib/enquiry'
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { toast } from 'react-toastify'
@@ -7,7 +9,7 @@ import { useLanguage } from '../contexts/LanguageContext'
 import useSeo from '../lib/useSeo'
 import usePageContent from '../lib/usePageContent'
 import useContactInterests from '../lib/useContactInterests'
-import { contactInterestLabel } from '../lib/contactInterests.js'
+import { contactInterestLabel, findContactInterest } from '../lib/contactInterests.js'
 import { C } from '../contexts/ThemeContext'
 
 const fadeUp = (delay = 0) => ({
@@ -29,6 +31,12 @@ const vp = { once: true, margin: '-60px' }
 // server's list when it arrives, so the form never waits on the network.
 
 const ContactPage = () => {
+  const [search] = useSearchParams()
+  const requested = search.get('interest')
+  return <ContactContent key={requested} requested={requested} />
+}
+
+function ContactContent({ requested }) {
   const { t, language } = useLanguage()
   const c = t.contactPage || {}
 
@@ -36,6 +44,10 @@ const ContactPage = () => {
   // the interest vocabulary is the backend contract, not CMS content.
   const { get: cms } = usePageContent('contact')
   const interests = useContactInterests()
+  const copy = enquiryCopy[language] || enquiryCopy.en
+  const isQuote = Boolean(requested)
+  const preferred = initialInterest(interests, requested)
+  const emptyForm = { name: '', email: '', phone: '', interestType: preferred, message: '' }
   useSeo({
     title: t.seo.contact,
     description: t.seoDescriptions.contact,
@@ -44,21 +56,28 @@ const ContactPage = () => {
   })
   const { settings } = useSiteSettings()
   const email = settings?.email || 'info@varlikent.com'
-  const phone = settings?.phone || '+90 530 123 4567'
-  const whatsapp = settings?.whatsapp || '905301234567'
-  const address = settings?.address || 'Nispetiye Cd. No:12, Levent, 34330 Beşiktaş/İstanbul, Türkiye'
-  const mapsUrl = settings?.mapsUrl || 'https://maps.google.com/?q=Levent+Besiktas+Istanbul'
+  // Do not send visitors to the example contacts in the initial settings.
+  const digits = (value) => String(value || '').replace(/\D/g, '')
+  const phone = digits(settings?.phone) !== '905301234567' ? settings?.phone : ''
+  const waDigits = digits(settings?.whatsapp)
+  const whatsapp = waDigits !== '905301234567' && /^[1-9]\d{7,14}$/.test(waDigits) ? waDigits : ''
+  const address = settings?.address?.startsWith('Nispetiye Cd. No:12, Levent') ? '' : settings?.address
+  const mapsUrl = settings?.mapsUrl?.includes('Levent+Besiktas') ? '' : settings?.mapsUrl
 
-  const [form, setForm] = useState({ name: '', email: '', phone: '', interestType: 'Buying', message: '' })
+  const [form, setForm] = useState(emptyForm)
+  const selection = findContactInterest(interests, form.interestType)
+  const topic = selection?.id === 'general' ? '' : contactInterestLabel(selection, language)
+  const whatsappText = language === 'tr'
+    ? `Merhaba,${topic ? ' ' + topic + ' hakkında' : ''} ${isQuote ? 'teklif' : 'bilgi'} almak istiyorum.`
+    : [topic, isQuote ? copy.message : c.heading].filter(Boolean).join(' — ')
 
-  // If the served list ever stops offering the current choice (an entry was
-  // disabled on the backend), move to the first offered option rather than
-  // submitting a value the select no longer shows.
+  // Keep user edits when the live list arrives. An unavailable choice falls
+  // back to an active interest, never an arbitrary value from the URL.
   useEffect(() => {
     if (!interests.some((interest) => interest.value === form.interestType)) {
-      setForm((p) => ({ ...p, interestType: interests[0]?.value ?? 'General' }))
+      setForm((p) => ({ ...p, interestType: preferred }))
     }
-  }, [interests, form.interestType])
+  }, [interests, form.interestType, preferred])
   const [loading, setLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
@@ -66,6 +85,7 @@ const ContactPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (!selection || loading) return
     setLoading(true)
     try {
       await api.post('/contact', form)
@@ -85,7 +105,7 @@ const ContactPage = () => {
     <div className="min-h-screen pb-20" style={{ backgroundColor: C.charcoal, color: '#f5f0e8' }}>
 
       {/* Header — DARK + green glow */}
-      <div className="relative overflow-hidden pt-28 pb-16" style={{ backgroundColor: C.charcoal }}>
+      <div className={isQuote ? 'relative overflow-hidden pt-24 pb-6' : 'relative overflow-hidden pt-28 pb-16'} style={{ backgroundColor: C.charcoal }}>
         <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse 90% 55% at 50% 0%, rgba(var(--vk-green-rgb), 0.22) 0%, transparent 65%)' }} />
         <div className="relative z-10 mx-auto max-w-7xl px-6 text-center">
         <motion.p initial="hidden" animate="show" variants={fadeUp(0)}
@@ -94,7 +114,7 @@ const ContactPage = () => {
         </motion.p>
         <motion.h1 initial="hidden" animate="show" variants={fadeUp(0.07)}
           style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(2rem, 5vw, 3.5rem)', color: '#f5f0e8' }}>
-          {cms('heroHeading', c.heading || 'Contact VarliKent')}
+          {isQuote ? t.constructionPage.ctaPrimary : cms('heroHeading', c.heading || 'Contact VarliKent')}
         </motion.h1>
         <motion.div initial="hidden" animate="show" variants={fadeUp(0.14)}
           className="mx-auto my-6 flex items-center justify-center gap-3">
@@ -104,7 +124,7 @@ const ContactPage = () => {
         </motion.div>
         <motion.p initial="hidden" animate="show" variants={fadeUp(0.2)}
           className="mx-auto max-w-xl text-slate-400 leading-relaxed">
-          {cms('heroSubtitle', c.subtitle || 'Our team of luxury real estate experts is ready to assist you — whether you are buying, selling, or investing in Istanbul.')}
+          {isQuote ? copy.hint : revisedCopy(cms('heroSubtitle', c.subtitle), copy.hint, c.subtitle)}
         </motion.p>
         </div>
       </div>
@@ -112,7 +132,7 @@ const ContactPage = () => {
       <div style={{ height: 1, background: 'linear-gradient(90deg, transparent, var(--vk-gold) 25%, var(--vk-gold) 75%, transparent)', opacity: 0.5 }} />
 
       {/* Contact content */}
-      <div className="pt-16 pb-4" style={{ backgroundColor: C.charcoal }}>
+      <div className={isQuote ? 'pt-6 pb-4' : 'pt-16 pb-4'} style={{ backgroundColor: C.charcoal }}>
       <div className="mx-auto max-w-7xl px-6">
         <div className="grid gap-12 lg:grid-cols-5 items-start">
 
@@ -120,7 +140,7 @@ const ContactPage = () => {
           <motion.div initial="hidden" whileInView="show" viewport={vp} variants={fromLeft} className="lg:col-span-2 space-y-4">
 
             {/* Address */}
-            <div className="rounded-2xl p-6" style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+            {address && <div className="rounded-2xl p-6" style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
               <div className="flex items-start gap-4">
                 <span className="mt-0.5 shrink-0" style={{ color: C.accent }}>
                   <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -131,14 +151,14 @@ const ContactPage = () => {
                 <div>
                   <p className="text-xs uppercase tracking-widest text-slate-500 mb-1">{cms('officeLocationLabel', c.officeLocation || 'Main Branch')}</p>
                   <p className="text-white text-sm leading-relaxed">{address}</p>
-                  <a href={mapsUrl} target="_blank" rel="noreferrer"
+                  {mapsUrl && <a href={mapsUrl} target="_blank" rel="noreferrer"
                     className="mt-3 inline-flex items-center gap-1.5 text-xs text-[#4b6741] hover:text-[#C9A35A] transition-colors cursor-pointer">
                     {c.viewOnMaps}
                     <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
-                  </a>
+                  </a>}
                 </div>
               </div>
-            </div>
+            </div>}
 
             {/* Email */}
             <div className="rounded-2xl p-6" style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
@@ -156,7 +176,7 @@ const ContactPage = () => {
             </div>
 
             {/* Phone */}
-            <div className="rounded-2xl p-6" style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+            {phone && <div className="rounded-2xl p-6" style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
               <div className="flex items-start gap-4">
                 <span className="mt-0.5 shrink-0" style={{ color: C.accent }}>
                   <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -168,11 +188,11 @@ const ContactPage = () => {
                   <a href={`tel:${phone.replace(/\s/g, '')}`} className="text-white text-sm hover:text-[#C9A35A] transition-colors">{phone}</a>
                 </div>
               </div>
-            </div>
+            </div>}
 
             {/* WhatsApp */}
-            <a
-              href={`https://wa.me/${whatsapp}?text=Hello%2C%20I%20am%20interested%20in%20a%20property%20from%20VarliKent.`}
+            {whatsapp && <a
+              href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(whatsappText)}`}
               target="_blank" rel="noreferrer"
               className="flex w-full items-center justify-center gap-3 rounded-2xl py-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer"
               style={{ backgroundColor: '#25D366' }}
@@ -182,7 +202,7 @@ const ContactPage = () => {
                 <path d="M12 0C5.373 0 0 5.373 0 12c0 2.124.553 4.12 1.523 5.851L.057 23.535a.75.75 0 00.937.93l5.815-1.484A11.946 11.946 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.75a9.698 9.698 0 01-4.964-1.364l-.356-.213-3.694.943.975-3.605-.232-.371A9.705 9.705 0 012.25 12C2.25 6.615 6.615 2.25 12 2.25S21.75 6.615 21.75 12 17.385 21.75 12 21.75z"/>
               </svg>
               {c.whatsappBtn || 'Chat on WhatsApp'}
-            </a>
+            </a>}
 
             {/* Hours */}
             <div className="rounded-2xl p-6" style={{ backgroundColor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
@@ -205,7 +225,7 @@ const ContactPage = () => {
           </motion.div>
 
           {/* Right — form */}
-          <motion.div initial="hidden" whileInView="show" viewport={vp} variants={fromRight} className="lg:col-span-3">
+          <motion.div initial="hidden" whileInView="show" viewport={vp} variants={fromRight} className={isQuote ? 'order-first lg:order-none lg:col-span-3' : 'lg:col-span-3'}>
             {submitted ? (
               <div className="rounded-2xl p-12 text-center" style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(75,103,65,0.3)' }}>
                 <svg className="mx-auto h-16 w-16" style={{ color: C.accent }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -214,7 +234,7 @@ const ContactPage = () => {
                 <h2 style={{ fontFamily: 'Cinzel, serif', fontSize: '1.6rem', color: '#f5f0e8' }} className="mt-5 mb-3">{cms('successHeading', c.successHeading || 'Message Sent')}</h2>
                 <p className="text-slate-400 text-sm leading-relaxed">{cms('successBody', c.successBody || 'Our team will contact you within 24 hours.')}</p>
                 <button
-                  onClick={() => { setSubmitted(false); setForm({ name: '', email: '', phone: '', interestType: 'Buying', message: '' }) }}
+                  onClick={() => { setSubmitted(false); setForm(emptyForm) }}
                   className="mt-8 rounded-full px-8 py-3 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90 cursor-pointer"
                   style={{ backgroundColor: C.accent }}
                 >
@@ -222,7 +242,15 @@ const ContactPage = () => {
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="rounded-2xl p-8 space-y-5" style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+              <form onSubmit={handleSubmit} className="rounded-2xl p-5 sm:p-8 space-y-5" style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                <div>
+                  <label className="block mb-2 text-xs font-semibold uppercase tracking-widest text-slate-400" htmlFor="interestType">{cms('interestLabel', c.interestLabel || 'I am interested in')}</label>
+                  <select id="interestType" name="interestType" value={form.interestType} onChange={handleChange} className={selectCls}>
+                    {interests.map((interest) => (
+                      <option key={interest.id} value={interest.value}>{contactInterestLabel(interest, language)}</option>
+                    ))}
+                  </select>
+                </div>
                 <div>
                   <label className="block mb-2 text-xs font-semibold uppercase tracking-widest text-slate-400" htmlFor="name">{c.nameLabel}</label>
                   <input id="name" name="name" type="text" value={form.name} onChange={handleChange}
@@ -241,21 +269,13 @@ const ContactPage = () => {
                   </div>
                 </div>
                 <div>
-                  <label className="block mb-2 text-xs font-semibold uppercase tracking-widest text-slate-400" htmlFor="interestType">{cms('interestLabel', c.interestLabel || 'I am interested in')}</label>
-                  <select id="interestType" name="interestType" value={form.interestType} onChange={handleChange} className={selectCls}>
-                    {interests.map((interest) => (
-                      <option key={interest.id} value={interest.value}>{contactInterestLabel(interest, language)}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
                   <label className="block mb-2 text-xs font-semibold uppercase tracking-widest text-slate-400" htmlFor="message">{c.messageLabel}</label>
-                  <textarea id="message" name="message" rows={6} value={form.message} onChange={handleChange}
-                    placeholder={c.messagePlaceholder || 'Tell us how we can help...'} className={inputCls} required />
+                  <textarea id="message" name="message" rows={isQuote ? 4 : 6} value={form.message} onChange={handleChange}
+                    placeholder={isQuote ? copy.hint : c.messagePlaceholder} className={inputCls} required />
                 </div>
                 <button
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || !selection}
                   className="w-full rounded-full py-4 text-xs font-semibold uppercase tracking-wider text-white transition disabled:opacity-50 cursor-pointer hover:opacity-90"
                   style={{ backgroundColor: loading ? C.deepGreen : C.accent }}
                 >

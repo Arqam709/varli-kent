@@ -74,7 +74,7 @@ export default function ArchitecturePage() {
       .finally(() => setLoadingImages(false))
   }, [])
 
-  const showroomEnabled = settings?.showroomEnabled?.architecture !== false
+  const showroomEnabled = settings?.showroomEnabled?.architecture !== false && images.length > 0
 
   return (
     <div style={{ backgroundColor: C.charcoal, minHeight: '100vh' }}>
@@ -100,13 +100,15 @@ export default function ArchitecturePage() {
             {cms('heroSubtitle', p.subtitle)}
           </motion.p>
           <motion.div variants={fadeUp(0.3)} className="flex flex-wrap gap-4 justify-center mt-4">
-            <Link to="/contact" style={{ backgroundColor: C.gold, color: '#000000' }}
+            <Link to="/contact?interest=architecture" style={{ backgroundColor: C.gold, color: '#000000' }}
               className="px-8 py-3 font-semibold tracking-wider uppercase text-sm transition-opacity hover:opacity-90">
               {cms('heroCtaPrimary', p.ctaPrimary)}
             </Link>
-            <Link to="/properties" className="px-8 py-3 border border-white/20 text-white tracking-wider uppercase text-sm hover:border-white/50 transition-colors">
-              {cms('heroCtaSecondary', p.ctaSecondary)}
-            </Link>
+            {showroomEnabled && isSectionVisible('showroom') && (
+              <a href="#architecture-portfolio" className="px-8 py-3 border border-white/20 text-white tracking-wider uppercase text-sm hover:border-white/50 transition-colors">
+                {cms('heroCtaSecondary', p.ctaSecondary)}
+              </a>
+            )}
           </motion.div>
         </motion.div>
         <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2">
@@ -119,11 +121,11 @@ export default function ArchitecturePage() {
         </div>
       </section>
 
-      {isSectionVisible('showroom') && <GoldDivider />}
+      {showroomEnabled && isSectionVisible('showroom') && <GoldDivider />}
 
       {/* 2. Showroom – WHITE */}
       {isSectionVisible('showroom') && showroomEnabled && (
-        <section style={{ backgroundColor: bg('showroom'), color: fg('showroom'), position: 'relative' }} className="py-20 px-6">
+        <section id="architecture-portfolio" style={{ scrollMarginTop: '5rem', backgroundColor: bg('showroom'), color: fg('showroom'), position: 'relative' }} className="py-20 px-6">
           <div className="max-w-6xl mx-auto">
             <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
               style={{ color: C.gold, letterSpacing: '0.4em', fontSize: '0.7rem', textTransform: 'uppercase' }} className="mb-3 text-center">
@@ -236,7 +238,7 @@ export default function ArchitecturePage() {
         <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }} viewport={{ once: true }} className="relative z-10 max-w-xl mx-auto">
           <h2 style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.6rem, 4vw, 2.5rem)', color: fg('cta'), marginBottom: '1rem' }}>{cms('ctaHeading', p.ctaHeading)}</h2>
           <p style={{ color: fgMuted('cta') }} className="mb-8 text-lg">{cms('ctaBody', p.ctaBody)}</p>
-          <Link to="/contact" style={{ backgroundColor: C.charcoal, color: '#ffffff' }}
+          <Link to="/contact?interest=architecture" style={{ backgroundColor: C.charcoal, color: '#ffffff' }}
             className="inline-block px-10 py-4 font-semibold tracking-wider uppercase text-sm hover:opacity-80 transition-opacity">
             {cms('ctaBtn', p.ctaBtn)}
           </Link>

@@ -101,7 +101,7 @@ export default function ConstructionPage() {
           </motion.h1>
           <motion.p variants={fadeUp} className="max-w-lg text-lg leading-relaxed" style={{ color: 'rgba(246,243,237,0.6)' }}>{cms('heroSubtitle', p.subtitle)}</motion.p>
           <motion.div variants={fadeUp} className="flex flex-wrap gap-4 justify-center mt-4">
-            <Link to="/contact" style={{ backgroundColor: C.gold, color: '#000000' }}
+            <Link to="/contact?interest=construction" style={{ backgroundColor: C.gold, color: '#000000' }}
               className="px-8 py-3 font-semibold tracking-wider uppercase text-sm transition-opacity hover:opacity-90">
               {cms('heroCtaPrimary', p.ctaPrimary)}
             </Link>
@@ -302,7 +302,7 @@ export default function ConstructionPage() {
           className="relative z-10">
           <h2 style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.4rem, 3.5vw, 2rem)', color: fg('cta') }} className="mb-4">{cms('ctaHeading', p.ctaHeading)}</h2>
           <p style={{ color: fgMuted('cta') }} className="mb-8 max-w-md mx-auto">{cms('ctaBody', p.ctaBody)}</p>
-          <Link to="/contact" style={{ backgroundColor: C.charcoal, color: '#ffffff' }}
+          <Link to="/contact?interest=construction" style={{ backgroundColor: C.charcoal, color: '#ffffff' }}
             className="inline-block px-10 py-4 text-sm font-semibold uppercase tracking-wider hover:opacity-80 transition-opacity">
             {cms('ctaBtn', p.ctaBtn)}
           </Link>

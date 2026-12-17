@@ -1,3 +1,4 @@
+import { revisedCopy } from '../lib/enquiry'
 import { useState, useEffect, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
@@ -189,20 +190,20 @@ export default function InteriorDesignPage() {
         <motion.div initial="hidden" animate="visible" variants={{ visible: { transition: { staggerChildren: 0.12 } } }}
           className="relative z-10 flex flex-col items-center gap-6 max-w-4xl">
           <motion.p variants={fadeUp} style={{ letterSpacing: '0.5em', color: C.gold, fontSize: '0.75rem', textTransform: 'uppercase' }}>
-            {cms('heroLabel', p.label)}
+            {revisedCopy(cms('heroLabel', p.label), language === 'tr' ? 'Varlı Kent / İç Mimarlık' : p.label, p.label)}
           </motion.p>
           <motion.h1 variants={fadeUp} style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(3rem, 10vw, 6rem)', lineHeight: 1.05, color: '#ffffff' }}>
-            {cms('heroHeading', p.h1)}
+            {revisedCopy(cms('heroHeading', p.h1), language === 'tr' ? 'İç Mimarlık' : p.h1, p.h1)}
           </motion.h1>
           <motion.p variants={fadeUp} className="max-w-lg text-lg leading-relaxed" style={{ color: 'rgba(246,243,237,0.6)' }}>{cms('heroSubtitle', p.subtitle)}</motion.p>
           <motion.div variants={fadeUp} className="flex flex-wrap gap-4 justify-center mt-4">
-            <Link to="/contact" style={{ backgroundColor: C.gold, color: '#000' }}
+            <Link to="/contact?interest=interior_design" style={{ backgroundColor: C.gold, color: '#000' }}
               className="px-8 py-3 font-semibold tracking-wider uppercase text-sm hover:opacity-90 transition-opacity">
               {cms('heroCtaPrimary', p.ctaPrimary)}
             </Link>
-            <a href="#design-styles" className="px-8 py-3 border border-white/20 text-white tracking-wider uppercase text-sm hover:border-white/50 transition-colors">
-              {cms('heroCtaSecondary', p.ctaSecondary)}
-            </a>
+            {isSectionVisible('styles') && <a href="#design-styles" className="px-8 py-3 border border-white/20 text-white tracking-wider uppercase text-sm hover:border-white/50 transition-colors">
+              {revisedCopy(cms('heroCtaSecondary', p.ctaSecondary), language === 'tr' ? 'Tarzları İncele' : p.ctaSecondary, p.ctaSecondary)}
+            </a>}
           </motion.div>
         </motion.div>
       </section>
@@ -389,7 +390,7 @@ export default function InteriorDesignPage() {
         <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="relative z-10">
           <h2 style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.4rem, 3.5vw, 2rem)', color: fg('cta') }} className="mb-4">{cms('ctaHeading', p.ctaHeading)}</h2>
           <p style={{ color: fgMuted('cta') }} className="mb-8 max-w-md mx-auto">{cms('ctaBody', p.ctaBody)}</p>
-          <Link to="/contact" style={{ backgroundColor: C.gold, color: '#000' }}
+          <Link to="/contact?interest=interior_design" style={{ backgroundColor: C.gold, color: '#000' }}
             className="inline-block px-10 py-4 text-sm font-semibold uppercase tracking-wider hover:opacity-90 transition-opacity">
             {cms('ctaBtn', p.ctaBtn)}
           </Link>
