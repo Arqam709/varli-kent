@@ -81,7 +81,7 @@ const SVC_ICONS = {
   renovation:   <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15.232 5.232l3.536 3.536M9 11l6-6 3 3-6 6H9v-3z" /></svg>,
   interior:     <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" /></svg>,
 }
-const SVC_KEYS  = ['realestate', 'architecture', 'construction', 'renovation', 'interior']
+const SVC_KEYS  = ['architecture', 'interior', 'renovation', 'construction', 'realestate']
 const SVC_HREFS = { realestate: '/properties', architecture: '/architecture', construction: '/construction', renovation: '/renovation', interior: '/interior-design' }
 
 const TRUST_PATHS = {
@@ -139,7 +139,7 @@ function PinnedHero({ t, cms, prefersReducedMotion }) {
   const overlayRef  = useRef(null)
   const headlineRef = useRef(null)
   const subRef      = useRef(null)
-  const statsRef    = useRef(null)
+  const servicesRef = useRef(null)
   const brandRef    = useRef(null)
   const taglineRef  = useRef(null)
   const fogRef      = useRef(null)
@@ -161,7 +161,7 @@ function PinnedHero({ t, cms, prefersReducedMotion }) {
       tl.to(scrollRef.current,   { opacity: 0, duration: 0.10 }, 0.00)
         .to(headlineRef.current, { opacity: 0, y: -90, duration: 0.30, ease: 'power2.in' }, 0.00)
         .to(subRef.current,      { opacity: 0, y: -60, duration: 0.24, ease: 'power2.in' }, 0.04)
-        .to(statsRef.current,    { opacity: 0, y: -40, duration: 0.20, ease: 'power2.in' }, 0.08)
+        .to(servicesRef.current, { autoAlpha: 0, y: -40, duration: 0.20, ease: 'power2.in' }, 0.08)
         .to(bgRef.current,       { scale: 1.20, duration: 1.00, ease: 'none' }, 0.00)
         .to(overlayRef.current,  { opacity: 0.85, duration: 0.28 }, 0.28)
         .fromTo(brandRef.current,
@@ -234,12 +234,12 @@ function PinnedHero({ t, cms, prefersReducedMotion }) {
       <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '0 1.5rem', paddingTop: 'clamp(3.5rem, 12vh, 9rem)', paddingBottom: 'clamp(3.5rem, 10vh, 7rem)' }}>
 
         <div ref={headlineRef} style={{ willChange: 'transform, opacity' }}>
-          <h1 style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.7rem, 5vw, 4.2rem)', lineHeight: 1.14, fontWeight: 700, color: C.marble, maxWidth: 'min(94vw, 960px)' }}>
+          <h1 style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.7rem, 5vw, 4.2rem)', lineHeight: 1.14, fontWeight: 700, color: C.marble, textShadow: '0 2px 18px rgba(0,0,0,0.45)', maxWidth: 'min(94vw, 960px)' }}>
             {cms('heroHeading1', t.hero?.heading1 || 'We Design, Build')}
             <br />
             <span style={{ color: C.marble }}>{cms('heroHeading2', t.hero?.heading2 || '& Deliver Exceptional')}</span>
             <br />
-            <span style={{ color: C.green }}>{cms('heroHeading3', t.hero?.heading3 || 'Spaces in Istanbul')}</span>
+            <span style={{ color: C.marble }}>{cms('heroHeading3', t.hero?.heading3 || 'Spaces in Istanbul')}</span>
           </h1>
         </div>
 
@@ -275,19 +275,17 @@ function PinnedHero({ t, cms, prefersReducedMotion }) {
           </div>
         </div>
 
-        <div ref={statsRef} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 'clamp(1rem, 4vw, 3rem)', marginTop: 'clamp(1.25rem, 4vh, 3rem)', willChange: 'transform, opacity' }}>
-          {[
-            { n: '500', s: '+', l: t.hero?.stats?.properties  || 'Properties' },
-            { n: '10',  s: '+', l: t.hero?.stats?.years       || 'Years' },
-            { n: '40',  s: '+', l: t.hero?.stats?.districts   || 'Districts' },
-            { n: '98',  s: '%', l: t.hero?.stats?.satisfaction || 'Satisfaction' },
-          ].map(({ n, s, l }) => (
-            <div key={l} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.3rem' }}>
-              <span style={{ fontFamily: 'Cinzel, serif', fontSize: '1.75rem', color: C.marble, fontWeight: 700 }}><CountUp target={n} suffix={s} /></span>
-              <span style={{ fontSize: '0.58rem', letterSpacing: '0.35em', textTransform: 'uppercase', color: 'rgba(246,243,237,0.45)' }}>{l}</span>
-            </div>
+        <nav ref={servicesRef} aria-label={t.nav.services}
+          className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 sm:gap-x-7"
+          style={{ marginTop: 'clamp(1rem, 3vh, 2rem)', color: C.marble }}>
+          {SVC_KEYS.map(key => (
+            <Link key={key} to={SVC_HREFS[key]}
+              className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap text-sm font-semibold underline-offset-4 hover:underline focus-visible:underline">
+              <span aria-hidden="true" className="hidden sm:inline-flex" style={{ color: C.gold }}>{SVC_ICONS[key]}</span>
+              {t.services.items[key].label}
+            </Link>
           ))}
-        </div>
+        </nav>
 
         {/* Scroll cue — lives inside the same centered flow as the rest of
             the hero content, so however tall the translated heading turns
@@ -336,7 +334,7 @@ function PinnedHero({ t, cms, prefersReducedMotion }) {
         <div ref={taglineRef} style={{ opacity: 0, marginTop: '1.5rem', willChange: 'transform, opacity' }}>
           <p style={{ color: C.gold, fontSize: 'clamp(0.58rem, 1.5vw, 0.82rem)', letterSpacing: '0.45em', textTransform: 'uppercase', fontWeight: 500 }}>
             {/* The five service names, from the same labels the service cards use. */}
-            {['realestate', 'architecture', 'construction', 'renovation', 'interior']
+            {SVC_KEYS
               .map(key => t.services?.items?.[key]?.label)
               .filter(Boolean)
               .join(' \u00a0·\u00a0 ')}
@@ -900,7 +898,7 @@ export default function HomePage() {
         )}
 
         {/* ── TESTIMONIALS — soft white bg ── */}
-        {isSectionVisible('testimonials') && (
+        {isSectionVisible('testimonials') && reviews.length > 0 && (
         <section aria-label={t.accessibility?.testimonialsSection} style={{ backgroundColor: bg('testimonials')}}>
           <div style={{ height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.53), transparent)' }} />
           <div className="mx-auto max-w-7xl px-6 py-32">
@@ -913,10 +911,12 @@ export default function HomePage() {
               </div>
             </motion.div>
 
-            <div className="grid gap-6 md:grid-cols-3">
-              {(reviews.length > 0 ? reviews.slice(0, 3) : t.testimonials.items).map((item, i) => (
+            <div className={`mx-auto grid gap-6 ${
+              reviews.length === 1 ? 'max-w-2xl' : reviews.length === 2 ? 'max-w-4xl md:grid-cols-2' : 'md:grid-cols-3'
+            }`}>
+              {reviews.slice(0, 3).map((item, i) => (
                 <motion.article key={item._id || i} initial="hidden" whileInView="show" viewport={vp}
-                  variants={i === 0 ? mv.slideLeft() : i === 2 ? mv.slideRight() : mv.slideUp()}
+                  variants={reviews.length < 3 ? mv.slideUp() : i === 0 ? mv.slideLeft() : i === 2 ? mv.slideRight() : mv.slideUp()}
                   className="flex flex-col rounded-2xl p-8" style={{ backgroundColor: '#fff', border: `1px solid rgba(var(--vk-gold-rgb), 0.12)`, boxShadow: '0 2px 20px rgba(var(--vk-dark-rgb), 0.06)' }}>
                   <div className="flex gap-1 mb-5">
                     {Array.from({ length: item.rating || 5 }).map((_, j) => (
