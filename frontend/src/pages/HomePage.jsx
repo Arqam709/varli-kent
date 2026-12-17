@@ -9,6 +9,9 @@ import { useSiteSettings } from '../contexts/SiteSettingsContext'
 import { homeContacts, projectInfo, isListingPlatform } from '../lib/homeShowcase.js'
 import { homeUI, serviceInterest } from '../lib/homeUI.js'
 import { installHomeMotion } from '../lib/homeMotion.js'
+import salePhoto from '../assets/project_img_2.jpg'
+import rentPhoto from '../assets/project_img_1.jpg'
+import { serviceHighlights } from '../lib/homeHighlights.js'
 import ProjectViewer from './ProjectViewer'
 import HomeQuote from './HomeQuote'
 import useHomeProjects from './useHomeProjects'
@@ -108,25 +111,18 @@ function PinnedHero({ t, cms, language, prefersReducedMotion, showServices, onQu
 
   useEffect(() => {
     if (prefersReducedMotion) return
-    // A pinned animation must never trap the last service on a short screen.
+    const section = sectionRef.current
     const ctx = gsap.matchMedia()
-    // Short screens scroll freely. Keep every service reachable while the image moves.
-    ctx.add('(max-width: 980px), (max-height: 759px)', () => {
-      const mobile = gsap.timeline({ scrollTrigger: {
-        trigger: sectionRef.current, start: 'top top', end: 'bottom top', scrub: .35,
-      } })
-      mobile.to(bgRef.current, { scale: 1.075, ease: 'none', duration: 1 }, 0)
-        .to(headlineRef.current, { y: -18, ease: 'none', duration: 1 }, 0)
-        .to(overlayRef.current, { opacity: .63, ease: 'none', duration: 1 }, 0)
-    }, sectionRef)
-    ctx.add('(min-width: 981px) and (min-height: 760px)', () => {
-      if (sectionRef.current.offsetHeight > window.innerHeight + 1) return
+    // On a short screen scroll the complete grid into view first. The hero
+    // stays in document flow until its bottom reaches the viewport bottom.
+    ctx.add({ wide: '(min-width: 981px)', all: 'all' }, ({ conditions }) => {
+      const wide = conditions.wide
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: sectionRef.current,
-          start: 'top top',
-          end: '+=90%',
-          scrub: 0.7,
+          start: () => section.offsetHeight > window.innerHeight ? 'bottom bottom' : 'top top',
+          end: wide ? '+=200%' : '+=155%',
+          scrub: wide ? 1.4 : 0.72,
           pin: true,
           anticipatePin: 1,
         },
@@ -140,32 +136,35 @@ function PinnedHero({ t, cms, language, prefersReducedMotion, showServices, onQu
         .to(overlayRef.current,  { opacity: 0.85, duration: 0.28 }, 0.28)
         .fromTo(brandRef.current,
           { opacity: 0, y: 70, scale: 0.96 },
-          { opacity: 1, y: 0, scale: 1, duration: 0.36, ease: 'power3.out' }, 0.34)
+          { opacity: 1, y: 0, scale: 1, duration: 0.33, ease: 'power3.out' }, 0.29)
         .fromTo(brandRef.current.querySelector('p'),
           { color: 'rgba(246,243,237,0.05)' },
-          { color: 'rgba(246,243,237,0.78)', duration: 0.50, ease: 'none' }, 0.34)
+          { color: 'rgba(246,243,237,0.90)', duration: 0.35, ease: 'power2.out' }, 0.29)
         .fromTo(taglineRef.current,
           { opacity: 0, y: 32 },
-          { opacity: 1, y: 0, duration: 0.28, ease: 'power3.out' }, 0.46)
+          { opacity: 1, y: 0, duration: 0.26, ease: 'power3.out' }, 0.40)
         .fromTo(fogRef.current,
           { opacity: 0, y: 50 },
           { opacity: 1, y: 0, duration: 0.36 }, 0.52)
-        // Hero EXIT — fade the FOREGROUND only, never the section itself.
-        //
-        // This used to be `.to(sectionRef.current, { opacity: 0 }, 0.82)`,
-        // which faded the whole pinned <section> — villa image, the two
-        // static gradient overlays, the animated dark overlay and the green
-        // fog all went transparent together. Nothing behind the pin is dark:
-        // the pin spacer is transparent and <body> has no background rule, so
-        // it falls back to the browser default white. The result was a
-        // full-screen white/cream wash right before the next
-        // section arrived.
-        //
-        // Fading brand + tagline instead leaves the dark charcoal overlay and
-        // the green fog painted at full strength until the pin releases, so
-        // there is no flash ahead of the next section.
+        // Only the foreground fades. Keep the dark image and fog in place.
         .to(brandRef.current,   { opacity: 0, duration: 0.16, ease: 'power1.in' }, 0.86)
         .to(taglineRef.current, { opacity: 0, duration: 0.14 }, 0.86)
+      // CMS headings and web fonts can change the height after first paint.
+      const first = section.querySelector('.vk-first')
+      let lastHeight = first.offsetHeight
+      let queued
+      if (typeof ResizeObserver === 'undefined') return
+      const observer = new ResizeObserver(() => {
+        if (first.offsetHeight === lastHeight) return
+        lastHeight = first.offsetHeight
+        cancelAnimationFrame(queued)
+        queued = requestAnimationFrame(() => ScrollTrigger.refresh())
+      })
+      observer.observe(first)
+      return () => {
+        cancelAnimationFrame(queued)
+        observer.disconnect()
+      }
     }, sectionRef)
     return () => ctx.revert()
   }, [prefersReducedMotion, showServices, language])
@@ -244,7 +243,7 @@ function PinnedHero({ t, cms, language, prefersReducedMotion, showServices, onQu
       </div>
 
       {/* Stage 3 — Brand reveal */}
-      <div ref={brandRef} aria-hidden="true" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', opacity: 0, pointerEvents: 'none', textAlign: 'center', padding: '0 1.5rem' }}>
+      <div ref={brandRef} className="vk-brand-reveal" aria-hidden="true" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', opacity: 0, pointerEvents: 'none', textAlign: 'center', padding: '0 1.5rem' }}>
         {/*
           Sized so the whole wordmark always fits, with margin to spare.
 
@@ -516,7 +515,17 @@ export default function HomePage() {
   const [requested, setRequested] = useState(null)
   const [proofReady, setProofReady] = useState(false)
   const [selectedWork, setSelectedWork] = useState(null)
-  const workIndex = selectedWork ? projects.findIndex(item => item.url === selectedWork) : -1
+  const highlights = serviceHighlights(t)
+  const selectedHighlight = highlights.some(item => item.url === selectedWork)
+  const gallery = selectedHighlight ? highlights : projects
+  const workIndex = selectedWork ? gallery.findIndex(item => item.url === selectedWork) : -1
+  // Only display a separate studio note if the editors supplied one.
+  const note = isSectionVisible('trust') && {
+    label: cms('trustLabel', t.trust?.label),
+    heading: revisedCopy(cms('trustHeading', ''), '', t.trust.heading),
+    body: revisedCopy(cms('trustBody', ''), '', t.trust.body),
+  }
+  const hasNote = Boolean(note?.heading || note?.body)
   const references = partners.filter(partner => !isListingPlatform(partner))
   const platforms = partners.filter(isListingPlatform)
 
@@ -564,12 +573,12 @@ export default function HomePage() {
         <PinnedHero onQuote={setRequested} t={t} cms={cms} language={language} showServices={isSectionVisible('services')} prefersReducedMotion={prefersReducedMotion} />
 
         {/* ── ABOUT / WHO WE ARE ── */}
-        {(withFigures || isSectionVisible('about') || isSectionVisible('trust')) && (
-          <div id="studio" className="vk-studio" data-figures={withFigures ? 'yes' : 'no'}
+        {(withFigures || isSectionVisible('about') || hasNote) && (
+          <div id="studio" className="vk-studio" data-tone={bandFor('about')} data-figures={withFigures ? 'yes' : 'no'}
             style={{ backgroundColor: bg('about'), color: fg('about') }}>
             <div className="vk-wrap vk-studio-grid">
               {withFigures && (
-                <section aria-label={t.accessibility?.statsSection} className="vk-metrics" style={{ backgroundColor: bg('stats'), color: fg('stats') }}>
+                <section aria-label={t.accessibility?.statsSection} className="vk-metrics">
                   <dl className="vk-figures">
                     {[
                       [metrics.years, revisedCopy(cms('statsLabel4', t.stats.districts), ui.years, t.stats.districts)],
@@ -582,7 +591,7 @@ export default function HomePage() {
                         ? Intl.NumberFormat(language, { style: 'percent' }).format(number / 100)
                         : Intl.NumberFormat(language).format(number) + '+'
                       return (
-                        <div key={`${language}-${index}-${number}`}>
+                        <div key={`${language}-${index}-${number}`} style={{ backgroundColor: bg('stats'), color: fg('stats') }}>
                           <dt>{label}</dt>
                           <dd dir="ltr">
                             <span className="sr-only">{formatted}</span>
@@ -600,7 +609,7 @@ export default function HomePage() {
                   <img src={cms('trustImage', '/images/why-villa.png')} alt={t.trust?.imageAlt} loading="lazy" />
                 </div>
               )}
-              {(isSectionVisible('about') || isSectionVisible('trust')) && (
+              {(isSectionVisible('about') || hasNote) && (
                 <section className="vk-story" aria-label={t.accessibility?.aboutSection}>
                   {isSectionVisible('about') && <>
                     <p className="vk-kicker">{cms('aboutLabel', t.about.label)}</p>
@@ -612,13 +621,12 @@ export default function HomePage() {
                       <Link className="vk-text-link" to="/team">{t.nav.team} <span aria-hidden="true">↗</span></Link>
                     </div>
                   </>}
-                  {isSectionVisible('trust') && (
-                    <details className="vk-meeting" aria-label={t.trust?.label}>
-                      <summary>{cms('trustHeading', t.trust.heading)}</summary>
-                      <p className="vk-kicker">{cms('trustLabel', t.trust.label)}</p>
-                      <p className="vk-lede">{cms('trustBody', t.trust.body)}</p>
-                      {withFigures && <img src={cms('trustImage', '/images/why-villa.png')} alt={t.trust?.imageAlt} loading="lazy" />}
-                    </details>
+                  {hasNote && (
+                    <aside className="vk-studio-note">
+                      {note.label && <p className="vk-kicker">{note.label}</p>}
+                      {note.heading && <h3>{note.heading}</h3>}
+                      {note.body && <p className="vk-lede">{note.body}</p>}
+                    </aside>
                   )}
                 </section>
               )}
@@ -746,60 +754,74 @@ export default function HomePage() {
 
         {/* ── FEATURED PROJECTS ── */}
         <div ref={marker} aria-hidden="true" />
-        {isSectionVisible('projects') && projects.length > 0 && (
-          <section id="projects" aria-label={t.projects?.heading} style={{ backgroundColor: bg('projects'), color: fg('projects') }}>
+        {isSectionVisible('projects') && (
+          <section id="projects" aria-labelledby="vk-highlights-heading" style={{ backgroundColor: bg('projects'), color: fg('projects') }}>
             <div className="vk-wrap">
-              <div className="vk-heading">
-                <div>
-                  <p className="vk-kicker">{cms('projectsLabel', t.projects.label)}</p>
-                  <h2>{cms('projectsHeading', t.projects.heading)}</h2>
+              <div className="vk-focus-head">
+                <p className="vk-kicker">{t.highlights.label}</p>
+                <h2 id="vk-highlights-heading">{t.highlights.heading}</h2>
+              </div>
+              <div className="vk-picks">
+                {highlights.map(item => (
+                  <button type="button" className="vk-pick" key={item.intent} aria-haspopup="dialog"
+                    onClick={() => setSelectedWork(item.url)}>
+                    <span aria-hidden="true" className="vk-cover-frame" data-tile={item.tile}>
+                      <img src="/images/serviceCovers.webp" alt="" decoding="async" loading="lazy" />
+                    </span>
+                    <span className="vk-pick-name">{item.title}</span>
+                    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
+                      <path d="M5 19 19 5M6 5h13v13" />
+                    </svg>
+                  </button>
+                ))}
+              </div>
+              {projects.length > 0 && <>
+                <button type="button" className="vk-more" aria-expanded={showAll} aria-controls="home-work"
+                  onClick={() => setShowAll(!showAll)}>
+                  {showAll ? t.homeExtras.less : cms('projectsViewAll', t.projects.viewAll)}
+                  <span aria-hidden="true">{showAll ? '−' : '+'}</span>
+                </button>
+                <div id="home-work" role="region" aria-label={t.projects?.heading} hidden={!showAll}>
+                  <div className="vk-heading">
+                    <div>
+                      <p className="vk-kicker">{cms('projectsLabel', t.projects.label)}</p>
+                      <h2>{cms('projectsHeading', t.projects.heading)}</h2>
+                    </div>
+                    <p className="vk-lede">{cms('projectsSubtitle', t.projects.subtitle)}</p>
+                  </div>
+                  <div className="vk-work" data-layout={projects.length < 3 ? 'short' : 'all'}>
+                    {projects.map(item => {
+                      const label = t.services.items[item.service].label
+                      const { title, video } = projectInfo(item, language, label)
+                      return (
+                        <button type="button" key={item.url} className="vk-project" aria-haspopup="dialog"
+                          title={t.services?.explore} onClick={() => setSelectedWork(item.url)}>
+                          <span className="vk-photo">
+                            {video
+                              ? <video src={item.url} preload={showAll ? 'metadata' : 'none'} muted playsInline aria-hidden="true" />
+                              : <img src={item.url} alt="" loading="lazy" decoding="async" />}
+                          </span>
+                          <span className="vk-card-text">
+                            <span className="vk-tag">{label}{video && ' · ' + t.common.video}</span>
+                            <span className="vk-project-title">{title === label ? t.services.explore : title}</span>
+                          </span>
+                          <span className="vk-open-icon" aria-hidden="true">↗</span>
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
-                <p className="vk-lede">{cms('projectsSubtitle', t.projects.subtitle)}</p>
-              </div>
-              <div className="vk-work" id="home-work" data-layout={projects.length < 3 ? 'short' : showAll ? 'all' : 'featured'}>
-                {projects.slice(0, showAll ? projects.length : 3).map(item => {
-                  const label = t.services.items[item.service].label
-                  const { title, video } = projectInfo(item, language, label)
-                  return (
-                    <button type="button" key={item.url} className="vk-project" aria-haspopup="dialog"
-                      title={t.services?.explore} onClick={() => setSelectedWork(item.url)}>
-                      <span className="vk-photo">
-                        {video
-                          ? <video src={item.url} preload="metadata" muted playsInline aria-hidden="true" />
-                          : <img src={item.url} alt="" loading="lazy" decoding="async" />}
-                      </span>
-                      <span className="vk-card-text">
-                        <span className="vk-tag">{label}{video && ' · ' + t.common.video}</span>
-                        <span className="vk-project-title">{title === label ? t.services.explore : title}</span>
-                      </span>
-                      <span className="vk-open-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.5">
-                          <path d="M5 19 19 5M6 5h13v13" />
-                        </svg>
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-              {workIndex >= 0 && <ProjectViewer projects={projects} index={workIndex} routes={SVC_HREFS}
+              </>}
+              {workIndex >= 0 && <ProjectViewer projects={gallery} index={workIndex} routes={SVC_HREFS}
                 onSelect={setSelectedWork} onClose={() => setSelectedWork(null)}
                 onQuote={key => { setSelectedWork(null); setRequested(key) }} />}
-              {projects.length > 3 && (
-                <button type="button" className="vk-more" aria-expanded={showAll} aria-controls="home-work"
-                  onClick={() => {
-                    if (showAll) document.getElementById('projects')?.scrollIntoView({ block: 'start' })
-                    setShowAll(!showAll)
-                  }}>
-                  {showAll ? t.homeExtras.less : cms('projectsViewAll', t.projects.viewAll)}
-                </button>
-              )}
             </div>
           </section>
         )}
 
         {/* ── PROCESS ── */}
         {isSectionVisible('process') && (
-          <section id="process" className="vk-journey" aria-label={t.process?.label} style={{ backgroundColor: bg('process'), color: fg('process') }}>
+          <section id="process" className="vk-journey" data-tone={bandFor('process')} aria-label={t.process?.label} style={{ backgroundColor: bg('process'), color: fg('process') }}>
             <div className="vk-wrap">
               <div className="vk-journey-head">
                 <p className="vk-kicker">{cms('processLabel', t.process.label)}</p>
@@ -820,23 +842,51 @@ export default function HomePage() {
 
         {/* ── FOR SALE / RENT ── */}
         {isSectionVisible('browse') && (
-          <section id="listings" aria-label={t.accessibility?.browseSection} style={{ backgroundColor: bg('browse'), color: fg('browse') }}>
+          <section id="listings" data-tone={bandFor('browse')} aria-label={t.accessibility?.browseSection} style={{ backgroundColor: bg('browse'), color: fg('browse') }}>
             <div className="vk-wrap">
               <p className="vk-kicker">{cms('browseLabel', t.browse.label)}</p>
               <h2>{cms('browseHeading', t.browse.heading)}</h2>
               <div className="vk-listings">
                 <Link to="/buy">
-                  <h3>{cms('browseSaleTitle', t.browse.sale.title)}</h3>
-                  <p>{cms('browseSaleDesc', t.browse.sale.desc)}</p>
-                  <span>{cms('browseSaleBtn', t.browse.sale.btn)} ↗</span>
-                  {saleCount != null && <small>{saleCount} {cms('browseListings', t.browse.listings)}</small>}
+                  <img src={salePhoto} alt="" loading="lazy" decoding="async" />
+                  <div>
+                    <h3>{cms('browseSaleTitle', t.browse.sale.title)}</h3>
+                    <p>{cms('browseSaleDesc', t.browse.sale.desc)}</p>
+                    <span>{cms('browseSaleBtn', t.browse.sale.btn)} ↗</span>
+                    {saleCount != null && <small>{saleCount} {cms('browseListings', t.browse.listings)}</small>}
+                  </div>
                 </Link>
                 <Link to="/rent">
-                  <h3>{cms('browseRentTitle', t.browse.rent.title)}</h3>
-                  <p>{cms('browseRentDesc', t.browse.rent.desc)}</p>
-                  <span>{cms('browseRentBtn', t.browse.rent.btn)} ↗</span>
-                  {rentCount != null && <small>{rentCount} {cms('browseListings', t.browse.listings)}</small>}
+                  <img src={rentPhoto} alt="" loading="lazy" decoding="async" />
+                  <div>
+                    <h3>{cms('browseRentTitle', t.browse.rent.title)}</h3>
+                    <p>{cms('browseRentDesc', t.browse.rent.desc)}</p>
+                    <span>{cms('browseRentBtn', t.browse.rent.btn)} ↗</span>
+                    {rentCount != null && <small>{rentCount} {cms('browseListings', t.browse.listings)}</small>}
+                  </div>
                 </Link>
+              </div>
+              <div className="vk-property-actions">
+                {['selling', 'buying'].map(intent => (
+                  <div className="vk-property-action" key={intent}>
+                    <svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" stroke="currentColor" strokeWidth="1.5"
+                      strokeLinecap="round" strokeLinejoin="round" fill="none">
+                      {intent === 'selling'
+                        ? <path d="M3 15 16 4l13 11M6 13v14h20V13M13 27V17h6v10" />
+                        : <><circle cx="13" cy="13" r="9" /><path d="m20 20 8 8M9 14l4-4 4 4m-7-1v4h6v-4" /></>}
+                    </svg>
+                    <div>
+                      <h3>{t.highlights[intent].title}</h3>
+                      <p>{t.highlights[intent].desc}</p>
+                      <button type="button" aria-haspopup="dialog" data-quote={intent} onClick={() => setRequested(intent)}>
+                        {t.highlights[intent].btn}
+                        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7">
+                          <path d="M5 19 19 5M6 5h13v13" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
               {isSectionVisible('partners') && platforms.length > 0 && (
                 <div className="vk-platforms">

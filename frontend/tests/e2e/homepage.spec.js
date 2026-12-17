@@ -83,6 +83,7 @@ test('a project opens in place and starts a quote for the currently viewed servi
   await page.goto('/')
   await page.locator('#services').scrollIntoViewIfNeeded()
   await page.locator('#renewal').scrollIntoViewIfNeeded()
+  await page.locator('#projects .vk-more').click()
   const cards = page.locator('#home-work .vk-project')
   await expect(cards).toHaveCount(2)
   await cards.first().click()
@@ -99,4 +100,33 @@ test('a project opens in place and starts a quote for the currently viewed servi
   await expect(page.locator('#home-quote-interest')).toHaveValue('Interior Design')
   await page.keyboard.press('Escape')
   await expect(cards.last()).toBeFocused()
+})
+
+test('mobile service covers and property shortcuts prepare editable enquiries', async ({ page }) => {
+  await page.route('**/api/contact/interests', route => route.fulfill({ json: { interests: [] } }))
+  await page.route('**/api/contact', route => route.abort())
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/')
+  const cards = page.locator('.vk-pick')
+  const interest = page.locator('#home-quote-interest')
+  const message = page.locator('dialog.vk-home-quote textarea')
+  await expect(cards).toHaveCount(6)
+  const values = ['Architecture', 'Interior Design', 'Renovation', 'Selling', 'Construction', 'Construction']
+  for (const [index, value] of values.entries()) {
+    await cards.nth(index).click()
+    await page.locator('dialog.vk-view .vk-quote').click()
+    await expect(interest).toHaveValue(value)
+    await expect(message).not.toHaveValue('')
+    await page.keyboard.press('Escape')
+  }
+  for (const value of ['Selling', 'Buying']) {
+    await page.locator('.vk-property-action [data-quote="' + value.toLowerCase() + '"]').click()
+    await expect(interest).toHaveValue(value)
+    await expect(message).not.toHaveValue('')
+    await message.fill('Beylikdüzü')
+    await interest.selectOption('General')
+    await expect(message).toHaveValue('Beylikdüzü')
+    await page.keyboard.press('Escape')
+  }
 })

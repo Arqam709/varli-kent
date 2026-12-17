@@ -199,9 +199,9 @@ const translations = {
     },
     about: {
       label: 'Who We Are',
-      heading: "Our team in Gürpınar",
-      body1: "Our architects, designers and site crews work together in Beylikdüzü and Büyükçekmece.",
-      body2: "Whether you’re building from scratch or renovating a home or shop, we help you decide what to include and how to budget for it.",
+      heading: "Our team",
+      body1: "Our architect, interior designer, construction technician, property advisor and renovation crew serve Beylikdüzü and Büyükçekmece.",
+      body2: "Whether you’re updating your kitchen or building on your land, we track the scope, budget and schedule with you from the first sketch to the final checks.",
       stat1value: '10+', stat1label: 'Years of Excellence',
       stat2value: '500+', stat2label: 'Projects Delivered',
       stat3value: '5', stat3label: 'Services Under One Roof',
@@ -299,18 +299,58 @@ const translations = {
     passwordMismatch: "Passwords do not match",
     resetFailed: "Reset failed. The link may have expired.",
   },
+    highlights: {
+      label: "What we do",
+      heading: "Featured services",
+      items: [
+        {
+          title: "Architectural design",
+          detail: "We review local planning rules and your needs to draw up a site plan. Floor plans, sections and elevations show how the building will work."
+        },
+        {
+          title: "3D visualization",
+          detail: "See the interior or façade from different angles. Compare materials, colors and lighting in 3D before work begins."
+        },
+        {
+          title: "Kitchen renovation",
+          detail: "We plan cabinets, counters and appliances around your daily routine. From removing old fittings to installing new ones, we list each task and its cost."
+        },
+        {
+          title: "Property price analysis",
+          detail: "We suggest an asking price range based on location, building features and similar local listings. This estimate cannot replace a formal appraisal."
+        },
+        {
+          title: "Urban renewal advice",
+          detail: "We review your building and land, then compare layouts and ways to divide the new units. For a first meeting, tell us the neighborhood and a few details about the building."
+        },
+        {
+          title: "Turnkey construction",
+          detail: "We agree on the design, materials and labor, then draw up a construction schedule. One team oversees the work from foundations to final checks."
+        }
+      ],
+      selling: {
+        title: "Thinking of selling?",
+        desc: "Tell us about your property and its location so we can discuss the asking price.",
+        btn: "Sell my property"
+      },
+      buying: {
+        title: "Let’s find the right property",
+        desc: "Share your preferred area, budget and priorities. We’ll look for properties that fit.",
+        btn: "Tell us what you need"
+      }
+    },
     browse: {
       label: 'Browse By Type',
-      heading: 'For Sale or Rent',
+      heading: "Our property listings",
       sale: {
-        title: 'Properties for Sale',
-        desc: "Invest in Istanbul — from city apartments to Bosphorus villas.",
-        btn: 'Explore Sales',
+        title: "For sale",
+        desc: "Browse homes, commercial spaces and land by area and budget.",
+        btn: "See sale listings",
       },
       rent: {
-        title: 'Properties for Rent',
-        desc: "Flexible rental options across Istanbul's most sought-after neighbourhoods.",
-        btn: 'Explore Rentals',
+        title: "For rent",
+        desc: "Compare homes and commercial spaces by location, room count and size.",
+        btn: "View rentals",
       },
       listings: 'listings available',
     },
@@ -329,14 +369,14 @@ const translations = {
     },
     process: {
       label: "How we work",
-      heading: "From idea to handover",
+      heading: "From first meeting to handover",
       subheading: 'A clear, proven process that takes your project from concept to completion.',
       steps: [
-        { num: '01', title: "First conversation", desc: "We discuss the location, your priorities and your budget." },
-        { num: '02', title: "Site visit", desc: "We take measurements and see what can stay." },
-        { num: '03', title: "Design and estimate", desc: "We agree on a layout, an itemized quote and a timeline." },
-        { num: '04', title: "Work on site", desc: "We coordinate the crews and check progress on site." },
-        { num: '05', title: "Handover", desc: "We review the details together before you sign off." },
+        { num: '01', title: "Your needs", desc: "We discuss your plans, budget and target date." },
+        { num: '02', title: "Site visit", desc: "We take measurements and assess the site and technical requirements." },
+        { num: '03', title: "Design and quote", desc: "We share the plans, itemized costs and schedule for your approval." },
+        { num: '04', title: "Work on site", desc: "We coordinate the crews and keep you updated at every stage." },
+        { num: '05', title: "Final checks", desc: "We inspect the work together and resolve any issues before handover." },
       ],
     },
     featured: {
@@ -2187,26 +2227,66 @@ resetPasswordPage: {
 },
     about: {
       label: "Biz kimiz?",
-      heading: 'Gürpınar’daki ekibimiz',
-      body1: "Beylikdüzü ve Büyükçekmece’de mimarlar, iç mimarlar ve uygulama ekibi olarak birlikte çalışıyoruz.",
-      body2: "İster mutfağınızı yenileyin ister arsanıza bina yaptırın. İlk çizimden sahadaki son kontrole kadar işin kapsamını, bütçesini ve takvimini birlikte takip ediyoruz.",
+      heading: "Ekibimiz",
+      body1: "Mimarımız, iç mimarımız, inşaat teknikerimiz, gayrimenkul danışmanımız ve tadilat ekibimizle Beylikdüzü ve Büyükçekmece’de hizmetinizdeyiz.",
+      body2: "İster mutfağınızı yenileyin ister arsanıza bina yaptırın. İlk çizimden son kontrole kadar işin kapsamını, bütçesini ve takvimini birlikte takip ediyoruz.",
       stat1value: '10+', stat1label: 'Yıllık Mükemmellik',
       stat2value: '500+', stat2label: 'Tamamlanan Proje',
       stat3value: '5', stat3label: 'Tek Çatı Altında Hizmet',
       cta: "Hikâyemiz",
+    },
+    highlights: {
+      label: "Neler yapıyoruz?",
+      heading: "Öne çıkan hizmetler",
+      items: [
+        {
+          title: "Mimari proje",
+          detail: "Arsanızın imar koşullarını ve ihtiyaçlarınızı inceleyip yerleşim planını hazırlıyoruz. Kat planları, kesitler ve cephelerle yapının nasıl işleyeceğini gösteriyoruz."
+        },
+        {
+          title: "3D görselleştirme",
+          detail: "İç mekânı veya dış cepheyi farklı açılardan görün. Uygulamadan önce malzeme, renk ve aydınlatma seçeneklerini üç boyutlu görseller üzerinden karşılaştırın."
+        },
+        {
+          title: "Mutfak yenileme",
+          detail: "Dolap, tezgâh ve beyaz eşya yerleşimini günlük alışkanlıklarınıza göre planlıyoruz. Sökümden montaja kadar yapılacak işleri ve maliyetleri ayrı ayrı gösteriyoruz."
+        },
+        {
+          title: "Gayrimenkul değer analizi",
+          detail: "Konumu, binanın özelliklerini ve çevredeki benzer ilanları inceleyerek satış için bir fiyat aralığı öneriyoruz. Bu çalışma resmî ekspertiz raporu yerine geçmez."
+        },
+        {
+          title: "Kentsel dönüşüm danışmanlığı",
+          detail: "Binanızın ve arsanızın mevcut durumunu inceliyor, olası yerleşim ve paylaşım seçeneklerini karşılaştırıyoruz. İlk görüşme için mahalle ve yapı bilgileri yeterli."
+        },
+        {
+          title: "Anahtar teslim inşaat",
+          detail: "Proje, malzeme ve işçilik kapsamını netleştiriyor, şantiye takvimini hazırlıyoruz. Temelden son kontrollere kadar uygulamayı tek ekiple takip ediyoruz."
+        }
+      ],
+      selling: {
+        title: "Mülkünüzü satmak mı istiyorsunuz?",
+        desc: "Konumunu ve özelliklerini paylaşın, satış fiyatını birlikte değerlendirelim.",
+        btn: "Satış talebi oluştur"
+      },
+      buying: {
+        title: "Aradığınız mülkü bulalım",
+        desc: "Bölgeyi, bütçenizi ve aradığınız özellikleri yazın, size uygun seçenekleri araştıralım.",
+        btn: "Arama talebi oluştur"
+      }
     },
     browse: {
       label: 'Gayrimenkul',
       heading: 'Satılık ve kiralık ilanlar',
       sale: {
         title: 'Satılık',
-        desc: 'Satın almak istediğiniz mülkleri bölge ve bütçeye göre filtreleyin.',
-        btn: 'Satılık ilanlara bak',
+        desc: "Konut, iş yeri ve arsa ilanlarını bölge ve bütçenize göre inceleyin.",
+        btn: "Satılık ilanları gör",
       },
       rent: {
         title: 'Kiralık',
-        desc: 'Kiralık ev ve iş yerlerini konum, alan ve oda sayısına göre inceleyin.',
-        btn: 'Kiralık ilanlara bak',
+        desc: "Kiralık ev ve iş yerlerini konum, oda sayısı ve büyüklüğe göre karşılaştırın.",
+        btn: "Kiralık ilanları gör",
       },
       listings: 'ilan',
     },
@@ -2225,14 +2305,14 @@ resetPasswordPage: {
     },
     process: {
       label: 'Nasıl çalışıyoruz?',
-      heading: "Fikirden teslime",
+      heading: "İlk görüşmeden teslime",
       subheading: 'Her iş için kapsamı ve teslim adımlarını birlikte belirliyoruz.',
       steps: [
-        { num: '01', title: 'İlk görüşme', desc: "Mekânı, önceliklerinizi ve ayırdığınız bütçeyi konuşuyoruz." },
-        { num: '02', title: 'Keşif', desc: "Yerinde ölçü alıyor, neleri koruyup neleri değiştireceğimize birlikte karar veriyoruz." },
-        { num: '03', title: 'Tasarım ve teklif', desc: "Yerleşim planını, kalem kalem maliyeti ve iş takvimini onayınıza sunuyoruz." },
-        { num: '04', title: 'Uygulama', desc: "Ekipleri ve malzeme teslimlerini planlıyor, işi sahada kontrol ediyoruz." },
-        { num: '05', title: 'Teslim', desc: "Son kontrolleri birlikte yapıyor, eksikleri giderip projeyi teslim ediyoruz." },
+        { num: '01', title: "İhtiyaçlarınız", desc: "Ne yapmak istediğinizi, bütçenizi ve hedeflediğiniz tarihi konuşuyoruz." },
+        { num: '02', title: 'Keşif', desc: "Yerinde ölçü alıyor, mevcut durumu ve teknik ihtiyaçları belirliyoruz." },
+        { num: '03', title: 'Tasarım ve teklif', desc: "Planı, iş kalemlerini, maliyetleri ve takvimi onayınıza sunuyoruz." },
+        { num: '04', title: 'Uygulama', desc: "Ekipleri koordine ediyor, her aşamada ilerlemeyi sizinle paylaşıyoruz." },
+        { num: '05', title: "Kontrol ve teslim", desc: "Son kontrolleri birlikte yapıyor, eksikleri giderip işi teslim ediyoruz." },
       ],
     },
     featured: {
@@ -4035,9 +4115,9 @@ resetPasswordPage: {
 },
     about: {
       label: 'من نحن',
-      heading: "فريقنا في غوربينار",
-      body1: "يعمل معماريّونا ومصممونا وفرق التنفيذ معاً في بيليك دوزو وبويوك تشكمجه.",
-      body2: "سواء كنتم تخططون لبناء جديد أو لتجديد منزل أو متجر، نساعدكم في تحديد نطاق العمل والميزانية.",
+      heading: "فريقنا",
+      body1: "نخدمك في بيليك دوزو وبويوك تشكمجه بفريق يضم مهندسًا معماريًا ومصممًا داخليًا وفني بناء ومستشارًا عقاريًا وطاقمًا لأعمال التجديد.",
+      body2: "سواء أردت تجديد مطبخك أو بناء عقار على أرضك، نتابع معك نطاق العمل والميزانية والجدول الزمني من أول رسم حتى المعاينة النهائية.",
       stat1value: '+10', stat1label: 'سنوات من التميز',
       stat2value: '+500', stat2label: 'مشروع منجز',
       stat3value: '5', stat3label: 'خدمات تحت سقف واحد',
@@ -4089,18 +4169,58 @@ resetPasswordPage: {
       passwordMismatch: "كلمتا المرور غير متطابقتين",
       resetFailed: "فشلت إعادة التعيين. ربما انتهت صلاحية الرابط.",
     },
+    highlights: {
+      label: "ماذا نقدّم؟",
+      heading: "أبرز خدماتنا",
+      items: [
+        {
+          title: "التصميم المعماري",
+          detail: "ندرس اشتراطات البناء على أرضك واحتياجاتك، ثم نعدّ مخطط الموقع. ونوضّح توزيع المساحات واستخدامها من خلال مخططات الطوابق والمقاطع والواجهات."
+        },
+        {
+          title: "التصوّر ثلاثي الأبعاد",
+          detail: "شاهد التصميم الداخلي أو الواجهة من زوايا مختلفة. قارن الخامات والألوان وخيارات الإضاءة في صور ثلاثية الأبعاد قبل التنفيذ."
+        },
+        {
+          title: "تجديد المطبخ",
+          detail: "نخطط لتوزيع الخزائن وأسطح العمل والأجهزة بما يناسب عاداتك اليومية. ونبيّن تكلفة كل بند من الفك حتى التركيب."
+        },
+        {
+          title: "تحليل أسعار العقارات",
+          detail: "ندرس الموقع وخصائص المبنى وإعلانات العقارات المشابهة في المنطقة لنقترح نطاقًا لسعر البيع. لا يحل هذا التحليل محل تقرير تقييم عقاري رسمي."
+        },
+        {
+          title: "استشارات التجديد الحضري",
+          detail: "ندرس الوضع الحالي للمبنى والأرض ونقارن بين خيارات التخطيط وتوزيع الحصص. يكفي للقاء الأول ذكر الحي وبعض المعلومات عن المبنى."
+        },
+        {
+          title: "البناء بنظام تسليم المفتاح",
+          detail: "نحدّد تفاصيل المشروع والمواد والأعمال ونضع جدولًا للتنفيذ. يتابع فريق واحد العمل من الأساسات حتى الفحوص النهائية."
+        }
+      ],
+      selling: {
+        title: "هل تريد بيع عقارك؟",
+        desc: "شاركنا موقع العقار ومواصفاته لنناقش معك سعر البيع المناسب.",
+        btn: "أريد بيع عقاري"
+      },
+      buying: {
+        title: "لنجد معًا العقار المناسب لك",
+        desc: "حدّد المنطقة والميزانية والمواصفات التي تريدها لنبحث لك عن خيارات مناسبة.",
+        btn: "تحديد مواصفات العقار"
+      }
+    },
     browse: {
       label: 'تصفح حسب النوع',
-      heading: 'للبيع أو للإيجار',
+      heading: "عقاراتنا",
       sale: {
-        title: 'عقارات للبيع',
-        desc: 'استثمر في إسطنبول — من شقق المدينة إلى فلل البوسفور.',
-        btn: 'استعرض المبيعات',
+        title: "للبيع",
+        desc: "تصفّح المنازل والعقارات التجارية والأراضي حسب المنطقة والميزانية.",
+        btn: "تصفّح عقارات للبيع",
       },
       rent: {
-        title: 'عقارات للإيجار',
-        desc: 'خيارات إيجار مرنة في أكثر أحياء إسطنبول طلباً.',
-        btn: 'استعرض الإيجارات',
+        title: "للإيجار",
+        desc: "قارن بين المنازل والعقارات التجارية حسب الموقع وعدد الغرف والمساحة.",
+        btn: "تصفّح عقارات للإيجار",
       },
       listings: 'إعلان متاح',
     },
@@ -4119,14 +4239,14 @@ resetPasswordPage: {
     },
     process: {
       label: "كيف نعمل؟",
-      heading: "من الفكرة إلى التسليم",
+      heading: "من اللقاء الأول حتى التسليم",
       subheading: 'عملية واضحة ومجربة تأخذ مشروعك من الفكرة إلى الإنجاز.',
       steps: [
-        { num: '01', title: "اللقاء الأول", desc: "نناقش موقع المشروع وأولوياتكم وميزانيتكم." },
-        { num: '02', title: "زيارة الموقع", desc: "نأخذ القياسات ونحدّد ما يمكن الإبقاء عليه." },
-        { num: '03', title: "التصميم والتكلفة", desc: "نتفق على المخطط وعرض السعر المفصّل والجدول الزمني." },
-        { num: '04', title: "التنفيذ", desc: "ننسّق بين الفرق ونتابع سير العمل في الموقع." },
-        { num: '05', title: "التسليم", desc: "نراجع التفاصيل معاً قبل توقيع محضر الاستلام." },
+        { num: '01', title: "احتياجاتك", desc: "نناقش ما تريد إنجازه وميزانيتك والموعد الذي تستهدفه." },
+        { num: '02', title: "معاينة الموقع", desc: "نأخذ القياسات في الموقع ونحدّد حالته الراهنة واحتياجاته الفنية." },
+        { num: '03', title: "التصميم وعرض السعر", desc: "نعرض عليك المخطط وبنود العمل والتكاليف والجدول الزمني للموافقة عليها." },
+        { num: '04', title: "التنفيذ", desc: "ننسّق بين فرق العمل ونطلعك على التقدّم في كل مرحلة." },
+        { num: '05', title: "المعاينة والتسليم", desc: "نراجع النتيجة معك ونعالج أي نواقص قبل التسليم." },
       ],
     },
     featured: {
@@ -5780,9 +5900,9 @@ resetPasswordPage: {
     },
     about: {
       label: 'Wer wir sind',
-      heading: "Unser Team in Gürpınar",
-      body1: "In Beylikdüzü und Büyükçekmece arbeiten unsere Architekten, Innenarchitekten und Handwerker zusammen.",
-      body2: "Ob Neubau oder Renovierung einer Wohnung oder eines Ladens, wir legen mit Ihnen den Umfang der Arbeiten und das Budget fest.",
+      heading: "Unser Team",
+      body1: "In Beylikdüzü und Büyükçekmece arbeiten unser Architekt, unsere Innenarchitektin, unser Bautechniker, unser Immobilienberater und unser Renovierungsteam zusammen.",
+      body2: "Küchenumbau oder Neubau auf Ihrem Grundstück? Vom Entwurf bis zur Abnahme behalten wir gemeinsam Umfang, Kosten und Termine im Blick.",
       stat1value: '10+', stat1label: 'Jahre Erfahrung',
       stat2value: '500+', stat2label: 'Realisierte Projekte',
       stat3value: '5', stat3label: 'Leistungen unter einem Dach',
@@ -5960,18 +6080,58 @@ resetPasswordPage: {
       toastPasswordNotSet: "Dieses Konto hat noch kein Passwort. Verwenden Sie „Passwort vergessen“, um eines festzulegen.",
       toastNetworkError: "Der Server ist nicht erreichbar. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     },
+    highlights: {
+      label: "Was wir tun",
+      heading: "Leistungen im Fokus",
+      items: [
+        {
+          title: "Architekturplanung",
+          detail: "Wir prüfen die Bauvorgaben für Ihr Grundstück und planen nach Ihren Wünschen. Grundrisse, Schnitte und Ansichten zeigen, wie das Gebäude aufgebaut ist."
+        },
+        {
+          title: "3D-Visualisierung",
+          detail: "Sehen Sie Räume oder Fassaden aus verschiedenen Blickwinkeln. Vergleichen Sie Materialien, Farben und Licht in 3D, bevor die Arbeiten beginnen."
+        },
+        {
+          title: "Küchenrenovierung",
+          detail: "Wir planen Schränke, Arbeitsflächen und Geräte passend zu Ihrem Alltag. Vom Ausbau bis zur Montage weisen wir jeden Arbeitsschritt mit Kosten aus."
+        },
+        {
+          title: "Immobilienpreisanalyse",
+          detail: "Aus Lage, Gebäudemerkmalen und ähnlichen Angeboten vor Ort leiten wir eine Preisspanne für den Verkauf ab. Die Analyse ersetzt kein Wertgutachten."
+        },
+        {
+          title: "Beratung zur Stadterneuerung",
+          detail: "Wir prüfen Haus und Grundstück und vergleichen, wie sich die neuen Wohnungen planen und aufteilen lassen. Für den ersten Termin reichen Stadtteil und Angaben zum Gebäude."
+        },
+        {
+          title: "Schlüsselfertiges Bauen",
+          detail: "Wir klären Entwurf, Material und Arbeitsumfang. Dann planen wir den Bauablauf. Ein Team begleitet die Arbeiten vom Fundament bis zur Abnahme."
+        }
+      ],
+      selling: {
+        title: "Sie möchten verkaufen?",
+        desc: "Nennen Sie uns Lage und Merkmale Ihrer Immobilie. Wir besprechen den Verkaufspreis.",
+        btn: "Immobilie verkaufen"
+      },
+      buying: {
+        title: "Wir finden die passende Immobilie",
+        desc: "Nennen Sie uns Wunschlage, Budget und Ausstattung. Wir suchen passende Angebote.",
+        btn: "Suchwünsche angeben"
+      }
+    },
     browse: {
       label: 'Nach Typ durchsuchen',
-      heading: 'Zum Kauf oder zur Miete',
+      heading: "Unsere Immobilien",
       sale: {
-        title: 'Immobilien zum Kauf',
-        desc: 'Investieren Sie in Istanbul — von Stadtwohnungen bis zu Villen am Bosporus.',
-        btn: 'Kaufangebote entdecken',
+        title: "Zum Kauf",
+        desc: "Finden Sie Wohnimmobilien, Gewerberäume und Grundstücke nach Lage und Budget.",
+        btn: "Kaufangebote ansehen",
       },
       rent: {
-        title: 'Immobilien zur Miete',
-        desc: 'Flexible Mietoptionen in den begehrtesten Stadtteilen Istanbuls.',
-        btn: 'Mietangebote entdecken',
+        title: "Zur Miete",
+        desc: "Vergleichen Sie Wohnungen und Gewerberäume nach Lage, Zimmerzahl und Fläche.",
+        btn: "Mietangebote ansehen",
       },
       listings: 'verfügbare Angebote',
     },
@@ -5990,14 +6150,14 @@ resetPasswordPage: {
     },
     process: {
       label: "So arbeiten wir",
-      heading: "Von der Idee bis zur Übergabe",
+      heading: "Vom Erstgespräch bis zur Übergabe",
       subheading: 'Ein klarer, erprobter Prozess, der Ihr Projekt von der Konzeption bis zur Fertigstellung führt.',
       steps: [
-        { num: '01', title: "Erstgespräch", desc: "Wir besprechen den Standort, Ihre Prioritäten und Ihr Budget." },
-        { num: '02', title: "Ortstermin", desc: "Wir nehmen Maß und prüfen, was erhalten bleiben kann." },
-        { num: '03', title: "Entwurf und Angebot", desc: "Wir stimmen Grundriss, Einzelkosten und Zeitplan mit Ihnen ab." },
-        { num: '04', title: "Ausführung", desc: "Wir koordinieren die Gewerke und prüfen den Fortschritt vor Ort." },
-        { num: '05', title: "Übergabe", desc: "Wir prüfen gemeinsam die Details vor der Abnahme." },
+        { num: '01', title: "Ihre Wünsche", desc: "Wir besprechen Ihr Vorhaben, Ihr Budget und den Wunschtermin." },
+        { num: '02', title: "Ortstermin", desc: "Wir nehmen Maß und prüfen den Bestand und die technischen Anforderungen." },
+        { num: '03', title: "Entwurf und Angebot", desc: "Sie erhalten den Plan, die Einzelkosten und den Zeitplan zur Freigabe." },
+        { num: '04', title: "Ausführung", desc: "Wir koordinieren die Arbeiten und halten Sie über jeden Schritt auf dem Laufenden." },
+        { num: '05', title: "Abnahme und Übergabe", desc: "Wir prüfen alles gemeinsam und beheben Mängel vor der Übergabe." },
       ],
     },
     featured: {
@@ -7501,9 +7661,9 @@ resetPasswordPage: {
     },
     about: {
       label: 'Кто мы',
-      heading: "Наша команда в Гюрпынаре",
-      body1: "Наши архитекторы, дизайнеры и строители вместе ведут проекты в Бейликдюзю и Бююкчекмедже.",
-      body2: "Если вы собираетесь строить дом или ремонтировать квартиру или магазин, мы поможем определить объём работ и рассчитать бюджет.",
+      heading: "Наша команда",
+      body1: "В Бейликдюзю и Бююкчекмедже с вами работают архитектор, дизайнер интерьера, техник-строитель, консультант по недвижимости и ремонтная бригада.",
+      body2: "Обновить кухню или построить дом на своём участке? От первого эскиза до приёмки мы вместе с вами следим за объёмом работ, расходами и сроками.",
       stat1value: '10+', stat1label: 'лет опыта',
       stat2value: '500+', stat2label: 'реализованных проектов',
       stat3value: '5', stat3label: 'услуг под одной крышей',
@@ -7681,18 +7841,58 @@ resetPasswordPage: {
       toastPasswordNotSet: "У этой учётной записи пока нет пароля. Чтобы задать его, воспользуйтесь функцией «Забыли пароль».",
       toastNetworkError: "Не удалось связаться с сервером. Проверьте подключение и попробуйте ещё раз.",
     },
+    highlights: {
+      label: "Чем мы занимаемся?",
+      heading: "Основные услуги",
+      items: [
+        {
+          title: "Архитектурный проект",
+          detail: "Изучаем условия застройки участка и ваши пожелания, затем готовим схему размещения здания. На планах этажей, разрезах и чертежах фасадов показываем, как оно будет устроено."
+        },
+        {
+          title: "3D-визуализация",
+          detail: "Рассмотрите интерьер или фасад с разных ракурсов. Сравните материалы, цвета и освещение на трёхмерных изображениях до начала работ."
+        },
+        {
+          title: "Ремонт кухни",
+          detail: "Планируем расположение шкафов, столешниц и техники с учётом ваших привычек. Отдельно указываем стоимость каждой работы от демонтажа до установки."
+        },
+        {
+          title: "Анализ цен на недвижимость",
+          detail: "Учитываем расположение, характеристики здания и цены на похожие объекты поблизости. Предлагаем диапазон цен для продажи. Такой анализ не заменяет официальный отчёт об оценке."
+        },
+        {
+          title: "Консультация по обновлению зданий",
+          detail: "Изучаем здание и участок, сравниваем варианты планировки и распределения долей. Для первой встречи достаточно назвать район и рассказать о здании."
+        },
+        {
+          title: "Строительство под ключ",
+          detail: "Согласуем проект, перечень материалов и работ, составляем график строительства. Одна команда ведёт проект от закладки фундамента до итоговой проверки."
+        }
+      ],
+      selling: {
+        title: "Хотите продать недвижимость?",
+        desc: "Расскажите, где находится объект и чем он примечателен. Вместе обсудим цену продажи.",
+        btn: "Хочу продать объект"
+      },
+      buying: {
+        title: "Поможем найти недвижимость",
+        desc: "Укажите район, бюджет и важные для вас характеристики. Мы подберём подходящие варианты.",
+        btn: "Рассказать, что я ищу"
+      }
+    },
     browse: {
       label: 'Поиск по типу',
-      heading: 'Купить или снять',
+      heading: "Наши объекты недвижимости",
       sale: {
-        title: 'Объекты на продажу',
-        desc: 'Инвестируйте в Стамбул — от городских квартир до вилл на Босфоре.',
-        btn: 'Смотреть продажу',
+        title: "Продажа",
+        desc: "Выберите жильё, коммерческое помещение или участок по району и бюджету.",
+        btn: "Смотреть объекты в продаже",
       },
       rent: {
-        title: 'Объекты в аренду',
-        desc: 'Гибкие варианты аренды в самых востребованных районах Стамбула.',
-        btn: 'Смотреть аренду',
+        title: "Аренда",
+        desc: "Сравните жильё и коммерческие помещения по расположению, числу комнат и площади.",
+        btn: "Смотреть объекты в аренду",
       },
       listings: 'доступных предложений',
     },
@@ -7711,14 +7911,14 @@ resetPasswordPage: {
     },
     process: {
       label: 'Как мы работаем',
-      heading: "От идеи до сдачи объекта",
+      heading: "От первой встречи до сдачи объекта",
       subheading: 'Чёткий, проверенный процесс, который проведёт ваш проект от концепции до завершения.',
       steps: [
-        { num: '01', title: "Первая беседа", desc: "Обсуждаем местоположение объекта, ваши приоритеты и бюджет." },
-        { num: '02', title: "Выезд на объект", desc: "Делаем замеры и смотрим, что можно сохранить." },
-        { num: '03', title: "Проект и смета", desc: "Согласовываем планировку, подробную смету и сроки работ." },
-        { num: '04', title: "Выполнение работ", desc: "Координируем бригады и проверяем ход работ на месте." },
-        { num: '05', title: "Сдача объекта", desc: "Вместе проверяем все детали перед приёмкой." },
+        { num: '01', title: "Ваши задачи", desc: "Обсуждаем, что вы хотите сделать, на какой бюджет рассчитываете и когда вам нужен результат." },
+        { num: '02', title: "Выезд на объект", desc: "Делаем замеры, оцениваем состояние объекта и уточняем технические требования." },
+        { num: '03', title: "Проект и смета", desc: "Представляем на согласование план, перечень работ, смету и график." },
+        { num: '04', title: "Выполнение работ", desc: "Координируем бригады и сообщаем вам о ходе каждого этапа." },
+        { num: '05', title: "Проверка и сдача", desc: "Вместе проверяем результат, устраняем недочёты и сдаём объект." },
       ],
     },
     featured: {
@@ -9222,9 +9422,9 @@ resetPasswordPage: {
     },
     about: {
       label: 'ہم کون ہیں',
-      heading: "گورپینار میں ہماری ٹیم",
-      body1: "ہمارے ماہرینِ تعمیرات، ڈیزائنرز اور کاریگر بیلیک دوزو اور بویوک چیکمجہ میں مل کر کام کرتے ہیں۔",
-      body2: "نئی عمارت بنانی ہو یا گھر یا دکان کی تزئین و آرائش کرنی ہو، ہم کام کی تفصیل اور بجٹ طے کرنے میں آپ کی مدد کرتے ہیں۔",
+      heading: "ہماری ٹیم",
+      body1: "بیلیک دوزو اور بویوک چیکمجہ میں ہمارے معمار، انٹیریئر ڈیزائنر، تعمیراتی ٹیکنیشن، مشیرِ جائیداد اور تزئین و آرائش کی ٹیم آپ کی خدمت میں ہیں۔",
+      body2: "چاہے آپ باورچی خانے کی تزئین کرنا چاہتے ہوں یا اپنے پلاٹ پر عمارت بنوانا چاہتے ہوں، ہم پہلے خاکے سے آخری معائنے تک آپ کے ساتھ مل کر طے شدہ کام، بجٹ اور شیڈول پر نظر رکھتے ہیں۔",
       stat1value: '10+', stat1label: 'سال کی مہارت',
       stat2value: '500+', stat2label: 'مکمل شدہ منصوبے',
       stat3value: '5', stat3label: 'ایک چھت تلے خدمات',
@@ -9402,18 +9602,58 @@ resetPasswordPage: {
       toastPasswordNotSet: "اس اکاؤنٹ کا ابھی کوئی پاس ورڈ نہیں ہے۔ پاس ورڈ بنانے کے لیے \"پاس ورڈ بھول گئے\" استعمال کریں۔",
       toastNetworkError: "سرور سے رابطہ نہیں ہو سکا۔ براہ کرم اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔",
     },
+    highlights: {
+      label: "ہم کیا کرتے ہیں؟",
+      heading: "نمایاں خدمات",
+      items: [
+        {
+          title: "تعمیراتی ڈیزائن",
+          detail: "ہم پلاٹ پر تعمیر کے ضابطوں اور آپ کی ضروریات کا جائزہ لے کر عمارت کی جگہ طے کرتے ہیں۔ منزلوں کے نقشوں، عمودی تراشوں اور بیرونی مناظر سے دکھاتے ہیں کہ عمارت کی ترتیب کیسی ہوگی۔"
+        },
+        {
+          title: "تھری ڈی مناظر",
+          detail: "اندرونی حصے یا بیرونی ڈیزائن کو مختلف زاویوں سے دیکھیں۔ کام شروع ہونے سے پہلے تھری ڈی تصاویر میں مختلف مواد، رنگوں اور روشنی کا موازنہ کریں۔"
+        },
+        {
+          title: "باورچی خانے کی تزئین",
+          detail: "ہم آپ کے روزمرہ معمول کے مطابق الماریوں، کاؤنٹر اور برقی آلات کی جگہ طے کرتے ہیں۔ پرانا سامان اتارنے سے لے کر نئی تنصیبات تک ہر کام کی لاگت الگ بتاتے ہیں۔"
+        },
+        {
+          title: "جائیداد کی قیمت کا تجزیہ",
+          detail: "ہم مقام، عمارت کی خصوصیات اور قریبی جائیدادوں کے اشتہارات دیکھ کر فروخت کے لیے قیمت کی ایک مناسب حد تجویز کرتے ہیں۔ یہ تجزیہ جائیداد کی قدر کی باضابطہ رپورٹ کا متبادل نہیں ہے۔"
+        },
+        {
+          title: "شہری تجدید پر مشاورت",
+          detail: "ہم عمارت اور پلاٹ کی موجودہ صورت حال دیکھ کر نقشے اور حصوں کی تقسیم کے مختلف امکانات کا موازنہ کرتے ہیں۔ پہلی ملاقات کے لیے محلے کا نام اور عمارت کی بنیادی معلومات کافی ہیں۔"
+        },
+        {
+          title: "مکمل تعمیر اور حوالگی",
+          detail: "ہم منصوبے، مواد اور کام کی تفصیل طے کر کے تعمیر کا شیڈول بناتے ہیں۔ بنیاد سے لے کر آخری معائنے تک ایک ہی ٹیم کام کی نگرانی کرتی ہے۔"
+        }
+      ],
+      selling: {
+        title: "کیا آپ اپنی جائیداد بیچنا چاہتے ہیں؟",
+        desc: "مقام اور خصوصیات بتائیں تاکہ ہم مل کر فروخت کی مناسب قیمت پر غور کریں۔",
+        btn: "مجھے اپنی جائیداد بیچنی ہے"
+      },
+      buying: {
+        title: "آئیے آپ کے لیے مناسب جائیداد تلاش کریں",
+        desc: "علاقہ، بجٹ اور مطلوبہ خصوصیات بتائیں تاکہ ہم آپ کے لیے مناسب جائیدادیں تلاش کریں۔",
+        btn: "اپنی ضروریات بتائیں"
+      }
+    },
     browse: {
       label: 'قسم کے مطابق تلاش کریں',
-      heading: 'فروخت یا کرائے کے لیے',
+      heading: "ہماری دستیاب جائیدادیں",
       sale: {
-        title: 'فروخت کے لیے جائیدادیں',
-        desc: 'استنبول میں سرمایہ کاری کریں — شہری اپارٹمنٹس سے باسفورس ولاز تک۔',
-        btn: 'فروخت دیکھیں',
+        title: "برائے فروخت",
+        desc: "علاقے اور بجٹ کے مطابق گھروں، کاروباری جگہوں اور پلاٹوں کے اشتہارات دیکھیں۔",
+        btn: "فروخت کے اشتہارات دیکھیں",
       },
       rent: {
-        title: 'کرائے کے لیے جائیدادیں',
-        desc: 'استنبول کے مقبول ترین علاقوں میں لچکدار کرائے کے اختیارات۔',
-        btn: 'کرائے دیکھیں',
+        title: "کرایے پر",
+        desc: "مقام، کمروں کی تعداد اور رقبے کے لحاظ سے کرایے کے گھروں اور کاروباری جگہوں کا موازنہ کریں۔",
+        btn: "کرایے کے اشتہارات دیکھیں",
       },
       listings: 'دستیاب فہرستیں',
     },
@@ -9432,14 +9672,14 @@ resetPasswordPage: {
     },
     process: {
       label: "ہمارا طریقۂ کار",
-      heading: "خیال سے حوالگی تک",
+      heading: "پہلی ملاقات سے حوالگی تک",
       subheading: 'ایک واضح، آزمودہ عمل جو آپ کے منصوبے کو تصور سے تکمیل تک لے جاتا ہے۔',
       steps: [
-        { num: '01', title: "ابتدائی گفتگو", desc: "ہم جگہ، آپ کی ترجیحات اور بجٹ پر بات کرتے ہیں۔" },
-        { num: '02', title: "جگہ کا معائنہ", desc: "ہم پیمائش کرتے ہیں اور دیکھتے ہیں کہ کیا برقرار رہ سکتا ہے۔" },
-        { num: '03', title: "ڈیزائن اور تخمینہ", desc: "ہم آپ کے ساتھ نقشہ، ہر کام کی لاگت اور مدت طے کرتے ہیں۔" },
-        { num: '04', title: "عمل درآمد", desc: "ہم ٹیموں میں رابطہ رکھتے ہیں اور موقع پر کام کی پیش رفت دیکھتے ہیں۔" },
-        { num: '05', title: "حوالگی", desc: "حتمی منظوری سے پہلے ہم مل کر تمام تفصیلات کا جائزہ لیتے ہیں۔" },
+        { num: '01', title: "آپ کی ضروریات", desc: "ہم بات کرتے ہیں کہ آپ کیا کروانا چاہتے ہیں، بجٹ کتنا ہے اور کام کب تک مکمل ہونا چاہیے۔" },
+        { num: '02', title: "جگہ کا معائنہ", desc: "ہم موقع پر پیمائش کرتے ہیں اور موجودہ صورت حال اور تکنیکی ضروریات کا جائزہ لیتے ہیں۔" },
+        { num: '03', title: "ڈیزائن اور تخمینہ", desc: "ہم نقشہ، کام کی تفصیل، اخراجات اور شیڈول آپ کی منظوری کے لیے پیش کرتے ہیں۔" },
+        { num: '04', title: "عمل درآمد", desc: "ہم مختلف ٹیموں کے کام میں ہم آہنگی رکھتے ہیں اور ہر مرحلے پر آپ کو پیش رفت سے آگاہ کرتے ہیں۔" },
+        { num: '05', title: "معائنہ اور حوالگی", desc: "ہم آپ کے ساتھ آخری معائنہ کرتے ہیں اور کمیاں دور کر کے کام آپ کے حوالے کرتے ہیں۔" },
       ],
     },
     featured: {

@@ -4,7 +4,7 @@ export function installHomeMotion(root) {
   if (!root || typeof IntersectionObserver === 'undefined' || typeof window.matchMedia !== 'function') return () => {}
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   const active = new Map()
-  const targets = root.querySelectorAll('.vk-figures > div, .vk-story, .vk-service-line, .vk-journey, .vk-steps, .vk-steps li')
+  const targets = root.querySelectorAll('.vk-figures > div, .vk-story, .vk-service-line, .vk-journey, .vk-steps, .vk-steps li, .vk-pick, .vk-listings a, .vk-property-action')
   const finish = () => {
     for (const [number, state] of active) {
       cancelAnimationFrame(state.frame)

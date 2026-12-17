@@ -8,7 +8,7 @@ export default function ProjectViewer({ projects, index, routes, onSelect, onClo
   const { t, language } = useLanguage()
   const dialog = useRef(null)
   const current = projects[index]
-  const label = t.services.items[current.service].label
+  const label = current.intent === 'renewal' ? homeUI(language).renewal : t.services.items[current.service].label
   const { title, caption, detail, video } = projectInfo(current, language, label)
   const move = step => onSelect(projects[(index + step + projects.length) % projects.length].url)
 
@@ -36,7 +36,7 @@ export default function ProjectViewer({ projects, index, routes, onSelect, onClo
   }
 
   return (
-    <dialog className="vk-view" ref={dialog} aria-labelledby="vk-view-name" onKeyDown={handleKey}
+    <dialog className="vk-view" data-kind={current.intent ? 'service' : 'project'} ref={dialog} aria-labelledby="vk-view-name" onKeyDown={handleKey}
       onCancel={e => { e.preventDefault(); onClose() }}
       onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="vk-view-bar">
@@ -49,7 +49,11 @@ export default function ProjectViewer({ projects, index, routes, onSelect, onClo
       </div>
       <div className="vk-view-body">
         <div className="vk-canvas">
-          {video
+          {current.intent ? (
+            <span aria-hidden="true" className="vk-cover-frame" data-tile={current.tile}>
+              <img src="/images/serviceCovers.webp" alt="" />
+            </span>
+          ) : video
             ? <video key={current.url} src={current.url} controls preload="metadata" playsInline aria-label={title} />
             : <img key={current.url} src={current.cropUrl || current.url} alt={caption || title}
                 onError={e => { if (e.currentTarget.getAttribute('src') !== current.url) e.currentTarget.src = current.url }} />}
@@ -61,8 +65,8 @@ export default function ProjectViewer({ projects, index, routes, onSelect, onClo
           {detail && <p>{detail}</p>}
           <div className="vk-actions">
             <button type="button" className="vk-quote" aria-haspopup="dialog"
-              onClick={() => onQuote(serviceInterest(current.service))}>{homeUI(language).quote}</button>
-            <Link className="vk-text-link" to={routes[current.service]}>{label} <span aria-hidden="true">↗</span></Link>
+              onClick={() => onQuote(current.intent || serviceInterest(current.service))}>{homeUI(language).quote}</button>
+            <Link className="vk-text-link" to={current.intent === 'renewal' ? '/#renewal' : routes[current.service]} onClick={onClose}>{label} <span aria-hidden="true">↗</span></Link>
           </div>
         </div>
       </div>

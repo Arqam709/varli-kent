@@ -4,6 +4,7 @@ import api from '../lib/api'
 import { contactInterestLabel, findContactInterest } from '../lib/contactInterests.js'
 import { enquiryCopy, initialInterest } from '../lib/enquiry.js'
 import { homeUI } from '../lib/homeUI.js'
+import { homeIntent, intentInterest } from '../lib/homeIntent.js'
 import useContactInterests from '../lib/useContactInterests'
 import './homeQuote.css'
 
@@ -23,21 +24,28 @@ export default function HomeQuote({ requested, onClose }) {
   // Keep the same value/label contract as the full contact page, even if
   // the admin's list arrives after the visitor has started typing.
   const interests = useContactInterests()
+  const intent = homeIntent(language, requested)
   const property = requested === 'realestate'
   const renewal = requested === 'renewal'
   const target = renewal ? 'construction'
     : property && findContactInterest(interests, 'real_estate') ? 'real_estate' : requested
-  const preferred = initialInterest(interests, target)
+  const preferred = intent ? intentInterest(intent, interests)?.value : initialInterest(interests, target)
   const selection = interests.find(item => item.value === choice)
     || interests.find(item => item.value === preferred)
   const isProperty = item => propertyInterests.includes(item.id)
-  const options = property
+  const options = property || propertyInterests.includes(intent?.target)
     ? [...interests.filter(isProperty), ...interests.filter(item => !isProperty(item))]
     : interests
   const inRenewal = renewal && selection?.value === preferred
   const inProperty = property && selection && isProperty(selection)
-  const prefill = inRenewal ? ui.renewalMessage : inProperty ? ui.realEstateMessage : ''
-  const subject = inRenewal ? ui.renewal : inProperty ? t.services.items.realestate.label : c.label
+  // Only the original selection gets the suggested draft. Once the visitor
+  // types (or clears) a message, their own text always wins over suggestions.
+  const active = selection && selection.value === preferred ? intent : null
+  const prefill = active ? active.message : inRenewal ? ui.renewalMessage : inProperty ? ui.realEstateMessage : ''
+  const subject = active ? active.subject : inRenewal ? ui.renewal : inProperty ? t.services.items.realestate.label : c.label
+
+  const propertyRequest = active && (requested === 'selling' || requested === 'buying')
+    ? t.highlights[requested] : null
 
   useLayoutEffect(() => {
     const node = dialog.current
@@ -86,7 +94,7 @@ export default function HomeQuote({ requested, onClose }) {
       onCancel={event => { event.preventDefault(); onClose() }}>
       <div className="vq-head">
         <p>{subject}</p>
-        <h2 id="home-quote-title">{ui.quote}</h2>
+        <h2 id="home-quote-title">{propertyRequest?.btn || ui.quote}</h2>
         <button type="button" className="vq-close" aria-label={ui.close} onClick={onClose}>
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
             <path d="m4 4 12 12M16 4 4 16" />
@@ -104,6 +112,7 @@ export default function HomeQuote({ requested, onClose }) {
             <label htmlFor="home-quote-interest">{c.interestLabel}
               <select id="home-quote-interest" name="interestType" required value={selection?.value || ''}
                 onChange={event => setChoice(event.target.value)}>
+                {!selection && <option value="" disabled>{c.interestLabel}</option>}
                 {options.map(interest => (
                   <option key={interest.id} value={interest.value}>{contactInterestLabel(interest, language)}</option>
                 ))}
@@ -124,7 +133,7 @@ export default function HomeQuote({ requested, onClose }) {
               <textarea name="message" rows={3} required value={message ?? prefill}
                 onChange={event => setMessage(event.target.value)} aria-describedby="home-quote-hint" />
             </label>
-            <p id="home-quote-hint">{copy.hint}</p>
+            <p id="home-quote-hint">{propertyRequest?.desc || copy.hint}</p>
             {status === 'failed' && <p className="vq-error" role="alert">{c.messageFailed}</p>}
             <div className="vq-actions">
               <a href="/privacy" target="_blank" rel="noopener noreferrer">{t.privacyPolicy.title}</a>
