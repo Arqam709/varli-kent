@@ -1,3 +1,4 @@
+import ServiceBrief from '../components/ServiceBrief'
 import { useState, useEffect, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
@@ -127,13 +128,13 @@ const RenovationStudio = ({ p, materials, wallFinishes, floorFinishes }) => {
   return (
     <div className="flex flex-col gap-10">
       <div>
-        <p className="text-xs tracking-[0.3em] uppercase text-slate-500 mb-4 text-center">{p.dragLabel}</p>
-        <div className="relative w-full overflow-hidden rounded-xl select-none" style={{ height: 380, border: '1px solid rgba(255,255,255,0.08)' }}>
+        <p className="text-xs tracking-[0.3em] uppercase opacity-85 mb-4 text-center">{p.dragLabel}</p>
+        <div className="vk-room-slider relative w-full overflow-hidden rounded-xl select-none" style={{ height: 'clamp(15rem, 43vw, 23.75rem)', border: '1px solid rgba(255,255,255,0.08)' }}>
           <div className="absolute inset-0" style={{
             background: 'repeating-linear-gradient(0deg, #2a2a2a 0px, #2a2a2a 27px, #232323 28px)',
             filter: 'grayscale(0.4) brightness(0.7)',
           }}>
-            <div className="absolute left-4 top-4 text-xs tracking-widest text-white/30 uppercase">{p.before}</div>
+            <div className="absolute right-4 top-4 rounded bg-black/70 px-3 py-2 text-xs tracking-widest text-white uppercase">{p.before}</div>
           </div>
           <div className="absolute inset-0 transition-[clip-path] duration-150"
             style={{
@@ -142,10 +143,10 @@ const RenovationStudio = ({ p, materials, wallFinishes, floorFinishes }) => {
               filter: mood.filter,
             }}>
             <div className="absolute inset-0" style={{ backgroundColor: mood.tint }} />
-            <div className="absolute right-4 top-4 text-xs tracking-widest uppercase" style={{ color: C.gold }}>{p.after}</div>
+            <div className="absolute left-4 top-4 rounded bg-black/70 px-3 py-2 text-xs tracking-widest text-white uppercase">{p.after}</div>
           </div>
           <div className="absolute top-0 bottom-0 pointer-events-none" style={{ left: `${reveal}%`, width: 2, backgroundColor: C.gold }} />
-          <input type="range" min={0} max={100} value={reveal} onChange={(e) => setReveal(Number(e.target.value))}
+          <input type="range" dir="ltr" min={0} max={100} value={reveal} onChange={(e) => setReveal(Number(e.target.value))}
             className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize" aria-label={p.revealSlider} />
           <div className="absolute pointer-events-none flex items-center justify-center rounded-full h-9 w-9"
             style={{ left: `${reveal}%`, top: '50%', transform: 'translate(-50%, -50%)', backgroundColor: C.gold, border: `2px solid ${C.charcoal}` }}>
@@ -158,30 +159,30 @@ const RenovationStudio = ({ p, materials, wallFinishes, floorFinishes }) => {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div>
-          <p className="text-xs tracking-[0.3em] uppercase text-slate-500 mb-4">{p.materialLabel}</p>
+          <p className="text-xs tracking-[0.3em] uppercase opacity-85 mb-4">{p.materialLabel}</p>
           <div className="flex flex-wrap gap-2">
             {materials.map((m, index) => (
-              <button key={`material-swatch-${index}`} onClick={() => setMaterial(m)} title={m.name}
+              <button key={`material-swatch-${index}`} onClick={() => setMaterial(m)} aria-label={m.name} aria-pressed={material?.name === m.name && material?.color === m.color} title={m.name}
                 className="h-9 w-9 rounded-full cursor-pointer transition-transform hover:scale-110"
                 style={{ backgroundColor: m.color, outline: material?.name === m.name && material?.color === m.color ? `2px solid ${C.gold}` : '1px solid rgba(255,255,255,0.15)', outlineOffset: 2 }} />
             ))}
           </div>
         </div>
         <div>
-          <p className="text-xs tracking-[0.3em] uppercase text-slate-500 mb-4">{p.wallLabel}</p>
+          <p className="text-xs tracking-[0.3em] uppercase opacity-85 mb-4">{p.wallLabel}</p>
           <div className="flex flex-wrap gap-2">
             {wallFinishes.map((f, index) => (
-              <button key={`wall-finish-${index}`} onClick={() => setWall(f.color)} title={f.label}
+              <button key={`wall-finish-${index}`} onClick={() => setWall(f.color)} aria-label={f.label} aria-pressed={wall === f.color} title={f.label}
                 className="h-9 w-9 rounded-full cursor-pointer transition-transform hover:scale-110"
                 style={{ backgroundColor: f.color, outline: wall === f.color ? `2px solid ${C.gold}` : '1px solid rgba(255,255,255,0.15)', outlineOffset: 2 }} />
             ))}
           </div>
         </div>
         <div>
-          <p className="text-xs tracking-[0.3em] uppercase text-slate-500 mb-4">{p.floorLabel}</p>
+          <p className="text-xs tracking-[0.3em] uppercase opacity-85 mb-4">{p.floorLabel}</p>
           <div className="flex flex-wrap gap-2">
             {floorFinishes.map((f, index) => (
-              <button key={`floor-finish-${index}`} onClick={() => setFloor(f.color)} title={f.label}
+              <button key={`floor-finish-${index}`} onClick={() => setFloor(f.color)} aria-label={f.label} aria-pressed={floor === f.color} title={f.label}
                 className="h-9 w-9 rounded-full cursor-pointer transition-transform hover:scale-110"
                 style={{ backgroundColor: f.color, outline: floor === f.color ? `2px solid ${C.gold}` : '1px solid rgba(255,255,255,0.15)', outlineOffset: 2 }} />
             ))}
@@ -190,14 +191,14 @@ const RenovationStudio = ({ p, materials, wallFinishes, floorFinishes }) => {
       </div>
 
       <div>
-        <p className="text-xs tracking-[0.3em] uppercase text-slate-500 mb-4 text-center">{p.lightingLabel}</p>
+        <p className="text-xs tracking-[0.3em] uppercase opacity-85 mb-4 text-center">{p.lightingLabel}</p>
         <div className="flex flex-wrap justify-center gap-2">
           {moodLabels.map((label, i) => (
-            <button key={i} onClick={() => setMoodIdx(i)}
+            <button key={i} onClick={() => setMoodIdx(i)} aria-pressed={moodIdx === i}
               className={`px-4 py-2 text-xs tracking-wider uppercase cursor-pointer transition-colors ${
-                moodIdx === i ? 'border' : 'text-slate-500 border border-white/10 hover:text-white hover:border-white/30'
+                moodIdx === i ? 'border' : 'opacity-85 border border-current/30 hover:opacity-100'
               }`}
-              style={moodIdx === i ? { color: C.gold, borderColor: C.gold } : {}}>
+              style={moodIdx === i ? { color: C.goldText, backgroundColor: C.gold, borderColor: C.gold } : {}}>
               {label}
             </button>
           ))}
@@ -253,38 +254,38 @@ export default function RenovationPage() {
 
   useEffect(() => {
     api.get('/showroom/renovation')
-      .then(r => setImages(r.data.images || []))
+      .then(r => setImages(Array.isArray(r.data?.images) ? r.data.images.filter(item => item?.visible !== false && item?.url) : []))
       .catch(() => setImages([]))
       .finally(() => setLoadingImages(false))
   }, [])
 
-  const showroomEnabled = settings?.showroomEnabled?.renovation !== false
+  const showroomEnabled = settings?.showroomEnabled?.renovation !== false && images.length > 0
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: C.charcoal }}>
+    <div className="vk-service-page" style={{ minHeight: '100vh', backgroundColor: C.charcoal }}>
 
       {/* Hero – DARK */}
-      <section className="relative min-h-[70vh] flex flex-col items-center justify-center px-6 text-center pt-24"
+      <section className="vk-service-hero relative flex flex-col items-center justify-center px-6 text-center overflow-hidden"
         style={{ backgroundColor: C.charcoal, position: 'relative', overflow: 'hidden' }}>
         <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse 90% 55% at 50% 0%, rgba(var(--vk-green-rgb), 0.22) 0%, transparent 65%)' }} />
         <div className="absolute inset-0 blueprint-grid opacity-10 pointer-events-none" />
         <motion.div initial="hidden" animate="visible" variants={{ visible: { transition: { staggerChildren: 0.12 } } }}
           className="relative z-10 flex flex-col items-center gap-6 max-w-4xl">
-          <motion.p variants={fadeUp} style={{ letterSpacing: '0.5em', color: C.gold, fontSize: '0.75rem', textTransform: 'uppercase' }}>
+          <motion.p variants={fadeUp} style={{ letterSpacing: '0.25em', color: C.gold, fontSize: '0.75rem', textTransform: 'uppercase' }}>
             {cms('heroLabel', p.label)}
           </motion.p>
-          <motion.h1 variants={fadeUp} style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(3rem, 10vw, 6rem)', lineHeight: 1.05, color: '#ffffff' }}>
+          <motion.h1 variants={fadeUp}>
             {cms('heroHeading', p.h1)}
           </motion.h1>
-          <motion.p variants={fadeUp} className="max-w-lg text-lg leading-relaxed" style={{ color: 'rgba(246,243,237,0.6)' }}>{cms('heroSubtitle', p.subtitle)}</motion.p>
-          <motion.div variants={fadeUp} className="flex flex-wrap gap-4 justify-center mt-4">
+          <motion.p variants={fadeUp} className="max-w-lg text-lg leading-relaxed" style={{ color: 'rgba(246,243,237,0.83)' }}>{cms('heroSubtitle', p.subtitle)}</motion.p>
+          <motion.div variants={fadeUp} className="w-full flex flex-wrap gap-3 justify-center mt-2">
             <Link to="/contact?interest=renovation" style={{ backgroundColor: C.gold, color: '#000' }}
               className="px-8 py-3 font-semibold tracking-wider uppercase text-sm hover:opacity-90 transition-opacity">
               {cms('heroCtaPrimary', p.ctaPrimary)}
             </Link>
-            <a href="#renovation-studio" className="px-8 py-3 border border-white/20 text-white tracking-wider uppercase text-sm hover:border-white/50 transition-colors">
+            {isSectionVisible('studio') && <a href="#renovation-studio" className="px-8 py-3 border border-white/20 text-white tracking-wider uppercase text-sm hover:border-white/50 transition-colors">
               {cms('heroCtaSecondary', p.ctaSecondary)}
-            </a>
+            </a>}
           </motion.div>
         </motion.div>
       </section>
@@ -296,7 +297,7 @@ export default function RenovationPage() {
       <section className="py-16 md:py-28 px-6" style={{ backgroundColor: bg('transform'), color: fg('transform'), position: 'relative' }}>
         <div className="max-w-5xl mx-auto">
           <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
-            style={{ color: C.gold, letterSpacing: '0.4em', fontSize: '0.7rem', textTransform: 'uppercase' }} className="mb-3 text-center">
+            style={{ color: bandFor('transform') === 'dark' ? C.gold : C.deepGreen, letterSpacing: '0.24em', fontSize: '0.76rem', textTransform: 'uppercase' }} className="mb-3 text-center">
             {cms('transformLabel', p.transformLabel)}
           </motion.p>
           <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}
@@ -336,18 +337,18 @@ export default function RenovationPage() {
       {/* Renovation Studio – DARK */}
       {isSectionVisible('studio') && (
       <section id="renovation-studio" className="py-16 md:py-28 px-6"
-        style={{ backgroundColor: bg('studio'), position: 'relative', overflow: 'hidden' }}>
+        style={{ color: fg('studio'), backgroundColor: bg('studio'), position: 'relative', overflow: 'hidden' }}>
         <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse 90% 55% at 50% 0%, rgba(var(--vk-green-rgb), 0.22) 0%, transparent 65%)' }} />
         <div className="max-w-4xl mx-auto relative z-10">
           <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
-            style={{ color: C.gold, letterSpacing: '0.4em', fontSize: '0.7rem', textTransform: 'uppercase' }} className="mb-3 text-center">
+            style={{ color: bandFor('studio') === 'dark' ? C.gold : C.deepGreen, letterSpacing: '0.24em', fontSize: '0.76rem', textTransform: 'uppercase' }} className="mb-3 text-center">
             {cms('studioLabel', p.studioLabel)}
           </motion.p>
           <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}
             style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.4rem, 3.5vw, 2rem)', color: fg('studio'), marginBottom: '0.75rem' }} className="text-center">
             {cms('studioHeading', p.studioHeading)}
           </motion.h2>
-          <p className="text-center text-slate-500 text-sm mb-10">{cms('studioDesc', p.studioDesc)}</p>
+          <p className="text-center opacity-85 text-sm mb-10">{cms('studioDesc', p.studioDesc)}</p>
           <motion.div initial={{ opacity: 0, scale: 0.98 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
             <RenovationStudio p={p} materials={materials} wallFinishes={wallFinishes} floorFinishes={floorFinishes} />
           </motion.div>
@@ -362,7 +363,7 @@ export default function RenovationPage() {
       <section className="py-16 md:py-28 px-6" style={{ backgroundColor: bg('palette'), color: fg('palette'), position: 'relative' }}>
         <div className="max-w-5xl mx-auto">
           <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
-            style={{ color: C.gold, letterSpacing: '0.4em', fontSize: '0.7rem', textTransform: 'uppercase' }} className="mb-3 text-center">
+            style={{ color: bandFor('palette') === 'dark' ? C.gold : C.deepGreen, letterSpacing: '0.24em', fontSize: '0.76rem', textTransform: 'uppercase' }} className="mb-3 text-center">
             {cms('paletteLabel', p.paletteLabel)}
           </motion.p>
           <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}
@@ -389,7 +390,7 @@ export default function RenovationPage() {
       <section className="py-16 md:py-28 px-6" style={{ backgroundColor: bg('services'), position: 'relative', overflow: 'hidden' }}>
         <div className="max-w-6xl mx-auto relative z-10">
           <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
-            style={{ color: C.gold, letterSpacing: '0.4em', fontSize: '0.7rem', textTransform: 'uppercase' }} className="mb-3">
+            style={{ color: bandFor('services') === 'dark' ? C.gold : C.deepGreen, letterSpacing: '0.24em', fontSize: '0.76rem', textTransform: 'uppercase' }} className="mb-3">
             {cms('servicesLabel', p.servicesLabel)}
           </motion.p>
           <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}
@@ -402,7 +403,7 @@ export default function RenovationPage() {
                 viewport={{ once: true }} transition={{ duration: 0.6, delay: i * 0.1 }}
                 className="p-8 rounded-xl transition-colors"
                 style={bandFor('services') === 'dark' ? { border: '1px solid rgba(255,255,255,0.08)', backgroundColor: 'rgba(255,255,255,0.04)' } : { border: '1px solid rgba(var(--vk-green-rgb), 0.15)', backgroundColor: '#fff' }}>
-                <div style={{ fontFamily: 'Cinzel, serif', fontSize: '3.5rem', color: 'rgba(255,255,255,0.07)', lineHeight: 1 }} className="mb-4">{svc.num}</div>
+                <div aria-hidden="true" className="vk-service-no" style={{ color: bandFor('services') === 'dark' ? C.gold : C.deepGreen }}>{svc.num}</div>
                 <h3 style={{ fontFamily: 'Cinzel, serif', fontSize: '1.1rem', color: fg('services') }} className="mb-3">{cms(`service${i + 1}Title`, svc.title)}</h3>
                 <p style={{ color: fgMuted('services') }} className="leading-relaxed">{cms(`service${i + 1}Desc`, svc.desc)}</p>
               </motion.div>
@@ -412,14 +413,14 @@ export default function RenovationPage() {
       </section>
       )}
 
-      {isSectionVisible('showroom') && <GoldDivider />}
+      {showroomEnabled && isSectionVisible('showroom') && <GoldDivider />}
 
       {/* Showroom – WHITE */}
       {isSectionVisible('showroom') && showroomEnabled && (
         <section className="py-20 px-6" style={{ backgroundColor: bg('showroom'), color: fg('showroom'), position: 'relative' }}>
           <div className="max-w-6xl mx-auto">
             <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
-              style={{ color: C.gold, letterSpacing: '0.4em', fontSize: '0.7rem', textTransform: 'uppercase' }} className="mb-3 text-center">
+              style={{ color: bandFor('showroom') === 'dark' ? C.gold : C.deepGreen, letterSpacing: '0.24em', fontSize: '0.76rem', textTransform: 'uppercase' }} className="mb-3 text-center">
               {cms('showroomLabel', p.showroomLabel || 'Our Work')}
             </motion.p>
             <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}
@@ -440,7 +441,8 @@ export default function RenovationPage() {
         <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="relative z-10">
           <span className="section-rule mx-auto block mb-8" />
           <h2 style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.4rem, 3.5vw, 2rem)', color: fg('cta') }} className="mb-4">{cms('ctaHeading', p.ctaHeading)}</h2>
-          <p style={{ color: fgMuted('cta') }} className="mb-8 max-w-md mx-auto">{cms('ctaBody', p.ctaBody)}</p>
+          <p style={{ color: fgMuted('cta') }} className="max-w-md mx-auto">{cms('ctaBody', p.ctaBody)}</p>
+          <ServiceBrief language={language} service="renovation" color={fg('cta')} />
           <Link to="/contact?interest=renovation" style={{ backgroundColor: C.gold, color: '#000' }}
             className="inline-block px-10 py-4 text-sm font-semibold uppercase tracking-wider hover:opacity-90 transition-opacity">
             {cms('ctaBtn', p.ctaBtn)}

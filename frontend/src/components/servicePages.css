@@ -1,0 +1,63 @@
+.vk-service-page {
+  overflow-wrap: anywhere;
+}
+.vk-service-page section[id] {
+  scroll-margin-top: 5.5rem;
+}
+.vk-service-hero {
+  min-height: 72vh;
+  min-height: 72svh;
+  padding-block: clamp(8rem, 17vh, 11rem) clamp(3rem, 9vh, 6rem);
+}
+.vk-service-hero > div.relative {
+  width: 100%;
+  max-width: 60rem;
+}
+.vk-service-hero h1, .vk-service-hero p, .vk-service-page h2 {
+  text-wrap: balance;
+}
+.vk-service-hero h1 {
+  max-width: 100%;
+  font-size: clamp(2rem, 7.6vw, 5.35rem);
+  line-height: 1.12;
+  color: white;
+}
+.vk-service-hero a, .vk-service-page a[href^="/contact?interest="] {
+  border-radius: 2rem;
+  line-height: 1.45;
+  padding: .95rem 1.7rem;
+  max-width: 100%;
+}
+.vk-service-page :is(button,a):focus-visible,.vk-room-slider:focus-within {
+  outline: 3px solid var(--vk-gold);
+  outline-offset: 4px;
+}
+.vk-service-no {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  font: 600 1.125rem Cinzel, serif;
+  margin-bottom: 1rem;
+}
+.vk-service-no::after {
+  content: '';
+  width: 2.4rem;
+  height: 1px;
+  background: var(--vk-gold);
+}
+.vk-service-brief {
+  max-width: 34rem;
+  margin: 1.5rem auto 2rem;
+  text-align: start;
+  border-inline-start: 2px solid var(--vk-gold);
+  padding-inline: clamp(.8rem, 3vw, 1.4rem);
+  width: fit-content;
+}
+.vk-service-brief p { font-weight: 600; line-height: 1.45; margin-bottom: .6rem }
+.vk-service-brief ul { list-style: disc; padding-inline-start: 1rem }
+.vk-service-brief li { font-size: .98rem; line-height: 1.55 }
+.vk-service-brief li::marker { color: var(--vk-gold) }
+@media (max-width: 540px) {
+  .vk-service-hero { padding-block: 7rem 3rem }
+  .vk-service-hero a { width: min(100%, 20rem) }
+}

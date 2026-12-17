@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import api from '../lib/api'
 import PropertyCard from '../components/PropertyCard'
 import PropertyMapView from '../components/PropertyMapView'
@@ -709,9 +709,11 @@ const PropertiesPage = () => {
       {/* Hero banner */}
       <section style={{ backgroundColor: C.charcoal, paddingTop: '7rem', paddingBottom: '3rem' }}>
         <div className="mx-auto max-w-7xl px-6">
-          <p className="text-xs uppercase tracking-[0.4em] mb-3" style={{ color: C.green }}>{t.propertiesPage?.locationLabel || 'Istanbul Real Estate'}</p>
+          <p className="text-xs uppercase tracking-[0.4em] mb-3" style={{ color: C.gold }}>{t.propertiesPage?.locationLabel || 'Istanbul Real Estate'}</p>
           <h1 style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.8rem, 4vw, 2.6rem)', color: C.marble, marginBottom: '0.5rem' }}>{t.propertiesPage?.heading || 'Properties in Istanbul'}</h1>
-          <p className="text-slate-400 text-sm">{total} {total === 1 ? 'property' : 'properties'} {t.propertiesPage?.found || 'found'}</p>
+          {!loading && !loadError && <p className="mb-4 text-sm" style={{ color: C.mutedOnDark }} aria-live="polite">
+            {pp.found.replace('{count}', String(total))}
+          </p>}
 
           {/* List stays the default and the accessible representation; the map
               is an alternate view of the same result set, never a replacement. */}
@@ -776,7 +778,12 @@ const PropertiesPage = () => {
                 <svg className="h-16 w-16 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
                 <h3 className="mt-4 text-xl font-semibold text-slate-700">{t.propertiesPage?.noResults || 'No properties found'}</h3>
                 <p className="mt-2 text-slate-500">{t.propertiesPage?.noResultsHint || 'Try adjusting your filters.'}</p>
-                <button onClick={clearFilters} className="mt-4 rounded-full bg-[#5E7F52] px-6 py-2.5 text-sm font-semibold text-white cursor-pointer">{t.propertiesPage?.clearFilters || 'Clear Filters'}</button>
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-4">
+                  <button onClick={clearFilters} className="rounded-full bg-[#4b6741] px-6 py-3 text-sm font-semibold text-white cursor-pointer">{pp.clearFilters}</button>
+                  <Link className="py-3 underline underline-offset-4" to={listingType === 'Rent' ? '/contact?interest=renting' : listingType === 'Sale' ? '/contact?interest=buying' : '/contact'}>
+                    {t.contactPage.label}
+                  </Link>
+                </div>
               </div>
             ) : viewMode === 'map' ? (
               /* The SAME array the grid renders. Filtering happens server-side

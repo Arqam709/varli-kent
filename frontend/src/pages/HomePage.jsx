@@ -8,6 +8,7 @@ import PropertyCard from '../components/PropertyCard'
 import { useSiteSettings } from '../contexts/SiteSettingsContext'
 import { homeContacts, projectInfo, isListingPlatform } from '../lib/homeShowcase.js'
 import { homeUI, serviceInterest } from '../lib/homeUI.js'
+import ProjectViewer from './ProjectViewer'
 import HomeQuote from './HomeQuote'
 import useHomeProjects from './useHomeProjects'
 import { useLanguage } from '../contexts/LanguageContext'
@@ -403,18 +404,17 @@ function PartnersMarquee({ partners, nameColor }) {
 
   const Logo = ({ pr }) => {
     const inner = (
-      <div className="flex flex-col items-center gap-5 px-10 shrink-0">
-        <div className="flex items-center justify-center transition-transform duration-300 hover:scale-105" style={{ height: boxSize, width: boxSize * (pr.circular ? 1 : 1.7) }}>
-          <img
-            src={pr.logo} loading="lazy"
-            alt={pr.name}
+      <div className="flex flex-col items-center gap-4 px-4 md:px-8 shrink-0">
+        <div className="flex items-center justify-center transition-transform duration-300 hover:scale-105" style={{ height: boxSize, width: boxSize * (pr.circular ? 1 : 1.7), maxWidth: '68vw' }}>
+          {pr.logo && <img
+            src={pr.logo} loading="lazy" alt="" onError={e => { e.currentTarget.hidden = true }}
             className={pr.circular ? 'h-full w-full rounded-full object-cover ring-1 ring-black/10' : 'max-h-full max-w-full object-contain'}
-          />
+          />}
         </div>
-        <span className="text-sm md:text-base font-semibold tracking-wide" style={{ color: nameColor }}>{pr.name}</span>
+        <span className="text-sm md:text-base font-semibold tracking-wide text-center" style={{ color: nameColor, maxWidth: 'min(72vw, 17rem)', overflowWrap: 'anywhere' }}>{pr.name}</span>
       </div>
     )
-    return pr.link ? (
+    return /^https?:\/\//i.test(pr.link) ? (
       <a href={pr.link} target="_blank" rel="noopener noreferrer" className="cursor-pointer">{inner}</a>
     ) : inner
   }
@@ -499,6 +499,8 @@ export default function HomePage() {
   const [partners, setPartners] = useState([])
   const [requested, setRequested] = useState(null)
   const [proofReady, setProofReady] = useState(false)
+  const [selectedWork, setSelectedWork] = useState(null)
+  const workIndex = selectedWork ? projects.findIndex(item => item.url === selectedWork) : -1
   const references = partners.filter(partner => !isListingPlatform(partner))
   const platforms = partners.filter(isListingPlatform)
 
@@ -637,7 +639,7 @@ export default function HomePage() {
                           ))}
                         </div>
 
-                        <p className="flex-1 text-sm leading-relaxed" style={{ color: C.muted }}>{item.text}</p>
+                        <blockquote className="flex-1 leading-relaxed" style={{ color: C.charcoal, overflowWrap: 'anywhere' }}>{item.text}</blockquote>
                         <div className="mt-7 flex items-center gap-4 pt-5" style={{ borderTop: `1px solid rgba(var(--vk-gold-rgb), 0.12)` }}>
                           {item.avatar
                             ? <img src={item.avatar} alt={item.name} className="h-11 w-11 rounded-full object-cover shrink-0" loading="lazy" />
@@ -726,34 +728,34 @@ export default function HomePage() {
                 </div>
                 <p className="vk-lede">{cms('projectsSubtitle', t.projects.subtitle)}</p>
               </div>
-              <div className="vk-work" id="home-work">
+              <div className="vk-work" id="home-work" data-layout={projects.length < 3 ? 'short' : showAll ? 'all' : 'featured'}>
                 {projects.slice(0, showAll ? projects.length : 3).map(item => {
                   const label = t.services.items[item.service].label
-                  const { title, caption, detail, video } = projectInfo(item, language, label)
+                  const { title, video } = projectInfo(item, language, label)
                   return (
-                    <details className="vk-project" key={item.url}>
-                      <summary title={t.services?.explore}>
-                        <span className="vk-photo">
-                          {video
-                            ? <video src={item.url} preload="metadata" muted playsInline aria-hidden="true" />
-                            : <img src={item.url} alt="" loading="lazy" decoding="async" />}
-                          <span className="vk-tag">{label}</span>
-                        </span>
-                        <span className="vk-project-title">{title}<span aria-hidden="true" /></span>
-                      </summary>
-                      <div className="vk-detail">
+                    <button type="button" key={item.url} className="vk-project" aria-haspopup="dialog"
+                      title={t.services?.explore} onClick={() => setSelectedWork(item.url)}>
+                      <span className="vk-photo">
                         {video
-                          ? <video src={item.url} controls preload="none" playsInline aria-label={title} />
-                          : <img src={item.cropUrl || item.url} alt={caption || title} loading="lazy"
-                              onError={e => { if (e.currentTarget.getAttribute('src') !== item.url) e.currentTarget.src = item.url }} />}
-                        {caption && <p>{caption}</p>}
-                        {detail && <p>{detail}</p>}
-                        <Link className="vk-text-link" to={SVC_HREFS[item.service]}>{label} <span aria-hidden="true">↗</span></Link>
-                      </div>
-                    </details>
+                          ? <video src={item.url} preload="metadata" muted playsInline aria-hidden="true" />
+                          : <img src={item.url} alt="" loading="lazy" decoding="async" />}
+                      </span>
+                      <span className="vk-card-text">
+                        <span className="vk-tag">{label}{video && ' · ' + t.common.video}</span>
+                        <span className="vk-project-title">{title === label ? t.services.explore : title}</span>
+                      </span>
+                      <span className="vk-open-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.5">
+                          <path d="M5 19 19 5M6 5h13v13" />
+                        </svg>
+                      </span>
+                    </button>
                   )
                 })}
               </div>
+              {workIndex >= 0 && <ProjectViewer projects={projects} index={workIndex} routes={SVC_HREFS}
+                onSelect={setSelectedWork} onClose={() => setSelectedWork(null)}
+                onQuote={key => { setSelectedWork(null); setRequested(key) }} />}
               {projects.length > 3 && (
                 <button type="button" className="vk-more" aria-expanded={showAll} aria-controls="home-work"
                   onClick={() => {
@@ -849,7 +851,7 @@ export default function HomePage() {
                 <Link className="vk-text-link" to="/contact">{cms('ctaContact', t.cta.contact)} ↗</Link>
               </div>
               <div className="vk-contacts">
-                {contacts.tel && <a href={contacts.tel}>{settings.phone}</a>}
+                {contacts.tel && <a dir="ltr" href={contacts.tel}>{contacts.phone}</a>}
                 {contacts.wa && <a href={contacts.wa} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>}
                 {contacts.map && <a href={contacts.map} target="_blank" rel="noopener noreferrer">{t.contactPage.viewOnMaps} ↗</a>}
               </div>

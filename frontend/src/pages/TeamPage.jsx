@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 // eslint-disable-next-line no-unused-vars -- motion is used in JSX member expressions.
 import { motion, AnimatePresence } from 'framer-motion'
 import { useLanguage } from '../contexts/LanguageContext'
@@ -198,7 +199,9 @@ export default function TeamPage() {
 
   useEffect(() => {
     api.get('/team')
-      .then(r => setMembers(r.data.members || []))
+      .then(r => setMembers(Array.isArray(r.data?.members)
+        ? r.data.members.filter(m => m && m.visible !== false && m.name?.trim())
+        : []))
       .catch(() => setMembers([]))
       .finally(() => setLoading(false))
   }, [])
@@ -220,7 +223,7 @@ export default function TeamPage() {
 
           <motion.h1
             variants={fadeUp} initial="hidden" animate="visible" custom={1}
-            style={{ fontFamily: 'Cinzel, serif', color: C.marble, fontSize: 'clamp(2.5rem, 7vw, 5rem)', lineHeight: 1.05, fontWeight: 700 }}
+            style={{ fontFamily: 'Cinzel, serif', color: C.marble, fontSize: 'clamp(2.2rem, 7vw, 5rem)', overflowWrap: 'anywhere', lineHeight: 1.05, fontWeight: 700 }}
           >
             {cms('heroHeading', t.teamPage?.heading || 'Our Team')}
           </motion.h1>
@@ -240,7 +243,7 @@ export default function TeamPage() {
           <motion.p
             variants={fadeUp} initial="hidden" animate="visible" custom={3}
             className="mx-auto max-w-xl text-base leading-relaxed"
-            style={{ color: 'rgba(246,243,237,0.55)' }}
+            style={{ color: 'rgba(246,243,237,0.78)' }}
           >
             {cms('heroSubtitle', t.teamPage?.subtitle || 'Architects, designers, engineers and advisors united by a passion for exceptional spaces.')}
           </motion.p>
@@ -259,10 +262,13 @@ export default function TeamPage() {
                 style={{ borderColor: C.gold, borderTopColor: 'transparent' }} />
             </div>
           ) : members.length === 0 ? (
-            <div className="py-24 text-center">
-              <p style={{ color: 'rgba(246,243,237,0.3)', letterSpacing: '0.3em', fontSize: '0.75rem', textTransform: 'uppercase' }}>
-                {cms('emptyText', t.teamPage?.empty || 'Team members coming soon.')}
+            <div className="mx-auto max-w-xl text-center">
+              <p className="text-lg leading-relaxed" style={{ color: C.charcoal }}>
+                {cms('emptyText', t.teamPage.empty)}
               </p>
+              <Link to="/contact" className="mt-6 inline-flex min-h-12 items-center rounded-full px-7 font-semibold transition-opacity hover:opacity-90" style={{ backgroundColor: C.deepGreen, color: '#fff' }}>
+                {t.nav.contact}
+              </Link>
             </div>
           ) : (
             <div className={`grid gap-6 sm:gap-8 ${
@@ -293,7 +299,9 @@ export default function TeamPage() {
                   <div className="relative overflow-hidden" style={{ aspectRatio: '3/4' }}>
                     {m.photo ? (
                       <img
-                        src={m.photo}
+                        src={m.photoCropUrl || m.photo}
+                        onError={e => { if (e.currentTarget.getAttribute('src') !== m.photo) e.currentTarget.src = m.photo }}
+                        loading="lazy"
                         alt={m.name}
                         className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                       />
@@ -356,7 +364,7 @@ export default function TeamPage() {
                       className="px-6 py-5"
                       style={{ borderTop: '1px solid rgba(201,163,90,0.1)' }}
                     >
-                      <p className="text-xs leading-relaxed" style={{ color: 'rgba(246,243,237,0.45)' }}>
+                      <p className="text-xs leading-relaxed" style={{ color: 'rgba(246,243,237,0.75)' }}>
                         {loc(m.bio)}
                       </p>
                     </div>
@@ -382,13 +390,18 @@ export default function TeamPage() {
       <GoldDivider />
 
       {/* ── Bottom CTA strip ── */}
-      <section className="py-16 text-center" style={{ backgroundColor: '#161614' }}>
-        <p style={{ color: 'rgba(246,243,237,0.2)', letterSpacing: '0.4em', fontSize: '0.6rem', textTransform: 'uppercase' }}>
-          Varlikent
+      <section className="py-16 px-6 text-center" style={{ backgroundColor: '#161614' }}>
+        <p style={{ color: 'rgba(246,243,237,0.74)', letterSpacing: '0.4em', fontSize: '0.6rem', textTransform: 'uppercase' }}>
+          Varlı Kent
         </p>
-        <p className="mt-3 text-sm" style={{ fontFamily: 'Cinzel, serif', color: 'rgba(246,243,237,0.35)' }}>
+        <p className="mt-3 text-sm" style={{ fontFamily: 'Cinzel, serif', color: 'rgba(246,243,237,0.78)' }}>
           {['architecture', 'construction', 'realestate'].map(key => t.services?.items?.[key]?.label).filter(Boolean).join(' · ')}
         </p>
+        {!loading && members.length > 0 && (
+          <Link to="/contact" className="mt-6 inline-flex min-h-11 items-center rounded-full px-7 font-semibold transition-opacity hover:opacity-90" style={{ backgroundColor: C.gold, color: C.goldText }}>
+            {t.cta.heading}
+          </Link>
+        )}
       </section>
 
     </div>

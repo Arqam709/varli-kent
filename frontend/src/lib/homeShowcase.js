@@ -50,20 +50,33 @@ export function isListingPlatform(partner) {
   return /sahibinden|hepsiemlak|emlakjet/.test(label)
 }
 
-// The initial settings and a freshly seeded database can contain demo contacts.
+// Confirmed public contact channels for the Gürpınar office. The initial
+// settings and a freshly seeded database can both contain demo contacts.
+const officeLine = '905331664910'
+const hours = { weekdays: '09:00 – 19:00', saturday: '10:00 – 18:00', sunday: '10:00 – 18:00' }
+
+function contactNumber(value) {
+  const input = String(value ?? '').trim()
+  if (!/^\+?[\d\s().-]+$/.test(input)) return officeLine
+  const digits = input.replace(/\D/g, '').replace(/^00/, '')
+    .replace(/^900([2345]\d{9})$/, '90$1')
+    .replace(/^0?([2345]\d{9})$/, '90$1')
+  return /^[1-9]\d{7,14}$/.test(digits) && digits !== '905301234567' ? digits : officeLine
+}
+
 export function homeContacts(settings) {
-  if (!settings?._id) return {}
-  const normalize = value => {
-    const digits = String(value || '').replace(/\D/g, '').replace(/^00/, '')
-    return digits.replace(/^0?([2345]\d{9})$/, '90$1')
-  }
-  const phone = normalize(settings.phone)
-  const whatsapp = normalize(settings.whatsapp)
-  const dialable = digits => /^[1-9]\d{7,14}$/.test(digits) && digits !== '905301234567'
-  const map = settings.mapsUrl
+  const saved = settings?._id ? settings : {}
+  const phone = contactNumber(saved.phone)
+  const address = String(saved.address || '').trim()
+  const email = String(saved.email || '').trim()
+  const map = String(saved.mapsUrl || '').trim()
   return {
-    tel: dialable(phone) ? 'tel:+' + phone : null,
-    wa: dialable(whatsapp) ? 'https://wa.me/' + whatsapp : null,
-    map: /^https:\/\//i.test(map) && !map.includes('Levent+Besiktas') ? map : null,
+    phone: '+' + phone.replace(/^90(\d{3})(\d{3})(\d{2})(\d{2})$/, '90 $1 $2 $3 $4'),
+    tel: 'tel:+' + phone,
+    wa: 'https://wa.me/' + contactNumber(saved.whatsapp),
+    email: /^[^\s@?#]+@[^\s@?#]+\.[^\s@?#]+$/.test(email) ? email : 'info@varlikent.com',
+    address: address && !/Nispetiye.*Levent/i.test(address) ? address : 'Gürpınar, Beylikdüzü · İstanbul',
+    map: /^https:\/\/\S+$/i.test(map) && !/Levent.*Be(?:s|ş|%C5%9F)ikta/i.test(map) ? map : null,
+    hours,
   }
 }

@@ -1,14 +1,14 @@
 import { useState, useEffect, useMemo } from 'react'
+import { Link } from 'react-router-dom'
 import { assets } from '../assets/assets'
+import { publicAboutContent } from '../lib/aboutContent.js'
 import api from '../lib/api'
 import { useLanguage } from '../contexts/LanguageContext'
 import { localizedText } from '../lib/localizedText'
 import useSeo from '../lib/useSeo'
 import { C } from '../contexts/ThemeContext'
 
-// What the page shows until /about answers, and whenever it cannot: the same
-// structure a saved record has, with its wording taken from the translations
-// (aboutPage) so it is never English for a visitor reading another language.
+// The seed rows only identify placeholders. They are filtered before display.
 const DEFAULT_STAT_VALUES = ['10+', '500+', '120+', '50+']
 const DEFAULT_TEAM_NAMES = ['Selin Kaya', 'Mert Demir', 'Lina Öztürk']
 
@@ -26,8 +26,6 @@ const defaultsFor = (copy) => ({
   stats: DEFAULT_STAT_VALUES.map((value, i) => ({ value, label: copy.stats[i] })),
   team: DEFAULT_TEAM_NAMES.map((name, i) => ({ name, role: copy.teamRoles[i], avatar: '' })),
 })
-
-const FALLBACK_AVATARS = [assets.profile_img_1, assets.profile_img_2, assets.profile_img_3]
 
 const isVideo = (url) => url && (url.includes('/video/') || /\.(mp4|mov|webm|avi)$/i.test(url))
 
@@ -56,15 +54,10 @@ const AboutPage = () => {
     }).catch(() => {})
   }, [])
 
-  // The saved record wins field by field; anything it lacks keeps its default.
   const data = { ...defaults, ...about }
-
-  
+  const content = publicAboutContent(data, defaults)
   const loc = (value, fallback = '') => localizedText(value, language, fallback)
-
-  const sortedStats = [...data.stats].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-  const sortedTeam = [...data.team].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-  const sortedBlocks = [...(data.contentBlocks || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+  const { stats: sortedStats, team: sortedTeam, contentBlocks: sortedBlocks } = content
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: C.charcoal }}>
@@ -73,37 +66,41 @@ const AboutPage = () => {
       <section className="relative overflow-hidden pt-36 pb-24" style={{ backgroundColor: C.charcoal }}>
         <DarkGlow />
         <div className="relative z-10 container mx-auto px-6 text-center">
-          <p className="text-xs uppercase tracking-[0.5em] font-medium mb-4" style={{ color: C.accent }}>
-            {loc(data.heroLabel, defaults.heroLabel)}
+          <p className="text-xs uppercase tracking-[0.5em] font-medium mb-4" style={{ color: C.gold }}>
+            {loc(content.heroLabel, defaults.heroLabel)}
           </p>
-          <h1 style={{ fontFamily: 'Cinzel, serif', color: C.marble }} className="text-5xl lg:text-6xl font-bold leading-tight">
-            {loc(data.heroHeading, defaults.heroHeading)}
+          <h1 style={{ fontFamily: 'Cinzel, serif', color: C.marble }} className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight [overflow-wrap:anywhere]">
+            {loc(content.heroHeading, defaults.heroHeading)}
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed" style={{ color: 'rgba(var(--vk-light-rgb, 246,243,237), 0.55)' }}>
-            {loc(data.heroSubtext, defaults.heroSubtext)}
+          <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed" style={{ color: 'rgba(var(--vk-light-rgb, 246,243,237), 0.78)' }}>
+            {loc(content.heroSubtext, defaults.heroSubtext)}
           </p>
         </div>
       </section>
 
-      <GoldDivider />
+      {sortedStats.length > 0 && (
+        <>
+          <GoldDivider />
 
-      {/* ── 2. Stats — WHITE ──────────────────────────────────────────────── */}
-      <section className="py-20" style={{ backgroundColor: C.softWhite }}>
-        <div className="container mx-auto px-6">
-          <div className="grid grid-cols-2 gap-px md:grid-cols-4" style={{ background: 'rgba(var(--vk-dark-rgb), 0.06)' }}>
-            {sortedStats.map((s, i) => (
-              <div key={i} className="py-10 text-center" style={{ backgroundColor: C.softWhite }}>
-                <p style={{ fontFamily: 'Cinzel, serif', color: C.accent, fontSize: '2.5rem', lineHeight: 1 }} className="font-bold">
-                  {s.value}
-                </p>
-                <p className="mt-3 text-sm tracking-wider uppercase" style={{ color: 'rgba(var(--vk-dark-rgb), 0.45)' }}>
-                  {loc(s.label)}
-                </p>
+          {/* ── 2. Stats — WHITE ──────────────────────────────────────────────── */}
+          <section className="py-20" style={{ backgroundColor: C.softWhite }}>
+            <div className="container mx-auto px-6">
+              <div className="grid gap-px" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 10rem), 1fr))', background: 'rgba(var(--vk-dark-rgb), 0.06)' }}>
+                {sortedStats.map((s, i) => (
+                  <div key={i} className="px-3 py-10 text-center [overflow-wrap:anywhere]" style={{ backgroundColor: C.softWhite }}>
+                    <p style={{ fontFamily: 'Cinzel, serif', color: C.accent, fontSize: '2.5rem', lineHeight: 1 }} className="font-bold">
+                      {s.value}
+                    </p>
+                    <p className="mt-3 text-sm tracking-wider uppercase" style={{ color: 'rgba(var(--vk-dark-rgb), 0.7)' }}>
+                      {loc(s.label)}
+                    </p>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
+            </div>
+          </section>
+        </>
+      )}
 
       <GoldDivider />
 
@@ -112,26 +109,34 @@ const AboutPage = () => {
         <div className="relative z-10 container mx-auto px-6">
           <div className="grid gap-16 lg:grid-cols-2 items-center">
             <div>
-              <p className="text-xs uppercase tracking-[0.4em] font-medium mb-4" style={{ color: C.accent }}>
-                {loc(data.missionLabel, defaults.missionLabel)}
+              <p className="text-xs uppercase tracking-[0.4em] font-medium mb-4" style={{ color: C.gold }}>
+                {loc(content.missionLabel, defaults.missionLabel)}
               </p>
-              <h2 style={{ fontFamily: 'Cinzel, serif', color: C.marble }} className="text-4xl font-semibold leading-snug">
-                {loc(data.missionHeading, defaults.missionHeading)}
+              <h2 style={{ fontFamily: 'Cinzel, serif', color: C.marble }} className="text-3xl sm:text-4xl font-semibold leading-snug [overflow-wrap:anywhere]">
+                {loc(content.missionHeading, defaults.missionHeading)}
               </h2>
-              <p className="mt-6 text-lg leading-8" style={{ color: 'rgba(var(--vk-light-rgb, 246,243,237), 0.65)' }}>
-                {loc(data.missionParagraph1, defaults.missionParagraph1)}
+              <p className="mt-6 text-lg leading-8" style={{ color: 'rgba(var(--vk-light-rgb, 246,243,237), 0.8)' }}>
+                {loc(content.missionParagraph1, defaults.missionParagraph1)}
               </p>
-              <p className="mt-4 leading-7" style={{ color: 'rgba(var(--vk-light-rgb, 246,243,237), 0.5)' }}>
-                {loc(data.missionParagraph2, defaults.missionParagraph2)}
+              <p className="mt-4 leading-7" style={{ color: 'rgba(var(--vk-light-rgb, 246,243,237), 0.74)' }}>
+                {loc(content.missionParagraph2, defaults.missionParagraph2)}
               </p>
+              <div className="mt-8 flex flex-wrap items-center gap-6">
+                <Link to="/contact" className="inline-flex min-h-11 items-center rounded-full px-7 font-semibold transition-opacity hover:opacity-90" style={{ backgroundColor: C.gold, color: C.goldText }}>
+                  {t.nav.contact}
+                </Link>
+                <Link to="/team" className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4" style={{ color: C.marble }}>
+                  {t.nav.team} <span aria-hidden="true">↗</span>
+                </Link>
+              </div>
             </div>
             <div className="overflow-hidden rounded-2xl shadow-2xl" style={{ border: '1px solid rgba(var(--vk-light-rgb, 246,243,237), 0.08)' }}>
-              {isVideo(data.missionImage) ? (
-                <video src={data.missionImage} autoPlay muted loop playsInline className="h-full w-full object-cover" style={{ aspectRatio: '4/3' }} />
+              {isVideo(content.missionImage) ? (
+                <video src={content.missionImage} autoPlay muted loop playsInline className="h-full w-full object-cover" style={{ aspectRatio: '4/3' }} />
               ) : (
                 <img
-                  src={data.missionImage || assets.brand_img}
-                  alt="Varlikent"
+                  src={content.missionImage || assets.brand_img}
+                  alt="Varlı Kent" loading="lazy"
                   className="h-full w-full object-cover"
                   style={{ aspectRatio: '4/3' }}
                 />
@@ -148,8 +153,8 @@ const AboutPage = () => {
         const imgLeft = block.imagePosition === 'left'
 
         const headingColor = isDark ? C.marble : C.charcoal
-        const bodyColor0 = isDark ? 'rgba(var(--vk-light-rgb, 246,243,237), 0.65)' : 'rgba(var(--vk-dark-rgb), 0.65)'
-        const bodyColorN = isDark ? 'rgba(var(--vk-light-rgb, 246,243,237), 0.5)' : 'rgba(var(--vk-dark-rgb), 0.5)'
+        const bodyColor0 = isDark ? 'rgba(var(--vk-light-rgb, 246,243,237), 0.8)' : 'rgba(var(--vk-dark-rgb), 0.65)'
+        const bodyColorN = isDark ? 'rgba(var(--vk-light-rgb, 246,243,237), 0.74)' : 'rgba(var(--vk-dark-rgb), 0.72)'
         const imgBorder = isDark ? '1px solid rgba(var(--vk-light-rgb, 246,243,237), 0.08)' : '1px solid rgba(var(--vk-dark-rgb), 0.08)'
 
         return (
@@ -167,7 +172,7 @@ const AboutPage = () => {
                       <div className="overflow-hidden rounded-2xl shadow-2xl" style={{ border: imgBorder }}>
                         {isVideo(block.image)
                           ? <video src={block.image} autoPlay muted loop playsInline className="h-full w-full object-cover" style={{ aspectRatio: '4/3' }} />
-                          : <img src={block.image} alt={loc(block.heading)} className="h-full w-full object-cover" style={{ aspectRatio: '4/3' }} />}
+                          : <img src={block.image} alt={loc(block.heading)} loading="lazy" className="h-full w-full object-cover" style={{ aspectRatio: '4/3' }} />}
                       </div>
                     )}
                     <div>
@@ -177,7 +182,7 @@ const AboutPage = () => {
                         </h2>
                       )}
                       <div className="space-y-4">
-                        {block.paragraphs.map((p) => loc(p)).filter(Boolean).map((p, pi) => (
+                        {(block.paragraphs || []).map((p) => loc(p)).filter(Boolean).map((p, pi) => (
                           <p key={pi} className="leading-7" style={{ color: pi === 0 ? bodyColor0 : bodyColorN }}>{p}</p>
                         ))}
                       </div>
@@ -186,7 +191,7 @@ const AboutPage = () => {
                       <div className="overflow-hidden rounded-2xl shadow-2xl" style={{ border: imgBorder }}>
                         {isVideo(block.image)
                           ? <video src={block.image} autoPlay muted loop playsInline className="h-full w-full object-cover" style={{ aspectRatio: '4/3' }} />
-                          : <img src={block.image} alt={loc(block.heading)} className="h-full w-full object-cover" style={{ aspectRatio: '4/3' }} />}
+                          : <img src={block.image} alt={loc(block.heading)} loading="lazy" className="h-full w-full object-cover" style={{ aspectRatio: '4/3' }} />}
                       </div>
                     )}
                   </div>
@@ -198,7 +203,7 @@ const AboutPage = () => {
                       </h2>
                     )}
                     <div className="space-y-4">
-                      {block.paragraphs.map((p) => loc(p)).filter(Boolean).map((p, pi) => (
+                      {(block.paragraphs || []).map((p) => loc(p)).filter(Boolean).map((p, pi) => (
                         <p key={pi} className="leading-7 text-lg" style={{ color: bodyColor0 }}>{p}</p>
                       ))}
                     </div>
@@ -210,29 +215,29 @@ const AboutPage = () => {
         )
       })}
 
-      <GoldDivider />
-
       {/* ── Team — WHITE (light cards, dark text) ─────────────────────────── */}
       {sortedTeam.length > 0 && (
         <section className="py-24" style={{ backgroundColor: C.softWhite }}>
           <div className="container mx-auto px-6">
             <div className="mb-14 text-center">
               <p className="text-xs uppercase tracking-[0.4em] font-medium mb-4" style={{ color: C.accent }}>
-                {loc(data.teamLabel, defaults.teamLabel)}
+                {loc(content.teamLabel, defaults.teamLabel)}
               </p>
               <h2 style={{ fontFamily: 'Cinzel, serif', color: C.charcoal }} className="text-4xl font-semibold">
-                {loc(data.teamHeading, defaults.teamHeading)}
+                {loc(content.teamHeading, defaults.teamHeading)}
               </h2>
             </div>
             <div className={`grid gap-8 ${sortedTeam.length === 1 ? 'max-w-sm mx-auto' : sortedTeam.length === 2 ? 'md:grid-cols-2 max-w-2xl mx-auto' : 'md:grid-cols-3'}`}>
               {sortedTeam.map((m, i) => (
                 <div key={i} className="rounded-2xl p-8 text-center transition-all" style={{ backgroundColor: '#fff', border: '1px solid rgba(var(--vk-dark-rgb), 0.08)', boxShadow: '0 2px 16px rgba(0,0,0,0.06)' }}>
                   <div className="mx-auto mb-4 h-24 w-24 overflow-hidden rounded-full" style={{ border: '2px solid rgba(var(--vk-green-rgb), 0.35)' }}>
-                    <img
-                      src={m.avatar || FALLBACK_AVATARS[i % FALLBACK_AVATARS.length]}
-                      alt={m.name}
-                      className="h-full w-full object-cover"
-                    />
+                    {m.avatar ? (
+                      <img src={m.avatar} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    ) : (
+                      <span aria-hidden="true" className="grid h-full place-items-center text-3xl" style={{ color: C.marble, background: C.charcoal, fontFamily: 'Cinzel, serif' }}>
+                        {m.name.trim()[0]}
+                      </span>
+                    )}
                   </div>
                   <h3 style={{ fontFamily: 'Cinzel, serif', color: C.charcoal }} className="text-lg font-semibold">
                     {m.name}

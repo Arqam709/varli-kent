@@ -4,7 +4,7 @@ import translations from '../locales/translations.js'
 // Last resort only: the same wording index.html ships with, used when a caller
 // passes no language (or one the catalogue does not have).
 const DEFAULT_TITLE = 'VarliKent — Architecture, Construction & Real Estate Istanbul'
-const DEFAULT_DESC = "Varlikent is Istanbul's premier luxury real estate agency. Browse exclusive properties for sale and rent across Beşiktaş, Sarıyer, Bebek, Nişantaşı and more."
+const DEFAULT_DESC = "Varlı Kent offers architecture, interior design, renovation, construction and real estate services in Beylikdüzü and Büyükçekmece, Istanbul."
 const DEFAULT_IMAGE = 'https://www.varlikent.com/og-image.jpg'
 export const SITE_URL = 'https://www.varlikent.com'
 

@@ -1,3 +1,5 @@
+import { enquiryCopy } from '../lib/enquiry'
+import ServiceBrief from '../components/ServiceBrief'
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
@@ -9,6 +11,8 @@ import { C } from '../contexts/ThemeContext'
 import ShowroomCarousel from '../components/ShowroomCarousel'
 import api from '../lib/api'
 import useSeo from '../lib/useSeo'
+
+const showSamples = import.meta.env.DEV || import.meta.env.VITE_VERCEL_ENV === 'preview'
 
 const fadeUp = (delay = 0) => ({
   hidden: { opacity: 0, y: 30 },
@@ -69,7 +73,7 @@ export default function ArchitecturePage() {
 
   useEffect(() => {
     api.get('/showroom/architecture')
-      .then(r => setImages(r.data.images || []))
+      .then(r => setImages(Array.isArray(r.data?.images) ? r.data.images.filter(item => item?.visible !== false && item?.url) : []))
       .catch(() => setImages([]))
       .finally(() => setLoadingImages(false))
   }, [])
@@ -77,10 +81,10 @@ export default function ArchitecturePage() {
   const showroomEnabled = settings?.showroomEnabled?.architecture !== false && images.length > 0
 
   return (
-    <div style={{ backgroundColor: C.charcoal, minHeight: '100vh' }}>
+    <div className="vk-service-page" style={{ backgroundColor: C.charcoal, minHeight: '100vh' }}>
 
       {/* 1. Hero – DARK */}
-      <section className="relative min-h-screen flex flex-col items-center justify-center px-6 text-center overflow-hidden"
+      <section className="vk-service-hero relative flex flex-col items-center justify-center px-6 text-center overflow-hidden"
         style={{ backgroundColor: C.charcoal, position: 'relative', overflow: 'hidden' }}>
         <DarkGlow />
         <div className="absolute inset-0 blueprint-grid opacity-20 pointer-events-none" />
@@ -89,17 +93,16 @@ export default function ArchitecturePage() {
           variants={{ visible: { transition: { staggerChildren: 0.12 } } }}
           className="relative z-10 flex flex-col items-center gap-6 max-w-4xl"
         >
-          <motion.p variants={fadeUp(0)} style={{ letterSpacing: '0.5em', color: C.gold, fontSize: '0.75rem', textTransform: 'uppercase' }}>
+          <motion.p variants={fadeUp(0)} style={{ letterSpacing: '0.25em', color: C.gold, fontSize: '0.75rem', textTransform: 'uppercase' }}>
             {cms('heroLabel', p.label)}
           </motion.p>
-          <motion.h1 variants={fadeUp(0.1)}
-            style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(3rem, 10vw, 6rem)', lineHeight: 1.05, color: '#ffffff' }}>
+          <motion.h1 variants={fadeUp(0.1)}>
             {cms('heroHeading', p.h1)}
           </motion.h1>
-          <motion.p variants={fadeUp(0.2)} className="max-w-lg text-lg leading-relaxed" style={{ color: 'rgba(246,243,237,0.6)' }}>
+          <motion.p variants={fadeUp(0.2)} className="max-w-lg text-lg leading-relaxed" style={{ color: 'rgba(246,243,237,0.83)' }}>
             {cms('heroSubtitle', p.subtitle)}
           </motion.p>
-          <motion.div variants={fadeUp(0.3)} className="flex flex-wrap gap-4 justify-center mt-4">
+          <motion.div variants={fadeUp(0.3)} className="w-full flex flex-wrap gap-3 justify-center mt-2">
             <Link to="/contact?interest=architecture" style={{ backgroundColor: C.gold, color: '#000000' }}
               className="px-8 py-3 font-semibold tracking-wider uppercase text-sm transition-opacity hover:opacity-90">
               {cms('heroCtaPrimary', p.ctaPrimary)}
@@ -111,8 +114,8 @@ export default function ArchitecturePage() {
             )}
           </motion.div>
         </motion.div>
-        <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2">
-          <span className="text-xs tracking-[0.3em] uppercase" style={{ color: 'rgba(246,243,237,0.3)' }}>{p.scroll}</span>
+        <div className="vk-scroll-cue mt-10 flex flex-col items-center gap-2">
+          <span className="text-xs tracking-[0.3em] uppercase" style={{ color: 'rgba(246,243,237,0.72)' }}>{p.scroll}</span>
           <motion.div
             animate={{ scaleY: [0, 1], opacity: [0, 1, 0] }}
             transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
@@ -128,7 +131,7 @@ export default function ArchitecturePage() {
         <section id="architecture-portfolio" style={{ scrollMarginTop: '5rem', backgroundColor: bg('showroom'), color: fg('showroom'), position: 'relative' }} className="py-20 px-6">
           <div className="max-w-6xl mx-auto">
             <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
-              style={{ color: C.gold, letterSpacing: '0.4em', fontSize: '0.7rem', textTransform: 'uppercase' }} className="mb-3 text-center">
+              style={{ color: bandFor('showroom') === 'dark' ? C.gold : C.deepGreen, letterSpacing: '0.24em', fontSize: '0.76rem', textTransform: 'uppercase' }} className="mb-3 text-center">
               {cms('showroomLabel', p.showroomLabel || 'Our Work')}
             </motion.p>
             <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}
@@ -140,18 +143,19 @@ export default function ArchitecturePage() {
         </section>
       )}
 
-      {isSectionVisible('stats') && <GoldDivider />}
+      {showSamples && isSectionVisible('stats') && <GoldDivider />}
 
       {/* 3. Stats Bar – GREY */}
-      {isSectionVisible('stats') && (
+      {showSamples && isSectionVisible('stats') && (
       <section style={{ backgroundColor: bg('stats'), position: 'relative' }} className="py-16">
-        <div className="max-w-5xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-10 text-center">
+        <p className="text-center mb-6 text-sm" style={{ color: fg('stats') }}>{(enquiryCopy[language] || enquiryCopy.en).sample}</p>
+        <div className="max-w-5xl mx-auto px-6 grid grid-cols-1 sm:grid-cols-3 gap-10 text-center">
           {[
-            { number: '120+', label: p.stats.projects },
-            { number: '15+', label: p.stats.years },
-            { number: '40', label: p.stats.awards },
-            { number: '98%', label: p.stats.satisfaction },
-          ].map(stat => (
+            { number: '200+', label: p.stats.projects },
+            { number: '10+', label: p.stats.years },
+            { number: null, label: p.stats.awards },
+            { number: Intl.NumberFormat(language, { style: 'percent' }).format(0.97), label: p.stats.satisfaction },
+          ].filter(stat => stat.number != null).map(stat => (
             <motion.div key={stat.label} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} viewport={{ once: true }}>
               <div style={{ fontFamily: 'Cinzel, serif', color: fg('stats'), fontSize: 'clamp(1.6rem, 4vw, 2.5rem)', fontWeight: 700 }}>{stat.number}</div>
               <div className="text-xs tracking-widest uppercase mt-1" style={{ color: fgMuted('stats') }}>{stat.label}</div>
@@ -168,7 +172,7 @@ export default function ArchitecturePage() {
       <section style={{ backgroundColor: bg('services'), color: fg('services'), position: 'relative' }} className="py-16 md:py-28 px-6">
         <div className="max-w-6xl mx-auto">
           <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
-            style={{ color: C.gold, letterSpacing: '0.4em', fontSize: '0.7rem', textTransform: 'uppercase' }} className="mb-3">
+            style={{ color: bandFor('services') === 'dark' ? C.gold : C.deepGreen, letterSpacing: '0.24em', fontSize: '0.76rem', textTransform: 'uppercase' }} className="mb-3">
             {cms('servicesLabel', p.servicesLabel)}
           </motion.p>
           <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}
@@ -183,7 +187,7 @@ export default function ArchitecturePage() {
                 style={bandFor('services') === 'dark'
                   ? { backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }
                   : { backgroundColor: '#fff', border: '1px solid rgba(var(--vk-green-rgb), 0.15)' }}>
-                <div style={{ fontFamily: 'Cinzel, serif', fontSize: '3.5rem', color: bandFor('services') === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(var(--vk-dark-rgb), 0.05)', lineHeight: 1 }} className="mb-4">{svc.num}</div>
+                <div aria-hidden="true" className="vk-service-no" style={{ color: bandFor('services') === 'dark' ? C.gold : C.deepGreen }}>{svc.num}</div>
                 <h3 style={{ fontFamily: 'Cinzel, serif', fontSize: '1.1rem', color: fg('services') }} className="mb-3">{cms(`service${i + 1}Title`, svc.title)}</h3>
                 <p style={{ color: fgMuted('services') }} className="leading-relaxed">{cms(`service${i + 1}Desc`, svc.desc)}</p>
               </motion.div>
@@ -201,7 +205,7 @@ export default function ArchitecturePage() {
         <DarkGlow />
         <div className="relative z-10 max-w-5xl mx-auto">
           <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
-            style={{ color: C.gold, letterSpacing: '0.4em', fontSize: '0.7rem', textTransform: 'uppercase' }} className="mb-3 text-center">
+            style={{ color: bandFor('process') === 'dark' ? C.gold : C.deepGreen, letterSpacing: '0.24em', fontSize: '0.76rem', textTransform: 'uppercase' }} className="mb-3 text-center">
             {cms('processLabel', p.processLabel)}
           </motion.p>
           <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}
@@ -237,8 +241,9 @@ export default function ArchitecturePage() {
       <section style={{ backgroundColor: bg('cta'), position: 'relative', overflow: 'hidden' }} className="py-14 md:py-24 px-6 text-center">
         <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }} viewport={{ once: true }} className="relative z-10 max-w-xl mx-auto">
           <h2 style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.6rem, 4vw, 2.5rem)', color: fg('cta'), marginBottom: '1rem' }}>{cms('ctaHeading', p.ctaHeading)}</h2>
-          <p style={{ color: fgMuted('cta') }} className="mb-8 text-lg">{cms('ctaBody', p.ctaBody)}</p>
-          <Link to="/contact?interest=architecture" style={{ backgroundColor: C.charcoal, color: '#ffffff' }}
+          <p style={{ color: fgMuted('cta') }} className="text-lg">{cms('ctaBody', p.ctaBody)}</p>
+          <ServiceBrief language={language} service="architecture" color={fg('cta')} />
+          <Link to="/contact?interest=architecture" style={bandFor('cta') === 'dark' ? { backgroundColor: C.gold, color: C.goldText } : { backgroundColor: C.charcoal, color: '#ffffff' }}
             className="inline-block px-10 py-4 font-semibold tracking-wider uppercase text-sm hover:opacity-80 transition-opacity">
             {cms('ctaBtn', p.ctaBtn)}
           </Link>

@@ -20,11 +20,9 @@ export default function Footer() {
   const { settings } = useSiteSettings()
   const { language, t } = useLanguage()
   const ui = homeUI(language)
-  const { tel, wa, map } = homeContacts(settings)
+  const { phone, tel, wa, map, email, address, hours } = homeContacts(settings)
   const { links, company, browse, rights } = t.footer
   const services = t.services.items
-  const email = settings?.email?.trim() || 'info@varlikent.com'
-  const address = settings?._id && settings.address?.trim()
   const socials = [
     ['WhatsApp', wa], ['Instagram', settings?.instagram], ['LinkedIn', settings?.linkedin],
   ].filter(([, url]) => /^https:\/\//i.test(url))
@@ -35,9 +33,9 @@ export default function Footer() {
         <div className="vk-foot-office">
           <Link to="/" className="vk-foot-brand">VARLI <span>KENT</span></Link>
           <address>
-            <p>{address && !address.includes('Nispetiye Cd. No:12, Levent') ? address : 'Gürpınar, Beylikdüzü · İstanbul'}</p>
+            <p>{address}</p>
             {map && <a href={map} target="_blank" rel="noopener noreferrer">{t.contactPage.viewOnMaps} ↗</a>}
-            {tel && <a dir="ltr" href={tel}>{settings.phone}</a>}
+            <a dir="ltr" href={tel}>{phone}</a>
             <a dir="ltr" href={`mailto:${email}`}>{email}</a>
           </address>
           {socials.length > 0 && (
@@ -45,6 +43,14 @@ export default function Footer() {
               {socials.map(([name, url]) => <a key={name} href={url} target="_blank" rel="noopener noreferrer">{name} ↗</a>)}
             </div>
           )}
+          <dl className="vk-foot-hours" aria-label={t.contactPage.officeHours}>
+            {Object.entries(hours).map(([day, time]) => (
+              <div key={day}>
+                <dt>{t.contactPage[day]}</dt>
+                <dd dir={time ? 'ltr' : 'auto'}>{time || t.contactPage.closed}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
         <FooterLinks heading={company} items={[
           ['/', t.nav.home], ['/about', ui.about], ['/team', t.nav.team],

@@ -54,10 +54,24 @@ test('listing platforms stay separate from references', () => {
   assert.equal(isListingPlatform({ name: 'Örnek Yapı' }), false)
 })
 
-test('only use the configured office details', () => {
-  assert.deepEqual(homeContacts({}), {})
-  const demo = homeContacts({ _id: 'site', phone: '+90 530 123 4567', whatsapp: '905301234567', mapsUrl: 'https://maps.google.com/?q=Levent+Besiktas+Istanbul' })
-  assert.deepEqual(demo, { tel: null, wa: null, map: null })
+test('the Gürpınar office is reachable even before the CMS loads or when demo details are returned', () => {
+  const office = homeContacts({})
+  assert.equal(office.phone, '+90 533 166 49 10')
+  assert.equal(office.tel, 'tel:+905331664910')
+  assert.equal(office.wa, 'https://wa.me/905331664910')
+  assert.equal(office.email, 'info@varlikent.com')
+  assert.match(office.address, /Gürpınar/)
+  assert.equal(office.map, null)
+  assert.deepEqual(office.hours, { weekdays: '09:00 – 19:00', saturday: '10:00 – 18:00', sunday: '10:00 – 18:00' })
+  for (const number of ['+90 530 123 4567', '905301234567', '0530 123 45 67', '5301234567', '+90 (0) 530 123 4567', 'invalid']) {
+    assert.deepEqual(homeContacts({
+      _id: 'site', phone: number, whatsapp: number, address: 'Nispetiye Cd. No:12, Levent',
+      mapsUrl: 'https://maps.google.com/?q=Levent+Besiktas+Istanbul',
+    }), office)
+  }
+})
+
+test('valid saved office details win, independently per channel', () => {
   const live = homeContacts({ _id: 'site', phone: '+90 533 166 49 10', whatsapp: '905331664910', mapsUrl: 'https://maps.google.com/office' })
   assert.equal(live.tel, 'tel:+905331664910')
   assert.equal(live.wa, 'https://wa.me/905331664910')
@@ -65,7 +79,14 @@ test('only use the configured office details', () => {
   const local = homeContacts({ _id: 'site', phone: '0533 166 49 10', whatsapp: '5331664910' })
   assert.equal(local.tel, live.tel)
   assert.equal(local.wa, live.wa)
-  assert.equal(homeContacts({ _id: 'site', phone: '0530 123 4567' }).tel, null)
+  const custom = homeContacts({ _id: 'site', phone: '0212 555 01 89', whatsapp: '0090 533 555 01 88',
+    email: 'ofis@example.com', address: 'Beylikdüzü', mapsUrl: 'http://maps.google.com/' })
+  assert.equal(custom.tel, 'tel:+902125550189')
+  assert.equal(custom.phone, '+90 212 555 01 89')
+  assert.equal(custom.wa, 'https://wa.me/905335550188')
+  assert.equal(custom.address, 'Beylikdüzü')
+  assert.equal(custom.email, 'ofis@example.com')
+  assert.equal(custom.map, null)
 })
 
 test('home introduces the team and proof before services, projects and properties', async () => {
@@ -96,4 +117,20 @@ test('new footer keeps account and privacy links, and uses configured contacts',
   for (const path of ['/#renewal', '/#references', '/privacy', '/favourites', '/team', '/contact']) assert.ok(footer.includes(path))
   assert.ok(footer.includes('homeContacts(settings)'))
   assert.doesNotMatch(footer, /530 123 4567|905301234567/)
+})
+
+test('service pages have complete briefs and preserve the shared contact categories in every language', async () => {
+  const { serviceBrief } = await import('../src/lib/serviceBrief.js')
+  const { FALLBACK_CONTACT_INTERESTS } = await import('../src/lib/contactInterests.js')
+  for (const [language, copy] of Object.entries(translations)) {
+    assert.match(copy.propertiesPage.found, /\{count\}/)
+    for (const service of ['architecture', 'interior', 'renovation', 'construction']) {
+      const brief = serviceBrief(language, service)
+      assert.ok(brief.heading && brief.items.length === 3 && brief.items.every(item => item.trim()))
+      const cards = copy[service + 'Page'].services
+      assert.equal(cards.length, 4)
+      assert.ok(cards.every(card => card.title.trim() && card.desc.trim()))
+      assert.ok(FALLBACK_CONTACT_INTERESTS.some(item => item.id === serviceInterest(service)))
+    }
+  }
 })

@@ -1,9 +1,10 @@
 import { useSearchParams } from 'react-router-dom'
-import { enquiryCopy, initialInterest, revisedCopy } from '../lib/enquiry'
+import { enquiryCopy, initialInterest } from '../lib/enquiry'
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { toast } from 'react-toastify'
 import api from '../lib/api'
+import { homeContacts } from '../lib/homeShowcase.js'
 import { useSiteSettings } from '../contexts/SiteSettingsContext'
 import { useLanguage } from '../contexts/LanguageContext'
 import useSeo from '../lib/useSeo'
@@ -55,14 +56,12 @@ function ContactContent({ requested }) {
     path: '/contact',
   })
   const { settings } = useSiteSettings()
-  const email = settings?.email || 'info@varlikent.com'
-  // Do not send visitors to the example contacts in the initial settings.
-  const digits = (value) => String(value || '').replace(/\D/g, '')
-  const phone = digits(settings?.phone) !== '905301234567' ? settings?.phone : ''
-  const waDigits = digits(settings?.whatsapp)
-  const whatsapp = waDigits !== '905301234567' && /^[1-9]\d{7,14}$/.test(waDigits) ? waDigits : ''
-  const address = settings?.address?.startsWith('Nispetiye Cd. No:12, Levent') ? '' : settings?.address
-  const mapsUrl = settings?.mapsUrl?.includes('Levent+Besiktas') ? '' : settings?.mapsUrl
+  const { phone, tel, wa, email, address, map, hours } = homeContacts(settings)
+  const schedule = [
+    [c.weekdays, hours.weekdays],
+    [c.saturday, hours.saturday],
+    [c.sunday, hours.sunday],
+  ]
 
   const [form, setForm] = useState(emptyForm)
   const selection = findContactInterest(interests, form.interestType)
@@ -98,7 +97,7 @@ function ContactContent({ requested }) {
     }
   }
 
-  const inputCls = 'w-full rounded-xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm text-white placeholder-white/30 focus:outline-none focus:ring-1 focus:ring-[#4b6741] focus:border-[#4b6741] transition-colors'
+  const inputCls = 'w-full rounded-xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm text-white placeholder-white/55 focus:outline-none focus:ring-1 focus:ring-[#4b6741] focus:border-[#4b6741] transition-colors'
   const selectCls = inputCls + ' [&>option]:bg-[#1E1E1C] [&>option]:text-white'
 
   return (
@@ -124,7 +123,7 @@ function ContactContent({ requested }) {
         </motion.div>
         <motion.p initial="hidden" animate="show" variants={fadeUp(0.2)}
           className="mx-auto max-w-xl text-slate-400 leading-relaxed">
-          {isQuote ? copy.hint : revisedCopy(cms('heroSubtitle', c.subtitle), copy.hint, c.subtitle)}
+          {isQuote ? copy.hint : cms('heroSubtitle', c.subtitle)}
         </motion.p>
         </div>
       </div>
@@ -137,7 +136,7 @@ function ContactContent({ requested }) {
         <div className="grid gap-12 lg:grid-cols-5 items-start">
 
           {/* Left — contact info */}
-          <motion.div initial="hidden" whileInView="show" viewport={vp} variants={fromLeft} className="lg:col-span-2 space-y-4">
+          <motion.div initial="hidden" whileInView="show" viewport={vp} variants={fromLeft} className="lg:col-span-2 space-y-4 min-w-0 [overflow-wrap:anywhere]">
 
             {/* Address */}
             {address && <div className="rounded-2xl p-6" style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
@@ -149,10 +148,10 @@ function ContactContent({ requested }) {
                   </svg>
                 </span>
                 <div>
-                  <p className="text-xs uppercase tracking-widest text-slate-500 mb-1">{cms('officeLocationLabel', c.officeLocation || 'Main Branch')}</p>
+                  <p className="text-xs uppercase tracking-widest text-slate-400 mb-1">{cms('officeLocationLabel', c.officeLocation || 'Main Branch')}</p>
                   <p className="text-white text-sm leading-relaxed">{address}</p>
-                  {mapsUrl && <a href={mapsUrl} target="_blank" rel="noreferrer"
-                    className="mt-3 inline-flex items-center gap-1.5 text-xs text-[#4b6741] hover:text-[#C9A35A] transition-colors cursor-pointer">
+                  {map && <a href={map} target="_blank" rel="noreferrer"
+                    className="mt-3 inline-flex items-center gap-1.5 text-xs text-[#C9A35A] hover:underline transition-colors cursor-pointer">
                     {c.viewOnMaps}
                     <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
                   </a>}
@@ -169,8 +168,8 @@ function ContactContent({ requested }) {
                   </svg>
                 </span>
                 <div>
-                  <p className="text-xs uppercase tracking-widest text-slate-500 mb-1">{c.emailLabel || 'Email'}</p>
-                  <a href={`mailto:${email}`} className="text-white text-sm hover:text-[#C9A35A] transition-colors">{email}</a>
+                  <p className="text-xs uppercase tracking-widest text-slate-400 mb-1">{c.emailLabel || 'Email'}</p>
+                  <a dir="ltr" href={`mailto:${email}`} className="text-white text-sm hover:text-[#C9A35A] transition-colors">{email}</a>
                 </div>
               </div>
             </div>
@@ -184,18 +183,18 @@ function ContactContent({ requested }) {
                   </svg>
                 </span>
                 <div>
-                  <p className="text-xs uppercase tracking-widest text-slate-500 mb-1">{c.phoneLabel || 'Phone'}</p>
-                  <a href={`tel:${phone.replace(/\s/g, '')}`} className="text-white text-sm hover:text-[#C9A35A] transition-colors">{phone}</a>
+                  <p className="text-xs uppercase tracking-widest text-slate-400 mb-1">{c.phoneLabel || 'Phone'}</p>
+                  <a dir="ltr" href={tel} className="text-white text-sm hover:text-[#C9A35A] transition-colors">{phone}</a>
                 </div>
               </div>
             </div>}
 
             {/* WhatsApp */}
-            {whatsapp && <a
-              href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(whatsappText)}`}
+            {wa && <a
+              href={`${wa}?text=${encodeURIComponent(whatsappText)}`}
               target="_blank" rel="noreferrer"
               className="flex w-full items-center justify-center gap-3 rounded-2xl py-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer"
-              style={{ backgroundColor: '#25D366' }}
+              style={{ backgroundColor: '#176443' }}
             >
               <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
@@ -206,21 +205,15 @@ function ContactContent({ requested }) {
 
             {/* Hours */}
             <div className="rounded-2xl p-6" style={{ backgroundColor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <p className="text-xs uppercase tracking-widest text-slate-500 mb-3">{c.officeHours}</p>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-slate-400">{c.weekdays}</span>
-                  <span className="text-white">09:00 – 18:00</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">{c.saturday}</span>
-                  <span className="text-white">10:00 – 15:00</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">{c.sunday}</span>
-                  <span className="text-slate-500">{c.closed}</span>
-                </div>
-              </div>
+              <p className="text-xs uppercase tracking-widest text-slate-400 mb-3">{c.officeHours}</p>
+              <dl className="space-y-2 text-sm">
+                {schedule.map(([day, time]) => (
+                  <div key={day} className="flex flex-wrap justify-between gap-x-3 gap-y-1">
+                    <dt className="text-slate-400">{day}</dt>
+                    <dd className="text-white tabular-nums whitespace-nowrap" dir={time ? 'ltr' : 'auto'}>{time || c.closed}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           </motion.div>
 
@@ -253,18 +246,18 @@ function ContactContent({ requested }) {
                 </div>
                 <div>
                   <label className="block mb-2 text-xs font-semibold uppercase tracking-widest text-slate-400" htmlFor="name">{c.nameLabel}</label>
-                  <input id="name" name="name" type="text" value={form.name} onChange={handleChange}
+                  <input id="name" autoComplete="name" name="name" type="text" value={form.name} onChange={handleChange}
                     placeholder={c.namePlaceholder || 'Your full name'} className={inputCls} required />
                 </div>
                 <div className="grid gap-5 md:grid-cols-2">
                   <div>
                     <label className="block mb-2 text-xs font-semibold uppercase tracking-widest text-slate-400" htmlFor="email">{c.emailLabel || 'Email'}</label>
-                    <input id="email" name="email" type="email" value={form.email} onChange={handleChange}
+                    <input id="email" autoComplete="email" dir="ltr" name="email" type="email" value={form.email} onChange={handleChange}
                       placeholder={c.emailPlaceholder} className={inputCls} required />
                   </div>
                   <div>
                     <label className="block mb-2 text-xs font-semibold uppercase tracking-widest text-slate-400" htmlFor="phone">{c.phoneLabel || 'Phone'}</label>
-                    <input id="phone" name="phone" type="tel" value={form.phone} onChange={handleChange}
+                    <input id="phone" autoComplete="tel" dir="ltr" name="phone" type="tel" value={form.phone} onChange={handleChange}
                       placeholder="+90 5xx xxx xxxx" className={inputCls} required />
                   </div>
                 </div>
@@ -281,7 +274,7 @@ function ContactContent({ requested }) {
                 >
                   {loading ? (c.sending || 'Sending...') : cms('sendBtn', c.sendBtn || 'Send Message')}
                 </button>
-                <p className="text-center text-xs text-slate-600">{c.responseNotice}</p>
+                <p className="text-center text-xs text-slate-400">{c.responseNotice}</p>
               </form>
             )}
           </motion.div>
