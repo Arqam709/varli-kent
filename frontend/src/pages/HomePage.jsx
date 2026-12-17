@@ -9,8 +9,8 @@ import { useSiteSettings } from '../contexts/SiteSettingsContext'
 import { homeContacts, projectInfo, isListingPlatform } from '../lib/homeShowcase.js'
 import { homeUI, serviceInterest } from '../lib/homeUI.js'
 import { installHomeMotion } from '../lib/homeMotion.js'
-import salePhoto from '../assets/project_img_2.jpg'
-import rentPhoto from '../assets/project_img_1.jpg'
+import { homeExamples } from '../lib/homeExamples.js'
+import HomeExamplePage from './HomeExamplePage'
 import { serviceHighlights } from '../lib/homeHighlights.js'
 import ProjectViewer from './ProjectViewer'
 import HomeQuote from './HomeQuote'
@@ -23,6 +23,7 @@ import useSeo from '../lib/useSeo'
 import { enquiryCopy, revisedCopy } from '../lib/enquiry'
 import './homeEnquiry.css'
 import './homeSections.css'
+import './homePortfolio.css'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -79,11 +80,11 @@ const SVC_HREFS = { realestate: '/properties', architecture: '/architecture', co
 const SECTION_ORDER = ['stats', 'about', 'trust', 'partners', 'testimonials', 'services', 'projects', 'process', 'browse', 'featured', 'cta']
 const DEFAULT_BANDS = {
   services: 'dark', projects: 'light', stats: 'light', about: 'light', trust: 'light',
-  process: 'dark', partners: 'light', testimonials: 'light', browse: 'light', featured: 'light', cta: 'dark',
+  process: 'dark', partners: 'dark', testimonials: 'dark', browse: 'light', featured: 'light', cta: 'dark',
 }
 const SECTION_BG = {
   services: C.charcoal, projects: C.marble, stats: C.softWhite, about: C.softWhite, trust: C.softWhite,
-  process: C.charcoal, partners: C.softWhite, testimonials: C.marble, browse: C.softWhite, featured: C.marble, cta: C.charcoal,
+  process: C.charcoal, partners: C.charcoal, testimonials: C.charcoal, browse: C.softWhite, featured: C.marble, cta: C.charcoal,
 }
 const CANONICAL_BG = { dark: C.charcoal, light: C.softWhite }
 
@@ -121,7 +122,7 @@ function PinnedHero({ t, cms, language, prefersReducedMotion, showServices, onQu
         scrollTrigger: {
           trigger: sectionRef.current,
           start: () => section.offsetHeight > window.innerHeight ? 'bottom bottom' : 'top top',
-          end: wide ? '+=200%' : '+=155%',
+          end: wide ? '+=200%' : '+=105%',
           scrub: wide ? 1.4 : 0.72,
           pin: true,
           anticipatePin: 1,
@@ -400,7 +401,7 @@ function FeaturedCarousel({ loading, featured, t, cms, navigate, C, mv, vp, Sect
   )
 }
 
-function PartnersMarquee({ partners, nameColor }) {
+function PartnersMarquee({ partners, nameColor, edgeColor }) {
   const reduce = useReducedMotion()
   if (!partners.length) return null
 
@@ -415,12 +416,12 @@ function PartnersMarquee({ partners, nameColor }) {
   const Logo = ({ pr }) => {
     const inner = (
       <div className="flex flex-col items-center gap-4 px-4 md:px-8 shrink-0">
-        <div className="flex items-center justify-center transition-transform duration-300 hover:scale-105" style={{ height: boxSize, width: boxSize * (pr.circular ? 1 : 1.7), maxWidth: '68vw' }}>
-          {pr.logo && <img
+        {pr.logo && <div className="vk-logo-frame flex items-center justify-center transition-transform duration-300 hover:scale-105" style={{ height: boxSize, width: boxSize * (pr.circular ? 1 : 1.7), maxWidth: '34vw' }}>
+          <img
             src={pr.logo} loading="lazy" alt="" onError={e => { e.currentTarget.hidden = true }}
             className={pr.circular ? 'h-full w-full rounded-full object-cover ring-1 ring-black/10' : 'max-h-full max-w-full object-contain'}
-          />}
-        </div>
+          />
+        </div>}
         <span className="text-sm md:text-base font-semibold tracking-wide text-center" style={{ color: nameColor, maxWidth: 'min(72vw, 17rem)', overflowWrap: 'anywhere' }}>{pr.name}</span>
       </div>
     )
@@ -437,8 +438,8 @@ function PartnersMarquee({ partners, nameColor }) {
     <div dir="ltr" className="relative overflow-hidden">
       {shouldLoop && (
         <>
-          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 md:w-28" style={{ background: `linear-gradient(to right, ${C.softWhite}, transparent)` }} />
-          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 md:w-28" style={{ background: `linear-gradient(to left, ${C.softWhite}, transparent)` }} />
+          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 md:w-28" style={{ background: `linear-gradient(to right, ${edgeColor}, transparent)` }} />
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 md:w-28" style={{ background: `linear-gradient(to left, ${edgeColor}, transparent)` }} />
         </>
       )}
       <div className={shouldLoop ? 'flex w-max' : 'flex flex-wrap items-center justify-center gap-y-10'} style={shouldLoop ? { animation: `vk-marquee ${duration}s linear infinite` } : undefined}>
@@ -478,6 +479,18 @@ function BuildingStudy() {
 }
 
 export default function HomePage() {
+  const { language } = useLanguage()
+  const { hash } = useLocation()
+  const content = usePageContent('home', SECTION_ORDER, DEFAULT_BANDS)
+  const examples = homeExamples(language)
+  const index = examples.items.findIndex(item => hash === '#calisma/' + item.id)
+  if (index >= 0 && content.isSectionVisible('projects')) {
+    return <HomeExamplePage key={examples.items[index].id} examples={examples} index={index} />
+  }
+  return <HomeLanding examples={examples} content={content} />
+}
+
+function HomeLanding({ examples, content }) {
   const { t, language } = useLanguage()
   useSeo({
     title: t.seo.home,
@@ -490,7 +503,7 @@ export default function HomePage() {
   const ui = homeUI(language)
   const mv       = useMotionVariants()
   const copy = enquiryCopy[language] || enquiryCopy.en
-  const { get: cms, isSectionVisible, bandFor, loading: loadingPage } = usePageContent('home', SECTION_ORDER, DEFAULT_BANDS)
+  const { get: cms, isSectionVisible, bandFor, loading: loadingPage } = content
   const bg = (key) => sectionBackground(key, bandFor(key), DEFAULT_BANDS, SECTION_BG, CANONICAL_BG)
   const isDark = (key) => bandFor(key) === 'dark'
   const fg = (key) => (isDark(key) ? C.marble : C.charcoal)
@@ -504,7 +517,7 @@ export default function HomePage() {
     if (!loadingPage) return installHomeMotion(homeRef.current)
   }, [loadingPage, language, withFigures])
   const { marker, projects } = useHomeProjects(!loadingPage && isSectionVisible('projects'), settings)
-  const [showAll, setShowAll] = useState(false)
+  const showAll = location.hash === '#home-work'
 
   const [featured,  setFeatured]  = useState([])
   const [saleCount, setSaleCount] = useState(null)
@@ -550,6 +563,18 @@ export default function HomePage() {
   const hasProof = (isSectionVisible('partners') && references.length > 0)
     || (isSectionVisible('testimonials') && reviews.length > 0)
   const showReferenceRequest = location.hash === '#references' && proofReady && !hasProof
+
+  // A fragment keeps the examples open on Back and on direct links.
+  // Wait for the pinned hero to be laid out before targeting the grid.
+  useEffect(() => {
+    if (!['#projects', '#home-work'].includes(location.hash)) return
+    const frame = requestAnimationFrame(() => {
+      const target = document.getElementById(location.hash.slice(1))
+      target?.focus({ preventScroll: true })
+      target?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [location.key, location.hash])
 
   // Wait until the two sections above services have settled. Also handle
   // repeated clicks on the same hash and routing here from another page.
@@ -638,19 +663,19 @@ export default function HomePage() {
           <div id="references" tabIndex={-1}>
             {/* ── PARTNERS ── */}
             {isSectionVisible('partners') && references.length > 0 && (
-              <section id="partners" aria-label={t.accessibility?.partnersSection} style={{ backgroundColor: bg('partners'), color: fg('partners') }}>
+              <section id="partners" data-tone={bandFor('partners')} aria-label={t.accessibility?.partnersSection} style={{ backgroundColor: bg('partners'), color: fg('partners') }}>
                 <div className="vk-wrap vk-logos">
                   <h2>{cms('partnersLabel', t.partners.label)}</h2>
-                  <PartnersMarquee partners={references} nameColor={fg('partners')} />
+                  <PartnersMarquee partners={references} edgeColor={bg('partners')} nameColor={fg('partners')} />
                 </div>
               </section>
             )}
 
             {/* ── TESTIMONIALS ── */}
             {isSectionVisible('testimonials') && reviews.length > 0 && (
-              <section id="reviews" aria-label={t.accessibility?.testimonialsSection} style={{ backgroundColor: bg('testimonials')}}>
+              <section id="reviews" data-tone={bandFor('testimonials')} aria-label={t.accessibility?.testimonialsSection} style={{ backgroundColor: bg('testimonials')}}>
                 <div style={{ height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.53), transparent)' }} />
-                <div className="mx-auto max-w-7xl px-6 py-20">
+                <div className="vk-review-wrap mx-auto max-w-7xl px-6 py-20">
                   <motion.div initial="hidden" whileInView="show" viewport={vp} variants={stagger(0.09)} className="mb-14 text-center">
                     <motion.div variants={mv.fadeIn()}><SectionLabel dark={isDark('testimonials')}>{cms('testimonialsLabel', t.testimonials?.label || 'Client Stories')}</SectionLabel></motion.div>
                     <div className="overflow-hidden">
@@ -666,7 +691,7 @@ export default function HomePage() {
                     {reviews.slice(0, 3).map((item, i) => (
                       <motion.article key={item._id || i} initial="hidden" whileInView="show" viewport={vp}
                         variants={reviews.length < 3 ? mv.slideUp() : i === 0 ? mv.slideLeft() : i === 2 ? mv.slideRight() : mv.slideUp()}
-                        className="flex flex-col rounded-2xl p-8" style={{ backgroundColor: '#fff', border: `1px solid rgba(var(--vk-gold-rgb), 0.12)`, boxShadow: '0 2px 20px rgba(var(--vk-dark-rgb), 0.06)' }}>
+                        className="flex flex-col rounded-2xl p-8" style={{ backgroundColor: isDark('testimonials') ? '#292a26' : '#fff', border: `1px solid rgba(var(--vk-gold-rgb), 0.12)`, boxShadow: '0 2px 20px rgba(var(--vk-dark-rgb), 0.06)' }}>
                         <div className="flex gap-1 mb-5">
                           {Array.from({ length: Math.max(0, Math.min(5, Number(item.rating) || 0)) }).map((_, j) => (
                             <svg key={j} className="h-3.5 w-3.5" style={{ color: C.gold }} fill="currentColor" viewBox="0 0 20 20">
@@ -675,15 +700,15 @@ export default function HomePage() {
                           ))}
                         </div>
 
-                        <blockquote className="flex-1 leading-relaxed" style={{ color: C.charcoal, overflowWrap: 'anywhere' }}>{item.text}</blockquote>
+                        <blockquote className="flex-1 leading-relaxed" style={{ color: fg('testimonials'), overflowWrap: 'anywhere' }}>{item.text}</blockquote>
                         <div className="mt-7 flex items-center gap-4 pt-5" style={{ borderTop: `1px solid rgba(var(--vk-gold-rgb), 0.12)` }}>
                           {item.avatar
                             ? <img src={item.avatar} alt={item.name} className="h-11 w-11 rounded-full object-cover shrink-0" loading="lazy" />
                             : <div className="h-11 w-11 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0" style={{ backgroundColor: C.green }}>{item.name?.[0]?.toUpperCase()}</div>
                           }
                           <div>
-                            <p style={{ fontFamily: 'Cinzel, serif', fontSize: '0.8rem', color: C.charcoal }}>{item.name}</p>
-                            <p className="text-xs mt-0.5" style={{ color: C.muted }}>{item.role || item.title}</p>
+                            <p style={{ fontFamily: 'Cinzel, serif', fontSize: '0.8rem', color: fg('testimonials') }}>{item.name}</p>
+                            <p className="text-xs mt-0.5" style={{ color: fgMuted('testimonials') }}>{item.role || item.title}</p>
                           </div>
                         </div>
                       </motion.article>
@@ -707,7 +732,7 @@ export default function HomePage() {
 
         {/* ── SERVICES ── */}
         {isSectionVisible('services') && (
-          <section id="services" aria-label={t.nav?.services} style={{ backgroundColor: bg('services'), color: fg('services') }}>
+          <section id="services" data-tone={bandFor('services')} aria-label={t.nav?.services} style={{ backgroundColor: bg('services'), color: fg('services') }}>
             <div className="vk-wrap vk-services">
               <div>
                 <p className="vk-kicker">{cms('servicesLabel', t.services.label)}</p>
@@ -755,7 +780,7 @@ export default function HomePage() {
         {/* ── FEATURED PROJECTS ── */}
         <div ref={marker} aria-hidden="true" />
         {isSectionVisible('projects') && (
-          <section id="projects" aria-labelledby="vk-highlights-heading" style={{ backgroundColor: bg('projects'), color: fg('projects') }}>
+          <section id="projects" tabIndex={-1} aria-labelledby="vk-highlights-heading" style={{ backgroundColor: bg('projects'), color: fg('projects') }}>
             <div className="vk-wrap">
               <div className="vk-focus-head">
                 <p className="vk-kicker">{t.highlights.label}</p>
@@ -775,20 +800,35 @@ export default function HomePage() {
                   </button>
                 ))}
               </div>
-              {projects.length > 0 && <>
-                <button type="button" className="vk-more" aria-expanded={showAll} aria-controls="home-work"
-                  onClick={() => setShowAll(!showAll)}>
-                  {showAll ? t.homeExtras.less : cms('projectsViewAll', t.projects.viewAll)}
-                  <span aria-hidden="true">{showAll ? '−' : '+'}</span>
-                </button>
-                <div id="home-work" role="region" aria-label={t.projects?.heading} hidden={!showAll}>
-                  <div className="vk-heading">
-                    <div>
-                      <p className="vk-kicker">{cms('projectsLabel', t.projects.label)}</p>
-                      <h2>{cms('projectsHeading', t.projects.heading)}</h2>
-                    </div>
-                    <p className="vk-lede">{cms('projectsSubtitle', t.projects.subtitle)}</p>
-                  </div>
+              <button type="button" className="vk-more" aria-expanded={showAll} aria-controls="home-work"
+                onClick={() => navigate({ search: location.search, hash: showAll ? '#projects' : '#home-work' }, { replace: true })}>
+                {showAll ? examples.less : cms('projectsViewAll', examples.more)}
+                <span aria-hidden="true">{showAll ? '−' : '+'}</span>
+              </button>
+              <div id="home-work" role="region" aria-labelledby="vk-cases-title" tabIndex={-1} hidden={!showAll}>
+                <div className="vk-case-heading">
+                  <h2 id="vk-cases-title">{cms('projectsHeading', t.projects?.heading || examples.label)}</h2>
+                  <p>{examples.intro}</p>
+                </div>
+                <div className="vk-cases">
+                  {examples.items.map((item, tile) => (
+                    <Link key={item.id} className="vk-case" to={'/#calisma/' + item.id}>
+                      <span className="vk-cover-frame" data-tile={tile} aria-hidden="true">
+                        <img src="/images/projectCovers.webp" alt="" loading="lazy" decoding="async" />
+                      </span>
+                      <div>
+                        <p>{t.services.items[item.service].label}</p>
+                        <h3>{item.title}</h3>
+                        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" strokeWidth="1.55" stroke="currentColor" fill="none">
+                          <path d="M5 19 19 5M6 5h13v13" />
+                        </svg>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+                {projects.length > 0 && <details className="vk-published">
+                  <summary>{cms('projectsLabel', t.projects.label)} ({projects.length})</summary>
+                  <p>{cms('projectsSubtitle', t.projects.subtitle)}</p>
                   <div className="vk-work" data-layout={projects.length < 3 ? 'short' : 'all'}>
                     {projects.map(item => {
                       const label = t.services.items[item.service].label
@@ -798,7 +838,7 @@ export default function HomePage() {
                           title={t.services?.explore} onClick={() => setSelectedWork(item.url)}>
                           <span className="vk-photo">
                             {video
-                              ? <video src={item.url} preload={showAll ? 'metadata' : 'none'} muted playsInline aria-hidden="true" />
+                              ? <video src={item.url} preload="none" muted playsInline aria-hidden="true" />
                               : <img src={item.url} alt="" loading="lazy" decoding="async" />}
                           </span>
                           <span className="vk-card-text">
@@ -810,8 +850,8 @@ export default function HomePage() {
                       )
                     })}
                   </div>
-                </div>
-              </>}
+                </details>}
+              </div>
               {workIndex >= 0 && <ProjectViewer projects={gallery} index={workIndex} routes={SVC_HREFS}
                 onSelect={setSelectedWork} onClose={() => setSelectedWork(null)}
                 onQuote={key => { setSelectedWork(null); setRequested(key) }} />}
@@ -848,7 +888,9 @@ export default function HomePage() {
               <h2>{cms('browseHeading', t.browse.heading)}</h2>
               <div className="vk-listings">
                 <Link to="/buy">
-                  <img src={salePhoto} alt="" loading="lazy" decoding="async" />
+                  <div className="vk-listing-photo" data-listing="sale" aria-hidden="true">
+                    <img src="/images/listingCovers.webp" alt="" loading="lazy" decoding="async" />
+                  </div>
                   <div>
                     <h3>{cms('browseSaleTitle', t.browse.sale.title)}</h3>
                     <p>{cms('browseSaleDesc', t.browse.sale.desc)}</p>
@@ -857,7 +899,9 @@ export default function HomePage() {
                   </div>
                 </Link>
                 <Link to="/rent">
-                  <img src={rentPhoto} alt="" loading="lazy" decoding="async" />
+                  <div className="vk-listing-photo" data-listing="rent" aria-hidden="true">
+                    <img src="/images/listingCovers.webp" alt="" loading="lazy" decoding="async" />
+                  </div>
                   <div>
                     <h3>{cms('browseRentTitle', t.browse.rent.title)}</h3>
                     <p>{cms('browseRentDesc', t.browse.rent.desc)}</p>

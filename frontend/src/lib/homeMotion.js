@@ -4,7 +4,11 @@ export function installHomeMotion(root) {
   if (!root || typeof IntersectionObserver === 'undefined' || typeof window.matchMedia !== 'function') return () => {}
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   const active = new Map()
-  const targets = root.querySelectorAll('.vk-figures > div, .vk-story, .vk-service-line, .vk-journey, .vk-steps, .vk-steps li, .vk-pick, .vk-listings a, .vk-property-action')
+  const targets = root.querySelectorAll([
+    '.vk-figures > div', '.vk-story', '.vk-services > :first-child', '.vk-service-line',
+    '.vk-journey', '.vk-journey-head', '.vk-steps', '.vk-steps li', '.vk-pick', '.vk-case',
+    '.vk-listings a', '.vk-property-action',
+  ].join(', '))
   const finish = () => {
     for (const [number, state] of active) {
       cancelAnimationFrame(state.frame)
@@ -45,7 +49,7 @@ export function installHomeMotion(root) {
       const number = el.querySelector('[data-count]')
       if (number) count(number)
     }
-  }, { rootMargin: '0px 0px -5% 0px', threshold: 0 })
+  }, { rootMargin: '0px 0px -10px 0px', threshold: 0 })
   const adapt = () => {
     if (reduced.matches) {
       observer.disconnect()

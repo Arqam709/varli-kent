@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { homeIntent, intentInterest } from '../src/lib/homeIntent.js'
 import { serviceHighlights } from '../src/lib/homeHighlights.js'
+import { homeExamples } from '../src/lib/homeExamples.js'
 import translations from '../src/locales/translations.js'
 import {
   FALLBACK_CONTACT_INTERESTS as base,
@@ -11,14 +12,14 @@ import {
 const requests = {
   selling: 'Selling', buying: 'Buying', valuation: 'Selling',
   architectural: 'Architecture', visualization: 'Interior Design',
-  kitchen: 'Renovation', turnkey: 'Construction',
+  kitchen: 'Renovation', facade: 'Architecture',
 }
 
 test('every language has the same six service covers and the two property actions', () => {
   for (const language of languages) {
     const t = translations[language]
     const cards = serviceHighlights(t)
-    assert.deepEqual(cards.map(card => card.intent), ['architectural', 'visualization', 'kitchen', 'valuation', 'renewal', 'turnkey'])
+    assert.deepEqual(cards.map(card => card.intent), ['architectural', 'visualization', 'kitchen', 'valuation', 'renewal', 'facade'])
     assert.equal(new Set(cards.map(card => card.url)).size, 6)
     for (const [index, card] of cards.entries()) {
       assert.equal(card.tile, index)
@@ -70,5 +71,21 @@ test('disabled categories never send a quote to an unrelated department', () => 
 test('the generic quote, renewal and existing service routes keep their own defaults', () => {
   for (const key of ['renewal', 'realestate', 'general', 'construction', 'architecture', 'interior_design', 'renovation', 'constructor', null]) {
     assert.equal(homeIntent('tr', key), null)
+  }
+})
+
+test('example pages have distinct details and prepare messages for existing services', () => {
+  for (const language of languages) {
+    const { items } = homeExamples(language)
+    assert.deepEqual(items.map(item => item.id), ['cafe','bath','villa','land','site','rental'])
+    const expected = ['Interior Design', 'Renovation', 'Architecture', 'Construction', 'Construction', 'Renting']
+    items.forEach((item, index) => {
+      const intent = homeIntent(language, 'example:' + item.id)
+      assert.equal(intentInterest(intent, base).value, expected[index])
+      assert.equal(intent.subject, item.title)
+      assert.ok(item.brief && item.approach && item.deliverable && intent.message)
+      assert.equal(intent.message, item.message)
+    })
+    assert.equal(homeIntent(language, 'example:absent'), null)
   }
 })

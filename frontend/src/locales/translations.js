@@ -324,8 +324,8 @@ const translations = {
           detail: "We review your building and land, then compare layouts and ways to divide the new units. For a first meeting, tell us the neighborhood and a few details about the building."
         },
         {
-          title: "Turnkey construction",
-          detail: "We agree on the design, materials and labor, then draw up a construction schedule. One team oversees the work from foundations to final checks."
+          title: "Façade design",
+          detail: "We design the colours, cladding and lighting together. Compare different finishes in day and night views of your building before work starts."
         }
       ],
       selling: {
@@ -2260,8 +2260,8 @@ resetPasswordPage: {
           detail: "Binanızın ve arsanızın mevcut durumunu inceliyor, olası yerleşim ve paylaşım seçeneklerini karşılaştırıyoruz. İlk görüşme için mahalle ve yapı bilgileri yeterli."
         },
         {
-          title: "Anahtar teslim inşaat",
-          detail: "Proje, malzeme ve işçilik kapsamını netleştiriyor, şantiye takvimini hazırlıyoruz. Temelden son kontrollere kadar uygulamayı tek ekiple takip ediyoruz."
+          title: "Dış cephe tasarımı",
+          detail: "Cephede renk, kaplama ve aydınlatmayı birlikte tasarlıyoruz. Uygulamadan önce farklı seçenekleri binanızın gündüz ve gece görsellerinde karşılaştırabilirsiniz."
         }
       ],
       selling: {
@@ -4194,8 +4194,8 @@ resetPasswordPage: {
           detail: "ندرس الوضع الحالي للمبنى والأرض ونقارن بين خيارات التخطيط وتوزيع الحصص. يكفي للقاء الأول ذكر الحي وبعض المعلومات عن المبنى."
         },
         {
-          title: "البناء بنظام تسليم المفتاح",
-          detail: "نحدّد تفاصيل المشروع والمواد والأعمال ونضع جدولًا للتنفيذ. يتابع فريق واحد العمل من الأساسات حتى الفحوص النهائية."
+          title: "تصميم الواجهات",
+          detail: "ننسّق الألوان ومواد التكسية والإضاءة، ونعرض خيارات الواجهة على صور للمبنى نهارًا وليلًا لتتمكنوا من المقارنة قبل التنفيذ."
         }
       ],
       selling: {
@@ -6105,8 +6105,8 @@ resetPasswordPage: {
           detail: "Wir prüfen Haus und Grundstück und vergleichen, wie sich die neuen Wohnungen planen und aufteilen lassen. Für den ersten Termin reichen Stadtteil und Angaben zum Gebäude."
         },
         {
-          title: "Schlüsselfertiges Bauen",
-          detail: "Wir klären Entwurf, Material und Arbeitsumfang. Dann planen wir den Bauablauf. Ein Team begleitet die Arbeiten vom Fundament bis zur Abnahme."
+          title: "Fassadengestaltung",
+          detail: "Wir stimmen Farben, Verkleidung und Beleuchtung aufeinander ab. Ansichten Ihres Gebäudes bei Tag und bei Nacht zeigen die Varianten vor der Ausführung."
         }
       ],
       selling: {
@@ -7866,8 +7866,8 @@ resetPasswordPage: {
           detail: "Изучаем здание и участок, сравниваем варианты планировки и распределения долей. Для первой встречи достаточно назвать район и рассказать о здании."
         },
         {
-          title: "Строительство под ключ",
-          detail: "Согласуем проект, перечень материалов и работ, составляем график строительства. Одна команда ведёт проект от закладки фундамента до итоговой проверки."
+          title: "Дизайн фасада",
+          detail: "Подбираем сочетания цветов, отделки и освещения. До начала работ вы сможете сравнить варианты на дневных и вечерних видах вашего здания."
         }
       ],
       selling: {
@@ -9627,8 +9627,8 @@ resetPasswordPage: {
           detail: "ہم عمارت اور پلاٹ کی موجودہ صورت حال دیکھ کر نقشے اور حصوں کی تقسیم کے مختلف امکانات کا موازنہ کرتے ہیں۔ پہلی ملاقات کے لیے محلے کا نام اور عمارت کی بنیادی معلومات کافی ہیں۔"
         },
         {
-          title: "مکمل تعمیر اور حوالگی",
-          detail: "ہم منصوبے، مواد اور کام کی تفصیل طے کر کے تعمیر کا شیڈول بناتے ہیں۔ بنیاد سے لے کر آخری معائنے تک ایک ہی ٹیم کام کی نگرانی کرتی ہے۔"
+          title: "بیرونی ڈیزائن",
+          detail: "ہم عمارت کے بیرونی حصے کے رنگ، مٹیریل اور روشنی کا انتخاب ایک ساتھ کرتے ہیں۔ کام شروع ہونے سے پہلے دن اور رات کے مناظر میں مختلف ڈیزائن دیکھ سکتے ہیں۔"
         }
       ],
       selling: {

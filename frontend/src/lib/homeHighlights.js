@@ -7,7 +7,7 @@ const covers = [
   ['kitchen', 'renovation'],
   ['valuation', 'realestate'],
   ['renewal', 'construction'],
-  ['turnkey', 'construction'],
+  ['facade', 'architecture'],
 ]
 
 export function serviceHighlights(t) {
