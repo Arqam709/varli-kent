@@ -45,10 +45,7 @@
   display:grid; place-items:center; width:44px; height:44px; border:1px solid #bca37288; color:inherit;
   background:none; border-radius:50%; padding:0; cursor:pointer;
 }
-.vk-rail-tools button[data-toggle] { border-color:transparent; margin-inline-start:.45rem; color:var(--accent); }
 .vk-rail-tools svg { width:20px; height:20px; stroke:currentColor; stroke-width:1.5; fill:none; }
-.vk-rail-tools [data-toggle] svg { width:17px; height:17px; }
-.vk-rail-tools [hidden] { display:none; }
 [dir="rtl"] .vk-rail-tools [data-step] svg { transform:scaleX(-1); }
 .vk-position { font:500 .82rem/1.2 system-ui,sans-serif; font-variant-numeric:tabular-nums; letter-spacing:.1em; min-width:6.25rem; }
 .vk-rail-tools button:hover { background:#c8aa6e29; border-color:var(--accent); }

@@ -1,10 +1,10 @@
 import { useEffect } from 'react'
 import translations from '../locales/translations.js'
 
-// Last resort only: the same wording index.html ships with, used when a caller
-// passes no language (or one the catalogue does not have).
+// Keep the legacy English fallback for callers with an unknown language.
 const DEFAULT_TITLE = 'VarliKent — Architecture, Construction & Real Estate Istanbul'
 const DEFAULT_DESC = "Varlı Kent offers architecture, interior design, renovation, construction and real estate services in Beylikdüzü and Büyükçekmece, Istanbul."
+const locales = { tr: 'tr_TR', en: 'en_US', de: 'de_DE', ar: 'ar_SA', ru: 'ru_RU', ur: 'ur_PK' }
 const DEFAULT_IMAGE = 'https://www.varlikent.com/og-image.jpg'
 export const SITE_URL = 'https://www.varlikent.com'
 
@@ -101,6 +101,7 @@ const useSeo = ({ title, description, image, path, type = 'website', jsonLd, lan
     setMeta('description', d)
     setMeta('robots', noindex ? 'noindex, nofollow' : 'index, follow')
 
+    setMeta('og:locale', locales[language] || locales.en, 'property')
     setMeta('og:title', t, 'property')
     setMeta('og:description', d, 'property')
     setMeta('og:image', img, 'property')

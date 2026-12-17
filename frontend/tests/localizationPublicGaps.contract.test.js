@@ -279,11 +279,27 @@ test('4. the site-wide default title and description follow the language, and st
   // A page that passes no language — or an unknown one — still gets metadata.
   for (const missing of [undefined, null, '', 'xx']) assert.deepEqual(siteMeta(missing), siteMeta('en'))
 
-  // English is the wording index.html ships, so a crawler that runs no
-  // JavaScript and one that does see the same default title.
+  // The static shell and the first visit to the Turkish homepage agree.
   const indexHtml = await readFile(join(here, '..', 'index.html'), 'utf8')
   const staticTitle = indexHtml.match(/<title>([^<]+)<\/title>/)[1].replace(/&amp;/g, '&')
-  assert.equal(siteMeta('en').title, staticTitle)
+  assert.equal(staticTitle, translations.tr.seo.home + ' | VarliKent')
+  assert.ok(indexHtml.includes('<html lang="tr"'))
+  assert.ok(indexHtml.includes('property="og:locale" content="tr_TR"'))
+  for (const key of ['description', 'og:description', 'twitter:description']) {
+    assert.ok(indexHtml.includes(`"${key}" content="${translations.tr.seoDescriptions.home}"`))
+  }
+  for (const key of ['og:title', 'twitter:title']) {
+    assert.ok(indexHtml.includes(`"${key}" content="${staticTitle}"`))
+  }
+  assert.ok(indexHtml.includes('rel="canonical" href="https://www.varlikent.com/"'))
+  assert.ok(!indexHtml.includes('https://varlikent.com'))
+  const organization = JSON.parse(indexHtml.split('<script type="application/ld+json">')[1].split('</script>')[0])
+  assert.equal(organization.url, 'https://www.varlikent.com/')
+  assert.equal(organization.description, translations.tr.seoDescriptions.home)
+  const shareImage = indexHtml.match(/property="og:image" content="([^"]+)"/)[1]
+  assert.ok(indexHtml.includes(`name="twitter:image" content="${shareImage}"`))
+  const jpeg = await readFile(join(here, '..', 'public', new URL(shareImage).pathname))
+  assert.equal(jpeg.readUInt16BE(0), 0xffd8)
 
   const hook = await read('lib/useSeo.js')
   assert.match(hook, /title \? `\$\{title\} \| VarliKent` : site\.title/)

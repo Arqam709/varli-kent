@@ -204,60 +204,116 @@ test('logo and review windows wrap without duplicates or missing the last slide'
   assert.deepEqual(list.flatMap(i => visibleEntries(list, i, 1)), list)
 })
 
-test('rotation respects the viewport, timer, motion preference, manual input and unmount', t => {
-  const root = new EventTarget()
+// Drive both rails on the same clock, including a browser waking from a late frame.
+function railTest(t) {
+  const group = {}
   const doc = new EventTarget()
   const preference = Object.assign(new EventTarget(), { matches: false })
-  let notify, timeout, state, disconnected = false
+  let now = 0
+  const timers = new Map()
+  const createRoot = size => Object.assign(new EventTarget(), {
+    dataset: { size: String(size) },
+    closest: selector => selector === '.vk-reference-grid' ? group : null,
+  })
   const fake = {
     window: { matchMedia: () => preference },
     document: doc,
+    performance: { now: () => now },
     getComputedStyle: () => ({ direction: 'ltr' }),
     IntersectionObserver: class {
-      constructor(fn) { notify = isIntersecting => fn([{ isIntersecting }]) }
-      observe(target) { assert.equal(target, root) }
-      disconnect() { disconnected = true }
+      constructor(fn) { this.notify = isIntersecting => fn([{ isIntersecting }]) }
+      observe(target) { this.target = target; target.notify = this.notify }
+      disconnect() { this.target.notify = null }
     },
-    setTimeout(fn, ms) { assert.equal(ms, 5000); timeout = fn; return fn },
-    clearTimeout(id) { if (id === timeout) timeout = undefined },
+    setTimeout(fn, ms) { timers.set(fn, now + ms); return fn },
+    clearTimeout(fn) { timers.delete(fn) },
   }
   for (const [key, value] of Object.entries(fake)) {
     const old = Object.getOwnPropertyDescriptor(globalThis, key)
     t.after(() => old ? Object.defineProperty(globalThis, key, old) : delete globalThis[key])
     Object.defineProperty(globalThis, key, { value, configurable: true })
   }
+  function advance(to, late = false) {
+    while (timers.size) {
+      const [fn, due] = [...timers].sort((a, b) => a[1] - b[1])[0]
+      if (due > to) break
+      now = late ? to : due
+      timers.delete(fn)
+      fn()
+    }
+    now = to
+  }
+  return { createRoot, advance, timers, doc, preference }
+}
 
+test('logos advance every 7s and reviews every 12s with staggered automatic transitions', t => {
+  const { createRoot, advance, timers } = railTest(t)
+  const logos = createRoot(3)
+  const reviews = createRoot(1)
+  const log = []
+  const watch = (root, count) => connectRail(root, count, ({ index }) => log.push([performance.now(), root.dataset.size, index]))
+  const dispose = [watch(logos, 6), watch(reviews, 10)]
+  assert.equal(timers.size, 0)
+  logos.notify(true)
+  reviews.notify(true)
+  log.length = 0
+  advance(24000)
+  assert.deepEqual(log, [[7000, '3', 1], [12000, '1', 1], [14000, '3', 2], [21000, '3', 3], [24000, '1', 2]])
+  advance(84000)
+  advance(110000, true)
+  advance(240000)
+  for (let i = 1; i < log.length; i++) assert.ok(log[i][0] - log[i - 1][0] >= 1800)
+  assert.equal(new Set(log.filter(e => e[1] === '1').map(e => e[2])).size, 10)
+  assert.equal(new Set(log.filter(e => e[1] === '3').map(e => e[2])).size, 6)
+  dispose.forEach(stop => stop())
+  assert.equal(timers.size, 0)
+})
+
+test('viewport, focus, hover, tab visibility and motion preferences gate autoplay only', t => {
+  const { createRoot, advance, timers, doc, preference } = railTest(t)
+  const root = createRoot(3)
+  let state
+  const stop = connectRail(root, 6, value => { state = value })
   const click = step => {
-    root.closest = () => ({ hasAttribute: name => name === 'data-toggle' && !step, dataset: { step } })
+    root.closest = () => ({ dataset: { step } })
     root.dispatchEvent(new Event('click'))
   }
-  const stop = connectRail(root, 6, value => { state = value })
-  assert.equal(timeout, undefined)
-  notify(true)
-  timeout()
+  root.notify(true)
+  advance(7000)
   assert.equal(state.index, 1)
+  root.notify(false)
+  assert.equal(timers.size, 0)
+  root.notify(true)
+  root.dispatchEvent(Object.assign(new Event('pointerenter'), { pointerType: 'mouse' }))
+  assert.equal(timers.size, 0)
+  root.dispatchEvent(new Event('pointerleave'))
+  assert.equal(timers.size, 1)
+  root.dispatchEvent(new Event('focusin'))
+  assert.equal(timers.size, 0)
   click('-1')
   click('-1')
-  assert.equal(state.index, 5)
+  assert.deepEqual(state, { index: 5, manual: true })
   click('1')
   assert.equal(state.index, 0)
-  click()
-  assert.equal(timeout, undefined)
-  click()
-  assert.equal(typeof timeout, 'function')
+  root.dispatchEvent(new Event('focusout'))
+  assert.equal(timers.size, 1)
   doc.hidden = true
   doc.dispatchEvent(new Event('visibilitychange'))
-  assert.equal(timeout, undefined)
+  assert.equal(timers.size, 0)
   doc.hidden = false
   doc.dispatchEvent(new Event('visibilitychange'))
-  assert.equal(typeof timeout, 'function')
+  assert.equal(timers.size, 1)
   preference.matches = true
   preference.dispatchEvent(new Event('change'))
-  assert.equal(timeout, undefined)
+  assert.equal(timers.size, 0)
   click('1')
-  assert.deepEqual(state, { index: 1, paused: true })
+  assert.deepEqual(state, { index: 1, manual: true })
+  preference.matches = false
+  preference.dispatchEvent(new Event('change'))
+  assert.equal(timers.size, 1)
   stop()
-  assert.ok(disconnected)
+  assert.equal(root.notify, null)
+  assert.equal(timers.size, 0)
   click('1')
   assert.equal(state.index, 1)
 })

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useLocation, useNavigate, Link } from 'react-router-dom'
+import { useLocation, useNavigationType, useNavigate, Link } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -90,8 +90,19 @@ const SECTION_BG = {
 }
 const CANONICAL_BG = { dark: C.charcoal, light: C.softWhite }
 
+// Leave custom CMS image URLs alone. Use the original PNG if a default WebP is unavailable.
+function homePhoto(source, original, webp) {
+  const src = source === original ? webp : source
+  function onError({ currentTarget: img }) {
+    if (img.getAttribute('src') === webp) img.src = original
+    else img.hidden = true
+  }
+  return { src, onError }
+}
+
 function PinnedHero({ t, cms, language, prefersReducedMotion, showServices, onQuote }) {
   const copy = enquiryCopy[language] || enquiryCopy.en
+  const heroPhoto = cms('heroImage', '/images/hero-villa.jpg.png')
   const title = [
     revisedCopy(cms('heroHeading1', t.hero.heading1), copy.heading[0], t.hero.heading1, 'Tasarlıyoruz, İnşa Ediyoruz'),
     revisedCopy(cms('heroHeading2', t.hero.heading2), copy.heading[1], t.hero.heading2),
@@ -177,7 +188,7 @@ function PinnedHero({ t, cms, language, prefersReducedMotion, showServices, onQu
 
       {/* Villa BG */}
       <div ref={bgRef} style={{ position: 'absolute', inset: 0, transformOrigin: 'center', willChange: 'transform' }}>
-        <img src={cms('heroImage', '/images/hero-villa.jpg.png')} onError={e => { e.currentTarget.style.display = 'none' }}
+        <img key={heroPhoto} {...homePhoto(heroPhoto, '/images/hero-villa.jpg.png', '/images/homeHero.webp')} fetchPriority="high"
           alt={t.hero?.imageAlt} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
       </div>
 
@@ -316,9 +327,10 @@ function useFeaturedCards() {
   return cards
 }
 
-function FeaturedCarousel({ loading, featured, t, cms, navigate, C, mv, vp, SectionLabel, bgColor, dark }) {
+function FeaturedCarousel({ loading, featured, rtl, t, cms, navigate, C, mv, vp, SectionLabel, bgColor, dark }) {
   const [position, setIdx] = useState(0)
   const cardsVisible = useFeaturedCards()
+  const reduce = useReducedMotion()
   const maxIdx = Math.max(0, featured.length - Math.floor(cardsVisible))
   const idx = Math.min(position, maxIdx)
   const showArrows = featured.length > Math.floor(cardsVisible)
@@ -337,7 +349,7 @@ function FeaturedCarousel({ loading, featured, t, cms, navigate, C, mv, vp, Sect
   const cardWidth = showArrows
     ? `${cardWidthPct}%`
     : `calc(${cardWidthPct}% - ${gapPx * (featured.length - 1) / featured.length}px)`
-  const translateX = idx > 0 ? `calc(-${idx} * (${cardWidthPct}% + ${gapPx}px))` : '0'
+  const translateX = idx > 0 ? `calc(${rtl ? idx : -idx} * (${cardWidthPct}% + ${gapPx}px))` : '0'
 
   return (
     <section aria-label={t.featured?.heading} style={{ backgroundColor: bgColor || C.marble }}>
@@ -358,7 +370,7 @@ function FeaturedCarousel({ loading, featured, t, cms, navigate, C, mv, vp, Sect
         {/* Carousel */}
         <div className="relative px-4 sm:px-6">
           <div style={{ overflow: 'hidden' }}>
-            <div style={{ display: 'flex', gap: gapPx, transform: `translateX(${translateX})`, transition: 'transform 400ms cubic-bezier(0.22,1,0.36,1)', willChange: 'transform' }}>
+            <div style={{ display: 'flex', gap: gapPx, transform: `translateX(${translateX})`, transition: reduce ? 'none' : 'transform 400ms cubic-bezier(0.22,1,0.36,1)', willChange: 'transform' }}>
               {featured.map((p) => (
                 <div key={p._id} style={{ flex: `0 0 ${cardWidth}`, minWidth: 0 }}>
                   <PropertyCard property={p} />
@@ -367,9 +379,9 @@ function FeaturedCarousel({ loading, featured, t, cms, navigate, C, mv, vp, Sect
             </div>
           </div>
 
-          {/* Right fog */}
+          {/* Fade the edge with more listings. */}
           {showArrows && idx < maxIdx && (
-            <div style={{ position: 'absolute', top: 0, right: '1rem', width: '4rem', height: '100%', background: `linear-gradient(to right, transparent, ${bgColor || C.marble})`, pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', top: 0, insetInlineEnd: '1rem', width: '4rem', height: '100%', background: `linear-gradient(to ${rtl ? 'left' : 'right'}, transparent, ${bgColor || C.marble})`, pointerEvents: 'none' }} />
           )}
         </div>
 
@@ -379,13 +391,13 @@ function FeaturedCarousel({ loading, featured, t, cms, navigate, C, mv, vp, Sect
             <button onClick={() => setIdx(Math.max(0, idx - 1))} disabled={idx === 0} aria-label={t.common?.previous}
               className="flex h-11 w-11 items-center justify-center rounded-full border transition-all cursor-pointer disabled:opacity-25"
               style={{ borderColor: 'rgba(var(--vk-dark-rgb), 0.2)', backgroundColor: C.charcoal, color: '#fff' }}>
-              ←
+              {rtl ? '→' : '←'}
             </button>
-            <span className="text-xs tracking-widest" style={{ color: C.muted }}>{idx + 1} / {maxIdx + 1}</span>
+            <span dir="ltr" className="text-xs tracking-widest" style={{ color: dark ? C.mutedOnDark : C.muted }}>{idx + 1} / {maxIdx + 1}</span>
             <button onClick={() => setIdx(Math.min(maxIdx, idx + 1))} disabled={idx >= maxIdx} aria-label={t.common?.next}
               className="flex h-11 w-11 items-center justify-center rounded-full border transition-all cursor-pointer disabled:opacity-25"
               style={{ borderColor: 'rgba(var(--vk-dark-rgb), 0.2)', backgroundColor: C.charcoal, color: '#fff' }}>
-              →
+              {rtl ? '←' : '→'}
             </button>
           </div>
         )}
@@ -454,6 +466,7 @@ function HomeLanding({ examples, content }) {
   })
   const navigate = useNavigate()
   const location = useLocation()
+  const navigation = useNavigationType()
   const ui = homeUI(language)
   const mv       = useMotionVariants()
   const copy = enquiryCopy[language] || enquiryCopy.en
@@ -492,6 +505,7 @@ function HomeLanding({ examples, content }) {
     body: revisedCopy(cms('trustBody', ''), '', t.trust.body),
   }
   const hasNote = Boolean(note?.heading || note?.body)
+  const studioPhoto = cms('trustImage', '/images/why-villa.png')
   const platforms = partners.filter(isListingPlatform)
 
   useEffect(() => {
@@ -517,26 +531,20 @@ function HomeLanding({ examples, content }) {
   const hasProof = hasPartners || hasReviews
   const showReferenceRequest = location.hash === '#references' && proofReady && !hasProof
 
-  // A fragment keeps the examples open on Back and on direct links.
-  // Wait for the pinned hero to be laid out before targeting the grid.
+  // A same-page Home link does not change the pathname. Preserve native Back behaviour.
   useEffect(() => {
-    if (!['#projects', '#home-work'].includes(location.hash)) return
-    const frame = requestAnimationFrame(() => {
-      const target = document.getElementById(location.hash.slice(1))
-      target?.focus({ preventScroll: true })
-      target?.scrollIntoView({ block: 'start', behavior: 'instant' })
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [location.key, location.hash])
+    if (navigation === 'PUSH' && !location.hash) window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [navigation, location.key, location.hash])
 
-  // Wait until the two sections above services have settled. Also handle
-  // repeated clicks on the same hash and routing here from another page.
+  // Let the content above the target settle before scrolling to a direct link.
   useEffect(() => {
-    if (!['#references', '#renewal'].includes(location.hash) || loadingPage || !proofReady) return
+    const projects = ['#projects', '#home-work'].includes(location.hash)
+    if (!projects && !['#references', '#renewal'].includes(location.hash)) return
+    if (loadingPage || !proofReady) return
     const frame = requestAnimationFrame(() => {
       const target = document.getElementById(location.hash.slice(1))
       target?.focus({ preventScroll: true })
-      target?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion ? 'instant' : 'smooth' })
+      target?.scrollIntoView({ block: 'start', behavior: projects || prefersReducedMotion ? 'instant' : 'smooth' })
     })
     return () => cancelAnimationFrame(frame)
   }, [location.key, location.hash, loadingPage, proofReady, prefersReducedMotion])
@@ -584,7 +592,8 @@ function HomeLanding({ examples, content }) {
               )}
               {isSectionVisible('trust') && !withFigures && (
                 <div className="vk-studio-image" style={{ backgroundColor: bg('trust') }}>
-                  <img src={cms('trustImage', '/images/why-villa.png')} alt={t.trust?.imageAlt} loading="lazy" />
+                  <img key={studioPhoto} {...homePhoto(studioPhoto, '/images/why-villa.png', '/images/homeStudio.webp')}
+                    alt={t.trust?.imageAlt} loading="lazy" decoding="async" />
                 </div>
               )}
               {(isSectionVisible('about') || hasNote) && (
@@ -896,6 +905,7 @@ function HomeLanding({ examples, content }) {
         <FeaturedCarousel
           loading={loading}
           featured={featured}
+          rtl={language === 'ar' || language === 'ur'}
           t={t}
           cms={cms}
           bgColor={bg('featured')}

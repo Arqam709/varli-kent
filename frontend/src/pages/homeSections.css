@@ -63,7 +63,7 @@
   .vk-description .vk-kicker { margin-bottom:.65rem; }
   .vk-description .vk-actions { margin-top:1rem; }
 }
-/* Service covers use one uncropped source sheet. Keep the frame dimensions
+/* The original plan and secondary portfolio use contact sheets. Keep the frame dimensions
    identical in the grid and in the viewer, with a small bleed at seams. */
 .vk-focus-head { margin-bottom:clamp(1.8rem,3.2vw,3rem); }
 .vk-picks { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
@@ -387,4 +387,10 @@
 @keyframes vk-heading-up {
   from { opacity:.15; transform:translateY(20px); clip-path:inset(0 0 100%); }
   to { opacity:1; transform:none; clip-path:inset(-6px); }
+}
+@media (max-width: 460px) {
+  .vk-home[lang=de] #services .vk-service-row h3,
+  .vk-home[lang=ru] #services .vk-service-row h3 {
+    font-family:"Josefin Sans", sans-serif; font-size:clamp(.93rem,4vw,1.05rem); hyphens:auto;
+  }
 }

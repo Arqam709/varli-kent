@@ -69,3 +69,17 @@
 @media (max-width: 359px) {
   .vk-home-hero .vk-shortcut .vk-forward { display:none; }
 }
+
+/* Keep long service names intact in compact layouts. */
+@media (max-width: 460px), (min-width: 641px) and (max-width: 760px), (min-width: 981px) {
+  .vk-home[lang=de] .vk-shortcut, .vk-home[lang=ru] .vk-shortcut {
+    flex-direction:column; padding:.58rem .32rem; gap:.36rem; text-align:center; hyphens:auto;
+  }
+  .vk-home[lang=de] .vk-shortcut span, .vk-home[lang=ru] .vk-shortcut span { margin:0; }
+  .vk-home[lang=de] .vk-forward, .vk-home[lang=ru] .vk-forward { display:none; }
+}
+@media (max-width: 460px) {
+  .vk-home[lang=de] .vk-shortcut:last-child, .vk-home[lang=ru] .vk-shortcut:last-child {
+    flex-direction:row; gap:.56rem;
+  }
+}
