@@ -667,19 +667,14 @@ test('studio palette: names follow a language change, and an admin-saved list is
 
 // ── Homepage sample testimonials ─────────────────────────────────────────
 for (const lang of LANGS) {
-  test(`homepage: the testimonials shown when no review exists are in ${lang}`, async (t) => {
-    // The fixture server returns no reviews, which is exactly when these appear.
+  test(`homepage: no examples or empty review heading appear in ${lang}`, async (t) => {
     const { page } = await open(t, 'home', { language: lang })
-    const items = translations[lang].testimonials.items
-    await expect.poll(async () => (await bodyText(page)).includes(items[0].text), { timeout: 45000 }).toBe(true)
+    await expect(page.locator('.vk-home-hero h1')).toBeVisible({ timeout: 45000 })
     await expect(page.locator('html')).toHaveAttribute('dir', direction(lang))
-
+    await expect(page.locator('#reviews')).toHaveCount(0)
     const text = await bodyText(page)
-    for (const item of items) {
-      assert.ok(text.includes(item.text) && text.includes(item.role) && text.includes(item.name), `${lang}: "${item.name}" testimonial is not rendered`)
-    }
-    if (lang !== 'en') {
-      for (const item of translations.en.testimonials.items) assert.ok(!text.includes(item.text), `${lang}: English testimonial is still rendered`)
+    for (const item of [...translations[lang].testimonials.items, ...translations.en.testimonials.items]) {
+      assert.ok(!text.includes(item.text), `${lang}: sample testimonial rendered`)
     }
     assert.equal(await page.title(), `${translations[lang].seo.home} | VarliKent`)
     assert.equal(await metaDescription(page), translations[lang].seoDescriptions.home)
@@ -730,7 +725,7 @@ test('about: a saved record still replaces the built-in text, field by field', a
 const HERO_CONTENT = {
   heroLabel: { type: 'text', sourceLang: 'en', en: 'Istanbul Studio', tr: 'İstanbul Stüdyosu', ar: 'استوديو إسطنبول' },
   // German is a stale translation, Russian failed: neither state may show.
-  heroCtaPrimary: { type: 'text', sourceLang: 'en', en: 'Discover Our Services', tr: 'Hizmetlerimizi Keşfedin', de: 'Leistungen entdecken' },
+  heroCtaPrimary: { type: 'text', sourceLang: 'en', en: 'Discover Our Services', tr: 'Fiyat teklifi alın', de: 'Projekt anfragen' },
 }
 const HERO_META = {
   heroLabel: { sourceHash: 'a'.repeat(64), langs: { tr: { from: 'a'.repeat(64), by: 'machine', at: '2026-10-08T12:30:00.000Z' }, ar: { from: 'a'.repeat(64), by: 'machine', at: '2026-10-08T12:30:00.000Z' } } },
@@ -741,8 +736,8 @@ const heroWithMeta = Object.fromEntries(Object.entries(HERO_CONTENT).map(([key, 
 for (const lang of LANGS) {
   test(`homepage hero renders the same with or without translation state in ${lang}`, async (t) => {
     const expected = {
-      label: HERO_CONTENT.heroLabel[lang] || translations[lang].hero.label,
-      button: HERO_CONTENT.heroCtaPrimary[lang] || translations[lang].hero.ctaPrimary,
+      label: HERO_CONTENT.heroLabel[lang] || 'İstanbul · Beylikdüzü',
+      button: HERO_CONTENT.heroCtaPrimary[lang] || translations[lang].constructionPage.ctaPrimary,
     }
     const rendered = []
     for (const fields of [HERO_CONTENT, heroWithMeta]) {

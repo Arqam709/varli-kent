@@ -5,7 +5,9 @@ import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import api from '../lib/api'
 import PropertyCard from '../components/PropertyCard'
-import { assets } from '../assets/assets'
+import { useSiteSettings } from '../contexts/SiteSettingsContext'
+import { homeContacts, projectInfo, isListingPlatform } from '../lib/homeShowcase.js'
+import useHomeProjects from './useHomeProjects'
 import { useLanguage } from '../contexts/LanguageContext'
 import usePageContent from '../lib/usePageContent'
 import { sectionBackground } from '../lib/pageContentResolve'
@@ -13,6 +15,7 @@ import { C } from '../contexts/ThemeContext'
 import useSeo from '../lib/useSeo'
 import { enquiryCopy, revisedCopy } from '../lib/enquiry'
 import './homeEnquiry.css'
+import './homeSections.css'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -41,12 +44,6 @@ const vp = { once: true, margin: '-60px' }
 const showSamples = import.meta.env.DEV || import.meta.env.VITE_VERCEL_ENV === 'preview'
 const metrics = showSamples ? { projects: '200+', clients: '500+', satisfaction: 97 } : null
 
-const Spinner = () => (
-  <div className="flex justify-center py-20">
-    <div className="h-8 w-8 animate-spin rounded-full border-2 border-t-transparent" style={{ borderColor: C.green, borderTopColor: 'transparent' }} />
-  </div>
-)
-
 const GoldRule = ({ dark = false, className = '' }) => (
   <div className={`flex items-center justify-center gap-3 ${className}`}>
     <div style={{ width: 48, height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.7))' }} />
@@ -69,56 +66,18 @@ const SVC_ICONS = {
   interior:     <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" /></svg>,
 }
 const SVC_KEYS  = ['architecture', 'interior', 'renovation', 'construction', 'realestate']
-const serviceName = (t, key, language) =>
-  language === 'tr' && key === 'interior' ? 'İç Mimarlık' : t.services.items[key].label
 const SVC_HREFS = { realestate: '/properties', architecture: '/architecture', construction: '/construction', renovation: '/renovation', interior: '/interior-design' }
 
-const TRUST_PATHS = {
-  trusted:       'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z',
-  local:         'M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z',
-  endtoend:      'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
-  international: 'M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129',
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════════
-   PINNED HERO — GSAP ScrollTrigger
-   ═══════════════════════════════════════════════════════════════════════════════ */
-// Section order and background bands as this page actually renders them.
-// Note the deliberate same-tone runs: process -> projects -> stats are all
-// dark, and testimonials -> partners are both light. computeBands treats an
-// adjacent same-tone pair as intentional and leaves it alone, so with every
-// section visible the page is identical to before.
-const SECTION_ORDER = ['services', 'about', 'process', 'trust', 'browse', 'featured', 'projects', 'stats', 'testimonials', 'partners', 'cta']
+// Keep the display order in sync with CMS band computation. The consultation
+// between stats and the studio has its own fixed architectural background.
+const SECTION_ORDER = ['services', 'projects', 'stats', 'about', 'trust', 'process', 'partners', 'testimonials', 'browse', 'featured', 'cta']
 const DEFAULT_BANDS = {
-  services: 'dark',
-  about: 'light',
-  browse: 'dark',
-  trust: 'light',
-  process: 'dark',
-  featured: 'light',
-  projects: 'dark',
-  stats: 'dark',
-  testimonials: 'light',
-  partners: 'light',
-  cta: 'dark',
+  services: 'dark', projects: 'light', stats: 'dark', about: 'light', trust: 'dark',
+  process: 'light', partners: 'light', testimonials: 'light', browse: 'dark', featured: 'light', cta: 'dark',
 }
-
-// The exact colour each section renders today. featured (C.marble) and
-// projects (C.darkGrey) are deliberately NOT the canonical pair — keeping the
-// originals is what stops the CMS from flattening the design when nothing is
-// hidden.
 const SECTION_BG = {
-  services: C.charcoal,
-  about: C.softWhite,
-  browse: C.charcoal,
-  trust: C.softWhite,
-  process: C.charcoal,
-  featured: C.marble,
-  projects: C.darkGrey,
-  stats: C.charcoal,
-  testimonials: C.softWhite,
-  partners: C.softWhite,
-  cta: C.charcoal,
+  services: C.charcoal, projects: C.marble, stats: C.darkGrey, about: C.softWhite, trust: C.charcoal,
+  process: C.marble, partners: C.softWhite, testimonials: C.marble, browse: C.charcoal, featured: C.marble, cta: C.charcoal,
 }
 const CANONICAL_BG = { dark: C.charcoal, light: C.softWhite }
 
@@ -154,8 +113,8 @@ function PinnedHero({ t, cms, language, prefersReducedMotion, showServices }) {
         scrollTrigger: {
           trigger: sectionRef.current,
           start: 'top top',
-          end: '+=200%',
-          scrub: 1.4,
+          end: '+=90%',
+          scrub: 0.7,
           pin: true,
           anticipatePin: 1,
         },
@@ -227,8 +186,7 @@ function PinnedHero({ t, cms, language, prefersReducedMotion, showServices }) {
         <div ref={headlineRef} style={{ willChange: 'transform, opacity' }}>
           <h1 style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.7rem, 5vw, 4.2rem)', lineHeight: 1.14, fontWeight: 700, color: C.marble, textShadow: '0 2px 18px rgba(0,0,0,0.45)', maxWidth: 'min(94vw, 960px)' }}>
             {title[0]}<br />
-            {title[1]}<br />
-            {title[2]}
+            {title[1]}{' '}{title[2]}
           </h1>
         </div>
 
@@ -252,7 +210,7 @@ function PinnedHero({ t, cms, language, prefersReducedMotion, showServices }) {
             {SVC_KEYS.map(key => (
               <Link key={key} to={SVC_HREFS[key]} className="vk-shortcut">
                 <span aria-hidden="true">{SVC_ICONS[key]}</span>
-                {serviceName(t, key, language)}
+                {t.services.items[key].label}
                 <svg className="vk-forward" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M5 19 19 5M6 5h13v13" />
                 </svg>
@@ -309,7 +267,7 @@ function PinnedHero({ t, cms, language, prefersReducedMotion, showServices }) {
           <p style={{ color: C.gold, fontSize: 'clamp(0.58rem, 1.5vw, 0.82rem)', letterSpacing: '0.45em', textTransform: 'uppercase', fontWeight: 500 }}>
             {/* The five service names, from the same labels the service cards use. */}
             {SVC_KEYS
-              .map(key => serviceName(t, key, language))
+              .map(key => t.services.items[key].label)
               .filter(Boolean)
               .join(' \u00a0·\u00a0 ')}
           </p>
@@ -344,9 +302,10 @@ function useFeaturedCards() {
 }
 
 function FeaturedCarousel({ loading, featured, t, cms, navigate, C, mv, vp, SectionLabel, bgColor, dark }) {
-  const [idx, setIdx] = useState(0)
+  const [position, setIdx] = useState(0)
   const cardsVisible = useFeaturedCards()
   const maxIdx = Math.max(0, featured.length - Math.floor(cardsVisible))
+  const idx = Math.min(position, maxIdx)
   const showArrows = featured.length > Math.floor(cardsVisible)
 
   if (loading) return (
@@ -358,8 +317,11 @@ function FeaturedCarousel({ loading, featured, t, cms, navigate, C, mv, vp, Sect
   )
   if (!featured || featured.length === 0) return null
 
-  const cardWidthPct = 100 / cardsVisible
+  const cardWidthPct = 100 / Math.min(featured.length, cardsVisible)
   const gapPx = 24
+  const cardWidth = showArrows
+    ? `${cardWidthPct}%`
+    : `calc(${cardWidthPct}% - ${gapPx * (featured.length - 1) / featured.length}px)`
   const translateX = idx > 0 ? `calc(-${idx} * (${cardWidthPct}% + ${gapPx}px))` : '0'
 
   return (
@@ -383,7 +345,7 @@ function FeaturedCarousel({ loading, featured, t, cms, navigate, C, mv, vp, Sect
           <div style={{ overflow: 'hidden' }}>
             <div style={{ display: 'flex', gap: gapPx, transform: `translateX(${translateX})`, transition: 'transform 400ms cubic-bezier(0.22,1,0.36,1)', willChange: 'transform' }}>
               {featured.map((p) => (
-                <div key={p._id} style={{ flex: `0 0 ${cardWidthPct}%`, minWidth: 0 }}>
+                <div key={p._id} style={{ flex: `0 0 ${cardWidth}`, minWidth: 0 }}>
                   <PropertyCard property={p} />
                 </div>
               ))}
@@ -392,20 +354,20 @@ function FeaturedCarousel({ loading, featured, t, cms, navigate, C, mv, vp, Sect
 
           {/* Right fog */}
           {showArrows && idx < maxIdx && (
-            <div style={{ position: 'absolute', top: 0, right: '1rem', width: '4rem', height: '100%', background: `linear-gradient(to right, transparent, ${C.marble})`, pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', top: 0, right: '1rem', width: '4rem', height: '100%', background: `linear-gradient(to right, transparent, ${bgColor || C.marble})`, pointerEvents: 'none' }} />
           )}
         </div>
 
         {/* Navigation */}
         {showArrows && (
           <div className="mt-8 flex items-center justify-center gap-4">
-            <button onClick={() => setIdx(i => Math.max(0, i - 1))} disabled={idx === 0} aria-label={t.common?.previous}
+            <button onClick={() => setIdx(Math.max(0, idx - 1))} disabled={idx === 0} aria-label={t.common?.previous}
               className="flex h-11 w-11 items-center justify-center rounded-full border transition-all cursor-pointer disabled:opacity-25"
               style={{ borderColor: 'rgba(var(--vk-dark-rgb), 0.2)', backgroundColor: C.charcoal, color: '#fff' }}>
               ←
             </button>
             <span className="text-xs tracking-widest" style={{ color: C.muted }}>{idx + 1} / {maxIdx + 1}</span>
-            <button onClick={() => setIdx(i => Math.min(maxIdx, i + 1))} disabled={idx >= maxIdx} aria-label={t.common?.next}
+            <button onClick={() => setIdx(Math.min(maxIdx, idx + 1))} disabled={idx >= maxIdx} aria-label={t.common?.next}
               className="flex h-11 w-11 items-center justify-center rounded-full border transition-all cursor-pointer disabled:opacity-25"
               style={{ borderColor: 'rgba(var(--vk-dark-rgb), 0.2)', backgroundColor: C.charcoal, color: '#fff' }}>
               →
@@ -426,13 +388,12 @@ function FeaturedCarousel({ loading, featured, t, cms, navigate, C, mv, vp, Sect
   )
 }
 
-function PartnersMarquee({ nameColor }) {
-  const [partners, setPartners] = useState([])
-  useEffect(() => { api.get('/partners').then(r => setPartners(r.data.partners || [])).catch(() => {}) }, [])
+function PartnersMarquee({ partners, nameColor }) {
+  const reduce = useReducedMotion()
   if (!partners.length) return null
 
   const LOOP_THRESHOLD = 5
-  const shouldLoop = partners.length > LOOP_THRESHOLD
+  const shouldLoop = !reduce && partners.length > LOOP_THRESHOLD
   const track = shouldLoop ? [...partners, ...partners] : partners
   const duration = Math.max(partners.length * 4, 18)
   // Fewer logos get much more room to breathe; the strip only shrinks once
@@ -444,7 +405,7 @@ function PartnersMarquee({ nameColor }) {
       <div className="flex flex-col items-center gap-5 px-10 shrink-0">
         <div className="flex items-center justify-center transition-transform duration-300 hover:scale-105" style={{ height: boxSize, width: boxSize * (pr.circular ? 1 : 1.7) }}>
           <img
-            src={pr.logo}
+            src={pr.logo} loading="lazy"
             alt={pr.name}
             className={pr.circular ? 'h-full w-full rounded-full object-cover ring-1 ring-black/10' : 'max-h-full max-w-full object-contain'}
           />
@@ -476,20 +437,36 @@ function PartnersMarquee({ nameColor }) {
   )
 }
 
+// Decorative elevation for the consultation block. No project data or measurements.
+function BuildingStudy() {
+  return (
+    <svg className="vk-study" viewBox="0 0 470 390" fill="none" stroke="currentColor" strokeWidth="1.1" aria-hidden="true">
+      <g opacity=".36" strokeDasharray="5 6">
+        {[62, 123, 184, 245, 306, 367, 428].map(x => <path key={x} d={'M' + x + ' 23v339'} />)}
+        {[60, 110, 160, 210, 260, 310].map(y => <path key={y} d={'M21 ' + y + 'h428'} />)}
+      </g>
+      <path strokeWidth="1.6" d="M14 341H454M62 341V135L245 58l125 44v239M245 58v283M54 131l191-81 133 47-8 5M264 56V33l39 14v25" />
+      <path d="M60 135l-6-4m5 8 186-78 127 45M184 341V86M200 341V80M213 341V74M228 341V67M62 136v205M305 341V80" />
+      {Array.from({ length: 5 }, (_, i) => {
+        const top = 147 + 37 * i
+        const apex = 78 + 49 * i
+        const side = 122 + 41 * i
+        return (
+          <g key={i}>
+            <path d={`M62 ${top} 245 ${apex} 370 ${side}m0 7-125 ${apex - side}L62 ${top + 7}`} />
+            <path d={`M76 ${top + 8}v19l92 ${(apex - top) * .52}v-21ZM106 ${top + 9 + (apex - top) * .23}v19m31 ${(apex - top) * .17}v-20`} />
+            <path d={`M259 ${apex + 17}v22l32 ${(side - apex) * .26}v-22ZM318 ${(apex + side) / 2 + 18}v21l39 ${(side - apex) * .31}v-21Z`} />
+          </g>
+        )
+      })}
+      <path d="M62 332l183-10 125 8M75 341v-30l93-9v39M114 341v-34M130 341v-35M271 341v-41l20 1v40M320 341v-35l37 4v31M45 363h345M62 354v17m183-17v17m125-17v17" />
+      <path opacity=".65" d="M394 340v-5l32-26m-32 13-15-16m15-10 12-24m-12-15 1 83M38 342v-55m-14 5 14 17 10-12" />
+      <g strokeWidth=".8"><ellipse cx="397" cy="277" rx="27" ry="55"/><ellipse cx="418" cy="300" rx="22" ry="36"/><ellipse cx="36" cy="302" rx="18" ry="33"/></g>
+    </svg>
+  )
+}
+
 export default function HomePage() {
-  /*
-   * This replaces a hand-rolled document.title + description effect that used
-   * to live further down this component. Two writers on the same tags would
-   * have raced — and only the ad-hoc one ran, so og:/twitter:/canonical never
-   * matched what the tab said.
-   *
-   * The title is the donor's, which composes with the "| VarliKent" suffix
-   * useSeo appends; the old title did not. The description is CURRENT's own,
-   * kept rather than replaced by the donor line: it names the full service
-   * range, and the donor's wording is already this site's default description,
-   * so copying it here would make the home page indistinguishable from every
-   * page that sets none.
-   */
   const { t, language } = useLanguage()
   useSeo({
     title: t.seo.home,
@@ -500,335 +477,129 @@ export default function HomePage() {
   const navigate = useNavigate()
   const mv       = useMotionVariants()
   const copy = enquiryCopy[language] || enquiryCopy.en
-  const { get: cms, isSectionVisible, bandFor } = usePageContent('home', SECTION_ORDER, DEFAULT_BANDS)
+  const { get: cms, isSectionVisible, bandFor, loading: loadingPage } = usePageContent('home', SECTION_ORDER, DEFAULT_BANDS)
   const bg = (key) => sectionBackground(key, bandFor(key), DEFAULT_BANDS, SECTION_BG, CANONICAL_BG)
   const isDark = (key) => bandFor(key) === 'dark'
   const fg = (key) => (isDark(key) ? C.marble : C.charcoal)
   const fgMuted = (key) => (isDark(key) ? C.mutedOnDark : C.muted)
-  const fgFaint = (key) => (isDark(key) ? C.faintOnDark : 'rgba(30,30,28,0.45)')
   const prefersReducedMotion = useReducedMotion()
-
-  const scrollToServices = () => {
-  const servicesSection = document.getElementById('services')
-
-  if (servicesSection) {
-    servicesSection.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-    })
-  }
-}
+  const { settings } = useSiteSettings()
+  const contacts = homeContacts(settings)
+  const { marker, projects } = useHomeProjects(!loadingPage && isSectionVisible('projects'), settings)
+  const [showAll, setShowAll] = useState(false)
 
   const [featured,  setFeatured]  = useState([])
-  const [saleCount, setSaleCount] = useState(0)
-  const [rentCount, setRentCount] = useState(0)
+  const [saleCount, setSaleCount] = useState(null)
+  const [rentCount, setRentCount] = useState(null)
   const [loading,   setLoading]   = useState(true)
   const [reviews,   setReviews]   = useState([])
+  const [partners, setPartners] = useState([])
+  const references = partners.filter(partner => !isListingPlatform(partner))
+  const platforms = partners.filter(isListingPlatform)
 
   useEffect(() => {
-    Promise.all([
-      api.get('/properties?featured=true&limit=6').catch(() => ({ data: { properties: [] } })),
-      api.get('/properties/sale').catch(() => ({ data: { count: 0 } })),
-      api.get('/properties/rent').catch(() => ({ data: { count: 0 } })),
-    ]).then(([f, s, r]) => {
-      setFeatured(f.data.properties || [])
-      setSaleCount(s.data.count || 0)
-      setRentCount(r.data.count || 0)
-    }).finally(() => setLoading(false))
-    api.get('/reviews').then(r => setReviews(r.data.reviews || [])).catch(() => {})
+    const controller = new AbortController()
+    const { signal } = controller
+    const read = (path, apply) => api.get(path, { signal })
+      .then(({ data }) => { if (!signal.aborted) apply(data) })
+      .catch(() => {}) // Hide unavailable content independently.
+    read('/properties?featured=true&limit=6', data => setFeatured(data.properties || []))
+      .finally(() => { if (!signal.aborted) setLoading(false) })
+    read('/properties/sale', data => setSaleCount(data.count ?? null))
+    read('/properties/rent', data => setRentCount(data.count ?? null))
+    read('/reviews', data => setReviews((data.reviews || []).filter(item => item?.visible !== false && item?.text)))
+    read('/partners', data => setPartners((data.partners || []).filter(item => item?.visible !== false && item?.name)))
+    return () => controller.abort()
   }, [])
 
   return (
     <>
       <style>{`@keyframes vk-pulse { 0%,100%{transform:scaleY(0);opacity:0} 50%{transform:scaleY(1);opacity:1} }`}</style>
 
-      <main className="w-full overflow-x-hidden" style={{ backgroundColor: C.marble }}>
+      <main className="vk-home w-full overflow-x-hidden" style={{ backgroundColor: C.marble }}>
 
         {/* ── HERO ── */}
         <PinnedHero t={t} cms={cms} language={language} showServices={isSectionVisible('services')} prefersReducedMotion={prefersReducedMotion} />
 
-        {/* ── SERVICES — dark charcoal + green glow ── */}
+        {/* ── SERVICES ── */}
         {isSectionVisible('services') && (
-        <section id="services" aria-label={t.nav?.services} style={{ backgroundColor: bg('services')}} className="relative overflow-hidden">
-          <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: 'radial-gradient(ellipse 90% 60% at 50% 0%, rgba(var(--vk-green-rgb), 0.30) 0%, transparent 65%)' }} />
-          <div style={{ height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.6), transparent)' }} />
-          <div className="relative mx-auto max-w-7xl px-6 py-28">
-            <motion.div initial="hidden" whileInView="show" viewport={vp} variants={stagger(0.09)} className="mb-16 text-center">
-              <motion.div variants={mv.fadeIn()}><SectionLabel dark={isDark('services')}>{cms('servicesLabel', t.services?.label || 'What We Do')}</SectionLabel></motion.div>
-              <div className="overflow-hidden">
-                <motion.h2 variants={mv.clipReveal(0.05)} style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.9rem, 4vw, 2.8rem)', color: fg('services'), lineHeight: 1.15 }}>
-                  {cms('servicesHeading', t.services?.heading || 'Five Services. One Company.')}
-                </motion.h2>
+          <section id="services" aria-label={t.nav?.services} style={{ backgroundColor: bg('services'), color: fg('services') }}>
+            <div className="vk-wrap vk-services">
+              <div>
+                <p className="vk-kicker">{cms('servicesLabel', t.services.label)}</p>
+                <h2>{cms('servicesHeading', t.services.heading)}</h2>
+                <p className="vk-lede">{cms('servicesSubheading', t.services.subheading)}</p>
               </div>
-              <motion.p variants={mv.slideUp(0.12)} className="mx-auto mt-4 max-w-xl text-sm leading-relaxed" style={{ color: fgMuted('services') }}>
-                {cms('servicesSubheading', t.services?.subheading || 'From the first sketch to the final sale — we cover every stage of the property lifecycle.')}
-              </motion.p>
-            </motion.div>
-
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-              {SVC_KEYS.map((key, i) => (
-                <motion.div key={key} initial="hidden" whileInView="show" viewport={vp} variants={mv.slideUp(i * 0.08)}>
-                  <Link to={SVC_HREFS[key]} className="group flex h-full flex-col gap-5 rounded-2xl p-7 transition-all duration-300 hover:-translate-y-1 cursor-pointer" style={{ backgroundColor: isDark('services') ? 'rgba(255,255,255,0.05)' : '#fff', border: '1px solid rgba(var(--vk-green-rgb), 0.18)', boxShadow: isDark('services') ? '0 2px 16px rgba(0,0,0,0.25)' : '0 2px 16px rgba(0,0,0,0.06)' }}>
-                    <span style={{ color: C.green }} className="transition-colors duration-300 group-hover:text-[#C9A35A]">{SVC_ICONS[key]}</span>
-                    <div className="flex-1">
-                      <h3 style={{ fontFamily: 'Cinzel, serif', fontSize: '0.85rem', color: fg('services') }} className="mb-2 transition-colors duration-300 group-hover:text-[#C9A35A]">
-                        {serviceName(t, key, language)}
-                      </h3>
-                      <p className="text-xs leading-relaxed" style={{ color: fgFaint('services') }}>{t.services?.items?.[key]?.desc || ''}</p>
+              <div className="vk-rows">
+                {SVC_KEYS.map(key => (
+                  <Link key={key} to={SVC_HREFS[key]} className="vk-service-row">
+                    <span aria-hidden="true">{SVC_ICONS[key]}</span>
+                    <div>
+                      <h3>{t.services.items[key].label}</h3>
+                      <p>{t.services.items[key].desc}</p>
                     </div>
-                    <span className="flex items-center gap-1.5 text-[10px] font-semibold tracking-widest uppercase transition-all duration-300 group-hover:translate-x-1" style={{ color: C.gold }}>
-                      {key === 'realestate' ? cms('heroCtaSecondary', t.hero.ctaSecondary) : t.services.learnMore}
-                      <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+                    <span className="vk-row-end">
+                      {key === 'realestate' && <small>{cms('heroCtaSecondary', t.hero.ctaSecondary)}</small>}
+                      <span aria-hidden="true">↗</span>
                     </span>
                   </Link>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-          <div style={{ height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.4), transparent)' }} />
-        </section>
-        )}
-
-        {/* ── ABOUT / WHO WE ARE — soft white bg ── */}
-        {isSectionVisible('about') && (
-        <section aria-label={t.accessibility?.aboutSection} style={{ backgroundColor: bg('about')}}>
-          <div style={{ height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.53), transparent)' }} />
-          <div className="mx-auto max-w-7xl px-6 py-32">
-            <div className="mx-auto max-w-3xl text-center">
-              <motion.div initial="hidden" whileInView="show" viewport={vp} variants={stagger(0.08)}>
-                <motion.div variants={mv.fadeIn()}><SectionLabel dark={isDark('about')}>{cms('aboutLabel', t.about?.label || 'Who We Are')}</SectionLabel></motion.div>
-                <div className="overflow-hidden mb-6">
-                  <motion.h2 variants={mv.clipReveal(0.05)} style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.8rem, 3.8vw, 2.6rem)', color: fg('about'), lineHeight: 1.18 }}>
-                    {cms('aboutHeading', t.about?.heading || "Istanbul's Complete Property Company")}
-                  </motion.h2>
-                </div>
-                <motion.p variants={mv.slideUp(0.1)} className="mb-4 leading-relaxed text-sm" style={{ color: fgMuted('about') }}>
-                  {cms('aboutBody1', t.about?.body1 || "VarliKent is Istanbul's full-service property company. We don't just find properties — we design them, build them, renovate them, and bring them to life with exceptional interior work.")}
-                </motion.p>
-                <motion.p variants={mv.slideUp(0.16)} className="mb-10 leading-relaxed text-sm" style={{ color: fgMuted('about') }}>
-                  {cms('aboutBody2', t.about?.body2 || 'Founded with a vision to unify the property lifecycle under one trusted name, we serve homeowners, developers, and investors seeking excellence at every stage.')}
-                </motion.p>
-                <motion.div variants={mv.slideUp(0.22)}>
-                  <Link to="/about" className="inline-flex items-center gap-2 rounded-full px-9 py-3.5 text-xs font-semibold uppercase tracking-widest transition-all duration-300 hover:opacity-85"
-                    style={{ backgroundColor: C.deepGreen, color: '#fff' }}>
-                    {cms('aboutCta', t.about?.cta || 'Our Story')}
-                    <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-                  </Link>
-                </motion.div>
-              </motion.div>
-            </div>
-          </div>
-        </section>
-        )}
-
-        {/* ── PROCESS — charcoal bg ── */}
-        {isSectionVisible('process') && (
-        <section id="process" aria-label={t.process?.label} style={{ backgroundColor: bg('process')}} className="relative overflow-hidden">
-          <div style={{ height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.33), transparent)' }} />
-          <div className="absolute inset-0 pointer-events-none" style={{ backgroundImage: `linear-gradient(rgba(var(--vk-gold-rgb), 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--vk-gold-rgb), 0.04) 1px, transparent 1px)`, backgroundSize: '52px 52px' }} />
-
-          <div className="relative mx-auto max-w-7xl px-6 py-32">
-            <motion.div initial="hidden" whileInView="show" viewport={vp} variants={stagger(0.09)} className="mb-20 text-center">
-              <motion.div variants={mv.fadeIn()}><SectionLabel dark={isDark('process')}>{cms('processLabel', t.process?.label || 'How We Work')}</SectionLabel></motion.div>
-              <div className="overflow-hidden">
-                <motion.h2 variants={mv.clipReveal(0.05)} style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.9rem, 4vw, 2.8rem)', color: fg('process') }}>
-                  {cms('processHeading', t.process?.heading || 'From Vision to Handover')}
-                </motion.h2>
-              </div>
-            </motion.div>
-
-            <div className="relative">
-              <div className="absolute top-10 left-0 right-0 hidden lg:block h-px" style={{ background: 'linear-gradient(to right, transparent 3%, rgba(var(--vk-gold-rgb), 0.2) 12%, rgba(var(--vk-gold-rgb), 0.2) 88%, transparent 97%)' }} />
-              <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-5">
-                {(t.process?.steps || [
-                  { num: '01', title: 'Consult',           desc: 'We listen to your vision, brief and budget — then map a clear path forward.' },
-                  { num: '02', title: 'Design',            desc: 'Our architects craft plans balancing beauty, function and long-term value.' },
-                  { num: '03', title: 'Build',             desc: "Our construction teams deliver to Istanbul's highest quality standards." },
-                  { num: '04', title: 'Renovate & Finish', desc: 'Precision renovation and premium interior fit-out transforms every space.' },
-                  { num: '05', title: 'Sell or Rent',      desc: 'Our real estate team places your property with the right buyers and tenants.' },
-                ]).map((step, i) => (
-                  <motion.article key={step.num} initial="hidden" whileInView="show" viewport={vp} variants={mv.slideUp(i * 0.1)} className="relative flex flex-col">
-                    <div className="relative mb-7">
-                      <span style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(3rem, 5.5vw, 4.5rem)', fontWeight: 700, lineHeight: 1, color: 'rgba(var(--vk-gold-rgb), 0.13)', userSelect: 'none', display: 'block' }}>{step.num}</span>
-                      <div className="absolute bottom-2 left-0 h-px w-8" style={{ backgroundColor: C.gold, opacity: 0.55 }} />
-                    </div>
-                    <h3 style={{ fontFamily: 'Cinzel, serif', fontSize: '0.85rem', color: fg('process') }} className="mb-3">{step.title}</h3>
-                    <p className="text-xs leading-relaxed" style={{ color: fgMuted('process') }}>{step.desc}</p>
-                  </motion.article>
                 ))}
               </div>
             </div>
-          </div>
-          <div style={{ height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.53), transparent)' }} />
-        </section>
+          </section>
         )}
 
-        {/* ── WHY VARLIKENT — soft white bg ── */}
-        {isSectionVisible('trust') && (
-        <section aria-label={t.trust?.label} style={{ backgroundColor: bg('trust')}}>
-          <div style={{ height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.53), transparent)' }} />
-          <div className="mx-auto max-w-7xl px-6 py-32">
-            <div className="grid gap-20 lg:grid-cols-2 items-center">
-
-              <motion.div initial="hidden" whileInView="show" viewport={vp} variants={mv.slideLeft()} className="relative">
-                <div className="overflow-hidden rounded-2xl" style={{ border: `1px solid rgba(var(--vk-gold-rgb), 0.18)`, boxShadow: '0 8px 40px rgba(var(--vk-dark-rgb), 0.10)' }}>
-                  <img src={cms('trustImage', '/images/why-villa.png')} alt={t.trust?.imageAlt} className="h-full w-full object-cover" loading="lazy" />
+        {/* ── FEATURED PROJECTS ── */}
+        <div ref={marker} aria-hidden="true" />
+        {isSectionVisible('projects') && projects.length > 0 && (
+          <section id="projects" aria-label={t.projects?.heading} style={{ backgroundColor: bg('projects'), color: fg('projects') }}>
+            <div className="vk-wrap">
+              <div className="vk-heading">
+                <div>
+                  <p className="vk-kicker">{cms('projectsLabel', t.projects.label)}</p>
+                  <h2>{cms('projectsHeading', t.projects.heading)}</h2>
                 </div>
-              </motion.div>
-
-              <motion.div initial="hidden" whileInView="show" viewport={vp} variants={stagger(0.08)} className="lg:pl-8">
-                <motion.div variants={mv.fadeIn()}><SectionLabel dark={isDark('trust')}>{cms('trustLabel', t.trust?.label || 'Why VarliKent')}</SectionLabel></motion.div>
-                <div className="overflow-hidden mb-6">
-                  <motion.h2 variants={mv.clipReveal(0.05)} style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.7rem, 3.6vw, 2.4rem)', color: fg('trust'), lineHeight: 1.22 }}>
-                    {cms('trustHeading', t.trust?.heading || 'A refined approach to property — from design to delivery.')}
-                  </motion.h2>
-                </div>
-                <motion.p variants={mv.slideUp(0.10)} className="mb-10 leading-relaxed text-sm" style={{ color: fgMuted('trust') }}>
-                  {cms('trustBody', t.trust?.body || 'We bring together market intelligence, architectural expertise, and exceptional service — guiding clients through every stage.')}
-                </motion.p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {Object.entries(t.trust?.points || {}).map(([key, pt], i) => (
-                    <motion.div key={key} variants={mv.slideUp(i * 0.07)} className="flex gap-4 p-5 rounded-xl transition-all duration-300 hover:shadow-md"
-                      style={{ backgroundColor: '#fff', border: `1px solid rgba(var(--vk-green-rgb), 0.12)`, boxShadow: '0 1px 8px rgba(var(--vk-dark-rgb), 0.04)' }}>
-                      <svg className="h-5 w-5 shrink-0 mt-0.5" style={{ color: C.green }} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d={TRUST_PATHS[key]} /></svg>
-                      <div>
-                        <h4 style={{ fontFamily: 'Cinzel, serif', fontSize: '0.78rem', color: C.charcoal }} className="mb-1">{pt.title}</h4>
-                        <p className="text-xs leading-relaxed" style={{ color: C.muted }}>{pt.desc}</p>
+                <p className="vk-lede">{cms('projectsSubtitle', t.projects.subtitle)}</p>
+              </div>
+              <div className="vk-work" id="home-work">
+                {projects.slice(0, showAll ? projects.length : 3).map(item => {
+                  const label = t.services.items[item.service].label
+                  const { title, caption, detail, video } = projectInfo(item, language, label)
+                  return (
+                    <details className="vk-project" key={item.url}>
+                      <summary title={t.services?.explore}>
+                        <span className="vk-photo">
+                          {video
+                            ? <video src={item.url} preload="metadata" muted playsInline aria-hidden="true" />
+                            : <img src={item.url} alt="" loading="lazy" decoding="async" />}
+                          <span className="vk-tag">{label}</span>
+                        </span>
+                        <span className="vk-project-title">{title}<span aria-hidden="true" /></span>
+                      </summary>
+                      <div className="vk-detail">
+                        {video
+                          ? <video src={item.url} controls preload="none" playsInline aria-label={title} />
+                          : <img src={item.cropUrl || item.url} alt={caption || title} loading="lazy"
+                              onError={e => { if (e.currentTarget.getAttribute('src') !== item.url) e.currentTarget.src = item.url }} />}
+                        {caption && <p>{caption}</p>}
+                        {detail && <p>{detail}</p>}
+                        <Link className="vk-text-link" to={SVC_HREFS[item.service]}>{label} <span aria-hidden="true">↗</span></Link>
                       </div>
-                    </motion.div>
-                  ))}
-                </div>
-              </motion.div>
-            </div>
-          </div>
-        </section>
-        )}
-
-        {/* ── FOR SALE / RENT — dark charcoal + green glow ── */}
-        {isSectionVisible('browse') && (
-        <section aria-label={t.accessibility?.browseSection} style={{ backgroundColor: bg('browse')}} className="relative overflow-hidden">
-          <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: `radial-gradient(ellipse 80% 70% at 50% 50%, rgba(var(--vk-green-rgb), 0.28) 0%, transparent 65%)` }} />
-          <div style={{ height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.6), transparent)' }} />
-          <div className="relative mx-auto max-w-7xl px-6 py-28">
-            <motion.div initial="hidden" whileInView="show" viewport={vp} variants={stagger(0.09)} className="mb-14 text-center">
-              <motion.div variants={mv.fadeIn()}><SectionLabel dark={isDark('browse')}>{cms('browseLabel', t.browse?.label || 'Browse By Type')}</SectionLabel></motion.div>
-              <div className="overflow-hidden">
-                <motion.h2 variants={mv.clipReveal(0.05)} style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.9rem, 4vw, 2.8rem)', color: fg('browse') }}>
-                  {cms('browseHeading', t.browse?.heading || 'For Sale or Rent')}
-                </motion.h2>
+                    </details>
+                  )
+                })}
               </div>
-            </motion.div>
-
-            <div className="grid gap-6 md:grid-cols-2">
-              {/* Sale */}
-              <motion.div initial="hidden" whileInView="show" viewport={vp} variants={mv.slideLeft()} onClick={() => navigate('/buy')}
-                className="group relative cursor-pointer overflow-hidden rounded-2xl p-12 transition-all duration-300 hover:-translate-y-1"
-                style={{ backgroundColor: isDark('browse') ? 'rgba(255,255,255,0.05)' : '#fff', border: '1px solid rgba(var(--vk-green-rgb), 0.25)', boxShadow: isDark('browse') ? '0 4px 24px rgba(0,0,0,0.3)' : '0 4px 24px rgba(0,0,0,0.08)' }}>
-                <div className="absolute -top-10 -right-10 h-44 w-44 rounded-full opacity-20 blur-3xl transition-opacity duration-300 group-hover:opacity-40" style={{ backgroundColor: C.green }} />
-                <svg className="relative h-10 w-10 mb-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: C.green }}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 12l9-9 9 9M5 10v9a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1v-9" /></svg>
-                <h3 style={{ fontFamily: 'Cinzel, serif', fontSize: '1.4rem', color: fg('browse') }} className="mb-3">{cms('browseSaleTitle', t.browse?.sale?.title || 'Properties for Sale')}</h3>
-                <p className="text-sm leading-relaxed mb-8" style={{ color: fgMuted('browse') }}>{cms('browseSaleDesc', t.browse?.sale?.desc || 'Invest in Istanbul — from city apartments to Bosphorus villas.')}</p>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs" style={{ color: fgFaint('browse') }}>{saleCount} {cms('browseListings', t.browse?.listings || 'listings')}</span>
-                  <span className="flex items-center gap-2 rounded-full px-6 py-2.5 text-xs font-semibold uppercase tracking-widest text-white transition-all duration-300 group-hover:opacity-85" style={{ backgroundColor: C.green }}>
-                    {cms('browseSaleBtn', t.browse?.sale?.btn || 'Explore Sales')}
-                    <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-                  </span>
-                </div>
-              </motion.div>
-
-              {/* Rent */}
-              <motion.div initial="hidden" whileInView="show" viewport={vp} variants={mv.slideRight()} onClick={() => navigate('/rent')}
-                className="group relative cursor-pointer overflow-hidden rounded-2xl p-12 transition-all duration-300 hover:-translate-y-1"
-                style={{ backgroundColor: isDark('browse') ? 'rgba(255,255,255,0.05)' : '#fff', border: '1px solid rgba(var(--vk-gold-rgb), 0.25)', boxShadow: isDark('browse') ? '0 4px 24px rgba(0,0,0,0.3)' : '0 4px 24px rgba(0,0,0,0.08)' }}>
-                <div className="absolute -top-10 -right-10 h-44 w-44 rounded-full opacity-20 blur-3xl transition-opacity duration-300 group-hover:opacity-40" style={{ backgroundColor: C.gold }} />
-                <svg className="relative h-10 w-10 mb-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: C.gold }}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" /></svg>
-                <h3 style={{ fontFamily: 'Cinzel, serif', fontSize: '1.4rem', color: fg('browse') }} className="mb-3">{cms('browseRentTitle', t.browse?.rent?.title || 'Properties for Rent')}</h3>
-                <p className="text-sm leading-relaxed mb-8" style={{ color: fgMuted('browse') }}>{cms('browseRentDesc', t.browse?.rent?.desc || "Flexible rental options across Istanbul's most sought-after neighbourhoods.")}</p>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs" style={{ color: fgFaint('browse') }}>{rentCount} {cms('browseListings', t.browse?.listings || 'listings')}</span>
-                  <span className="flex items-center gap-2 rounded-full px-6 py-2.5 text-xs font-semibold uppercase tracking-widest text-white transition-all duration-300 group-hover:opacity-85" style={{ backgroundColor: C.gold }}>
-                    {cms('browseRentBtn', t.browse?.rent?.btn || 'Explore Rentals')}
-                    <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-                  </span>
-                </div>
-              </motion.div>
+              {projects.length > 3 && (
+                <button type="button" className="vk-more" aria-expanded={showAll} aria-controls="home-work"
+                  onClick={() => {
+                    if (showAll) document.getElementById('projects')?.scrollIntoView({ block: 'start' })
+                    setShowAll(!showAll)
+                  }}>
+                  {showAll ? t.homeExtras.less : cms('projectsViewAll', t.projects.viewAll)}
+                </button>
+              )}
             </div>
-          </div>
-          <div style={{ height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.4), transparent)' }} />
-        </section>
-        )}
-
-        {/* ── FEATURED PROPERTIES — marble bg carousel ── */}
-        {isSectionVisible('featured') && (
-        <FeaturedCarousel
-          loading={loading}
-          featured={featured}
-          t={t}
-          cms={cms}
-          bgColor={bg('featured')}
-          dark={isDark('featured')}
-          navigate={navigate}
-          C={C}
-          mv={mv}
-          vp={vp}
-          SectionLabel={SectionLabel}
-        />
-        )}
-
-        {/* ── FEATURED PROJECTS — dark grey bg ── */}
-        {isSectionVisible('projects') && (
-        <section aria-label={t.projects?.heading} style={{ backgroundColor: bg('projects')}} className="relative overflow-hidden">
-          <div style={{ height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.53), transparent)' }} />
-          <div className="mx-auto max-w-7xl px-6 py-32">
-            <motion.div initial="hidden" whileInView="show" viewport={vp} variants={stagger(0.09)} className="mb-14 text-center">
-              <motion.div variants={mv.fadeIn()}><SectionLabel dark={isDark('projects')}>{cms('projectsLabel', t.projects?.label || 'Our Work')}</SectionLabel></motion.div>
-              <div className="overflow-hidden">
-                <motion.h2 variants={mv.clipReveal(0.05)} style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.9rem, 4vw, 2.8rem)', color: fg('projects') }}>
-                  {cms('projectsHeading', t.projects?.heading || 'Selected Projects')}
-                </motion.h2>
-              </div>
-              <motion.p variants={mv.slideUp(0.12)} className="mx-auto mt-4 max-w-xl text-sm leading-relaxed" style={{ color: fgMuted('projects') }}>
-                {cms('projectsSubtitle', t.projects?.subtitle || 'A glimpse into the spaces we have designed, built and transformed across Istanbul.')}
-              </motion.p>
-            </motion.div>
-
-            <div className="grid gap-6 md:grid-cols-3">
-              {[
-                { key: 'architecture', image: '/images/floor-plan.png',    href: '/architecture',    variant: mv.slideLeft() },
-                { key: 'interior',     image: '/images/interior-main.png', href: '/interior-design', variant: mv.slideUp() },
-                { key: 'construction', image: '/images/construction.png',  href: '/construction',    variant: mv.slideRight() },
-              ].map(({ key, image, href, variant }) => {
-                const item = t.projects?.items?.[key] || {}
-                return (
-                  <motion.article key={key} initial="hidden" whileInView="show" viewport={vp} variants={variant}
-                    className="group relative overflow-hidden rounded-2xl" style={{ aspectRatio: '3/4', minHeight: 280, border: `1px solid rgba(var(--vk-gold-rgb), 0.12)` }}>
-                    <img src={image} alt={item.label || key} className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" loading="lazy" />
-                    <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(var(--vk-dark-rgb), 0.96) 0%, rgba(var(--vk-dark-rgb), 0.45) 50%, rgba(var(--vk-dark-rgb), 0.05) 100%)' }} />
-                    <div className="absolute inset-0 flex flex-col justify-end p-8">
-                      <span className="mb-3 inline-block rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-widest" style={{ backgroundColor: 'rgba(var(--vk-green-rgb), 0.87)', color: '#fff', width: 'fit-content' }}>{item.tag || key}</span>
-                      <h3 style={{ fontFamily: 'Cinzel, serif', fontSize: '1.2rem', color: C.marble }} className="mb-2">{item.label || key}</h3>
-                      <p className="mb-5 text-xs leading-relaxed" style={{ color: C.muted }}>{item.desc}</p>
-                      <Link to={href} className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest transition-all duration-300 group-hover:gap-3" style={{ color: C.gold }}>
-                        {t.services?.explore}
-                        <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-                      </Link>
-                    </div>
-                  </motion.article>
-                )
-              })}
-            </div>
-
-            <motion.div initial="hidden" whileInView="show" viewport={vp} variants={mv.slideUp(0.1)} className="mt-14 text-center">
-              <Link to="/architecture" className="inline-flex items-center gap-2 rounded-full px-9 py-3.5 text-xs font-semibold uppercase tracking-widest transition-all duration-300 hover:opacity-80"
-                style={{ border: '1px solid rgba(var(--vk-gold-rgb), 0.33)', color: fg('projects') }}>
-                {cms('projectsViewAll', t.projects?.viewAll || 'See All Projects')}
-                <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-              </Link>
-            </motion.div>
-          </div>
-          <div style={{ height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.53), transparent)' }} />
-        </section>
+          </section>
         )}
 
         {/* ── STATS — charcoal bg ── */}
@@ -852,11 +623,85 @@ export default function HomePage() {
           </section>
         )}
 
+        {/* ── URBAN RENEWAL ── */}
+        <section id="renewal" className="vk-renewal" aria-labelledby="renewal-heading">
+          <div className="vk-wrap">
+            <div>
+              <p className="vk-kicker">Beylikdüzü · Büyükçekmece</p>
+              <h2 id="renewal-heading">{t.homeExtras.renewalHeading}</h2>
+              <p className="vk-lede">{t.homeExtras.renewalBody}</p>
+              <Link className="vk-quote" to="/contact?interest=construction">
+                {t.homeExtras.renewalCta} <span aria-hidden="true">↗</span>
+              </Link>
+            </div>
+            <BuildingStudy />
+          </div>
+        </section>
+
+        {/* ── ABOUT / WHO WE ARE ── */}
+        {(isSectionVisible('about') || isSectionVisible('trust')) && (
+          <div className="vk-studio" id="studio">
+            {isSectionVisible('about') && (
+              <section aria-label={t.accessibility?.aboutSection} style={{ backgroundColor: bg('about'), color: fg('about') }}>
+                <div className="vk-studio-copy">
+                  <p className="vk-kicker">{cms('aboutLabel', t.about.label)}</p>
+                  <h2>{cms('aboutHeading', t.about.heading)}</h2>
+                  <p className="vk-lede">{cms('aboutBody1', t.about.body1)}</p>
+                  <p className="vk-lede">{cms('aboutBody2', t.about.body2)}</p>
+                  <div className="vk-actions">
+                    <Link className="vk-text-link" to="/team">{t.nav.team} ↗</Link>
+                    <Link className="vk-text-link" to="/about">{cms('aboutCta', t.about.cta)} ↗</Link>
+                  </div>
+                </div>
+              </section>
+            )}
+            {isSectionVisible('trust') && (
+              <section aria-label={t.trust?.label} className="vk-studio-image" style={{ backgroundColor: bg('trust') }}>
+                <img src={cms('trustImage', '/images/why-villa.png')} alt={t.trust?.imageAlt} loading="lazy" />
+                <div>
+                  <p className="vk-kicker">{cms('trustLabel', t.trust.label)}</p>
+                  <h3>{cms('trustHeading', t.trust.heading)}</h3>
+                  <p className="vk-lede">{cms('trustBody', t.trust.body)}</p>
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+
+        {/* ── PROCESS ── */}
+        {isSectionVisible('process') && (
+          <section id="process" aria-label={t.process?.label} style={{ backgroundColor: bg('process'), color: fg('process') }}>
+            <div className="vk-wrap">
+              <p className="vk-kicker">{cms('processLabel', t.process.label)}</p>
+              <h2>{cms('processHeading', t.process.heading)}</h2>
+              <ol className="vk-steps">
+                {t.process.steps.map(step => (
+                  <li key={step.num}>
+                    <span aria-hidden="true">{step.num}</span>
+                    <h3>{step.title}</h3>
+                    <p>{step.desc}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </section>
+        )}
+
+        {/* ── PARTNERS ── */}
+        {isSectionVisible('partners') && references.length > 0 && (
+          <section id="references" aria-label={t.accessibility?.partnersSection} style={{ backgroundColor: bg('partners'), color: fg('partners') }}>
+            <div className="vk-wrap vk-logos">
+              <h2>{cms('partnersLabel', t.partners.label)}</h2>
+              <PartnersMarquee partners={references} nameColor={fg('partners')} />
+            </div>
+          </section>
+        )}
+
         {/* ── TESTIMONIALS — soft white bg ── */}
         {isSectionVisible('testimonials') && reviews.length > 0 && (
-        <section aria-label={t.accessibility?.testimonialsSection} style={{ backgroundColor: bg('testimonials')}}>
+        <section id="reviews" aria-label={t.accessibility?.testimonialsSection} style={{ backgroundColor: bg('testimonials')}}>
           <div style={{ height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.53), transparent)' }} />
-          <div className="mx-auto max-w-7xl px-6 py-32">
+          <div className="mx-auto max-w-7xl px-6 py-20">
             <motion.div initial="hidden" whileInView="show" viewport={vp} variants={stagger(0.09)} className="mb-14 text-center">
               <motion.div variants={mv.fadeIn()}><SectionLabel dark={isDark('testimonials')}>{cms('testimonialsLabel', t.testimonials?.label || 'Client Stories')}</SectionLabel></motion.div>
               <div className="overflow-hidden">
@@ -874,13 +719,13 @@ export default function HomePage() {
                   variants={reviews.length < 3 ? mv.slideUp() : i === 0 ? mv.slideLeft() : i === 2 ? mv.slideRight() : mv.slideUp()}
                   className="flex flex-col rounded-2xl p-8" style={{ backgroundColor: '#fff', border: `1px solid rgba(var(--vk-gold-rgb), 0.12)`, boxShadow: '0 2px 20px rgba(var(--vk-dark-rgb), 0.06)' }}>
                   <div className="flex gap-1 mb-5">
-                    {Array.from({ length: item.rating || 5 }).map((_, j) => (
+                    {Array.from({ length: Math.max(0, Math.min(5, Number(item.rating) || 0)) }).map((_, j) => (
                       <svg key={j} className="h-3.5 w-3.5" style={{ color: C.gold }} fill="currentColor" viewBox="0 0 20 20">
                         <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                       </svg>
                     ))}
                   </div>
-                  <p className="mb-1.5 leading-none select-none text-5xl font-serif" style={{ color: 'rgba(var(--vk-gold-rgb), 0.19)' }}>"</p>
+
                   <p className="flex-1 text-sm leading-relaxed" style={{ color: C.muted }}>{item.text}</p>
                   <div className="mt-7 flex items-center gap-4 pt-5" style={{ borderTop: `1px solid rgba(var(--vk-gold-rgb), 0.12)` }}>
                     {item.avatar
@@ -899,58 +744,75 @@ export default function HomePage() {
         </section>
         )}
 
-        {/* ── PARTNERS — scrolling logo strip, white bg bracketed by gold lines ── */}
-        {isSectionVisible('partners') && (
-        <section aria-label={t.accessibility?.partnersSection} style={{ backgroundColor: bg('partners')}} className="relative">
-          <div style={{ height: 2, boxShadow: '0 0 12px rgba(var(--vk-gold-rgb), 0.6)', background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 1), transparent)' }} />
-          <div className="mx-auto max-w-6xl px-6 py-20">
-            <p className="mb-12 text-center text-sm md:text-base font-semibold uppercase tracking-[0.32em]" style={{ color: C.gold }}>
-              {cms('partnersLabel', t.partners?.label || 'Trusted By Leading Companies')}
-            </p>
-            <PartnersMarquee dark={false} nameColor={C.gold} />
-          </div>
-          <div style={{ height: 2, boxShadow: '0 0 12px rgba(var(--vk-gold-rgb), 0.6)', background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 1), transparent)' }} />
-        </section>
+        {/* ── FOR SALE / RENT ── */}
+        {isSectionVisible('browse') && (
+          <section id="listings" aria-label={t.accessibility?.browseSection} style={{ backgroundColor: bg('browse'), color: fg('browse') }}>
+            <div className="vk-wrap">
+              <p className="vk-kicker">{cms('browseLabel', t.browse.label)}</p>
+              <h2>{cms('browseHeading', t.browse.heading)}</h2>
+              <div className="vk-listings">
+                <Link to="/buy">
+                  <h3>{cms('browseSaleTitle', t.browse.sale.title)}</h3>
+                  <p>{cms('browseSaleDesc', t.browse.sale.desc)}</p>
+                  <span>{cms('browseSaleBtn', t.browse.sale.btn)} ↗</span>
+                  {saleCount != null && <small>{saleCount} {cms('browseListings', t.browse.listings)}</small>}
+                </Link>
+                <Link to="/rent">
+                  <h3>{cms('browseRentTitle', t.browse.rent.title)}</h3>
+                  <p>{cms('browseRentDesc', t.browse.rent.desc)}</p>
+                  <span>{cms('browseRentBtn', t.browse.rent.btn)} ↗</span>
+                  {rentCount != null && <small>{rentCount} {cms('browseListings', t.browse.listings)}</small>}
+                </Link>
+              </div>
+              {isSectionVisible('partners') && platforms.length > 0 && (
+                <div className="vk-platforms">
+                  <span>{t.homeExtras.platforms}</span>
+                  {platforms.map(p => p.link
+                    ? <a key={p._id} href={p.link} target="_blank" rel="noopener noreferrer">{p.name} ↗</a>
+                    : <strong key={p._id}>{p.name}</strong>)}
+                </div>
+              )}
+            </div>
+          </section>
         )}
 
-        {/* ── CTA — charcoal bg ── */}
-        {isSectionVisible('cta') && (
-        <section aria-label={t.accessibility?.ctaSection} className="relative overflow-hidden py-36" style={{ backgroundColor: bg('cta')}}>
-          <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: `radial-gradient(ellipse 80% 70% at 50% 50%, rgba(var(--vk-green-rgb), 0.28) 0%, transparent 65%)` }} />
-          <div style={{ height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.33), transparent)', position: 'absolute', top: 0, left: 0, right: 0 }} />
+        {/* ── FEATURED PROPERTIES — marble bg carousel ── */}
+        {isSectionVisible('featured') && !loading && featured.length > 0 && (
+        <FeaturedCarousel
+          loading={loading}
+          featured={featured}
+          t={t}
+          cms={cms}
+          bgColor={bg('featured')}
+          dark={isDark('featured')}
+          navigate={navigate}
+          C={C}
+          mv={mv}
+          vp={vp}
+          SectionLabel={SectionLabel}
+        />
+        )}
 
-          <div className="relative z-10 mx-auto max-w-3xl px-6 text-center">
-            <motion.div initial="hidden" whileInView="show" viewport={vp} variants={stagger(0.11)}>
-              <motion.div variants={mv.fadeIn()}><SectionLabel dark={isDark('cta')}>{t.cta.label}</SectionLabel></motion.div>
-              <div className="overflow-hidden mb-6">
-                <motion.h2 variants={mv.clipReveal(0.05)} style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(2rem, 4.8vw, 3rem)', color: fg('cta'), lineHeight: 1.16 }}>
-                  {cms('ctaHeading', t.cta?.heading || 'Ready to Start Your Project?')}
-                </motion.h2>
-              </div>
-              <motion.p variants={mv.slideUp(0.12)} className="mx-auto max-w-lg leading-relaxed text-sm" style={{ color: fgMuted('cta') }}>
-                {cms('ctaBody', t.cta?.body || 'Whether you are buying, building, renovating or designing — our team guides you from the first conversation to final delivery.')}
-              </motion.p>
-              <motion.div variants={mv.slideUp(0.20)} className="mt-12 flex flex-wrap items-center justify-center gap-5">
-                <button
-  type="button"
-  onClick={scrollToServices}
-  className="rounded-full px-11 py-4 text-xs font-semibold uppercase tracking-widest text-white transition-all duration-300 hover:opacity-85"
-  style={{
-    backgroundColor: C.green,
-    border: 'none',
-    cursor: 'pointer',
-  }}
->
-  {cms('ctaBrowse', t.cta?.browse || 'Explore Services')}
-</button>
-                <Link to="/contact" className="rounded-full border px-11 py-4 text-xs font-semibold uppercase tracking-widest transition-all duration-300 hover:opacity-75"
-                  style={{ borderColor: 'rgba(var(--vk-gold-rgb), 0.38)', color: fg('cta') }}>
-                  {cms('ctaContact', t.cta?.contact || 'Contact Us')}
+        {/* ── CTA ── */}
+        {isSectionVisible('cta') && (
+          <section id="quote" aria-label={t.accessibility?.ctaSection} className="vk-final" style={{ backgroundColor: bg('cta'), color: fg('cta') }}>
+            <div className="vk-wrap">
+              <p className="vk-kicker">{t.cta.label}</p>
+              <h2>{cms('ctaHeading', t.cta.heading)}</h2>
+              <p className="vk-lede">{cms('ctaBody', t.cta.body)}</p>
+              <div className="vk-actions">
+                <Link className="vk-quote" to="/contact?interest=general">
+                  {revisedCopy(cms('ctaBrowse', t.cta.browse), t.constructionPage.ctaPrimary, t.cta.browse, 'Explore Services')} ↗
                 </Link>
-              </motion.div>
-            </motion.div>
-          </div>
-        </section>
+                <Link className="vk-text-link" to="/contact">{cms('ctaContact', t.cta.contact)} ↗</Link>
+              </div>
+              <div className="vk-contacts">
+                {contacts.tel && <a href={contacts.tel}>{settings.phone}</a>}
+                {contacts.wa && <a href={contacts.wa} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>}
+                {contacts.map && <a href={contacts.map} target="_blank" rel="noopener noreferrer">{t.contactPage.viewOnMaps} ↗</a>}
+              </div>
+            </div>
+          </section>
         )}
 
       </main>

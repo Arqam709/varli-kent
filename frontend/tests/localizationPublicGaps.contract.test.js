@@ -560,7 +560,7 @@ test('10. the Settings theme picker shows the translated name, keyed by the them
 })
 
 // ── 11. Sample testimonials on the homepage ────────────────────────────────
-test('11. the testimonials shown before any review exists are translated in all six languages', async () => {
+test('11. legacy examples remain translated but only submitted reviews are rendered', async () => {
   const english = translations.en.testimonials.items
   assert.equal(english.length, 3)
 
@@ -577,7 +577,9 @@ test('11. the testimonials shown before any review exists are translated in all 
   }
 
   const source = await read('pages/HomePage.jsx')
-  assert.ok(source.includes('(reviews.length > 0 ? reviews.slice(0, 3) : t.testimonials.items)'))
+  assert.match(source, /isSectionVisible\('testimonials'\) && reviews\.length > 0/)
+  assert.ok(source.includes('reviews.slice(0, 3)'))
+  assert.ok(!source.includes('t.testimonials.items'))
 })
 
 // ── 12. About page defaults ────────────────────────────────────────────────

@@ -9,25 +9,23 @@ test.describe('Homepage', () => {
     await expect(hero).toBeVisible()
   })
 
-  test('hero has search bar with Buy/Rent toggle', async ({ page }) => {
+  test('the five hero shortcuts have distinct service routes', async ({ page }) => {
     await page.goto('/')
-    // Buy/Rent toggle buttons
-    const buyBtn = page.getByRole('button', { name: /buy/i })
-    const rentBtn = page.getByRole('button', { name: /rent/i })
-    await expect(buyBtn).toBeVisible()
-    await expect(rentBtn).toBeVisible()
-    // Click Rent
-    await rentBtn.click()
-    await expect(rentBtn).toHaveClass(/bg-\[#4b6741\]|text-white/)
+    const shortcuts = page.locator('.vk-home-hero .vk-shortcut')
+    await expect(shortcuts).toHaveCount(5)
+    const targets = ['/architecture', '/interior-design', '/renovation', '/construction', '/properties']
+    for (const [index, path] of targets.entries()) {
+      await expect(shortcuts.nth(index)).toBeVisible()
+      await expect(shortcuts.nth(index)).toHaveAttribute('href', path)
+    }
   })
 
-  test('search form submits without error', async ({ page }) => {
+  test('the renewal action opens a construction enquiry without submitting anything', async ({ page }) => {
     await page.goto('/')
-    const searchBtn = page.getByRole('button', { name: /search/i }).first()
-    await expect(searchBtn).toBeVisible()
-    await searchBtn.click()
-    // Should not navigate away or crash
-    await expect(page).toHaveURL('/')
+    await expect(page.locator('.vk-home-hero .vk-quote')).toHaveAttribute('href', '/contact?interest=general')
+    await page.locator('#renewal .vk-quote').click()
+    await expect(page).toHaveURL(/\/contact\?interest=construction$/)
+    await expect(page.locator('#interestType')).toHaveValue('Construction')
   })
 
   test('no JS console errors on load', async ({ page }) => {

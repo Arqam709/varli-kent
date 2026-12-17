@@ -146,14 +146,18 @@ test('2. HomePage CTA uses cta.label, with no English fallback', async () => {
   assert.ok(!source.includes('Get Started'))
 })
 
-test('2. the hero tagline is built from the translated service names, in their original order', async () => {
+test('2. the translated hero tagline follows the same service order as the links', async () => {
   const source = await read('pages/HomePage.jsx')
-  assert.match(source, /\['realestate', 'architecture', 'construction', 'renovation', 'interior'\]\s*\.map\(key => t\.services\?\.items\?\.\[key\]\?\.label\)/)
-
-  const compose = (lang) => ['realestate', 'architecture', 'construction', 'renovation', 'interior']
-    .map((key) => translations[lang].services.items[key].label).join(' · ')
-  assert.equal(compose('en'), 'Real Estate · Architecture · Construction · Renovation · Interior Design', 'English reads exactly as before')
-  assert.equal(compose('tr'), 'Gayrimenkul · Mimarlık · İnşaat · Renovasyon · İç Tasarım')
+  const list = source.match(/const SVC_KEYS\s*=\s*\[([^\]]+)\]/)
+  assert.ok(list)
+  const keys = [...list[1].matchAll(/'([a-z]+)'/g)].map(match => match[1])
+  assert.deepEqual(keys, ['architecture', 'interior', 'renovation', 'construction', 'realestate'])
+  assert.match(source, /SVC_KEYS\s*\.map\(key => t\.services\.items\[key\]\.label\)/)
+  for (const lang of LANGS) {
+    assert.ok(keys.every(key => isText(translations[lang].services.items[key].label)))
+  }
+  assert.deepEqual(keys.map(key => translations.tr.services.items[key].label),
+    ['Mimarlık', 'İç Mimarlık', 'Renovasyon', 'İnşaat', 'Gayrimenkul'])
 })
 
 test('2. homepage section labels and image alt text come from translations', async () => {

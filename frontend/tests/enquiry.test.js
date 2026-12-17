@@ -6,7 +6,6 @@ import { FALLBACK_CONTACT_INTERESTS as interests, CONTACT_INTEREST_LANGUAGES } f
 
 test('service links use active contact IDs and preserve server values', async () => {
   for (const [page, id, value] of [
-    ['Home', 'general', 'General'],
     ['Architecture', 'architecture', 'Architecture'],
     ['InteriorDesign', 'interior_design', 'Interior Design'],
     ['Renovation', 'renovation', 'Renovation'],
@@ -14,12 +13,19 @@ test('service links use active contact IDs and preserve server values', async ()
   ]) {
     const source = await readFile(new URL('../src/pages/' + page + 'Page.jsx', import.meta.url), 'utf8')
     const links = [...source.matchAll(/to="\/contact\?interest=([a-z_]+)"/g)]
-    assert.equal(links.length, page === 'Home' ? 1 : 2, page)
+    assert.equal(links.length, 2, page)
     for (const [, key] of links) {
       assert.equal(key, id)
       assert.equal(initialInterest([...interests].reverse(), key), value)
     }
   }
+})
+
+test('both home quote buttons use General and the renewal button uses Construction', async () => {
+  const src = await readFile(new URL('../src/pages/HomePage.jsx', import.meta.url), 'utf8')
+  const ids = [...src.matchAll(/to="\/contact\?interest=([a-z_]+)"/g)].map(match => match[1])
+  assert.deepEqual(ids, ['general', 'construction', 'general'])
+  assert.deepEqual(ids.map(key => initialInterest(interests, key)), ['General', 'Construction', 'General'])
 })
 
 test('a disabled, missing or invalid interest never becomes a submitted option', () => {
