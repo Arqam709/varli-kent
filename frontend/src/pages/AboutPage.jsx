@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { assets } from '../assets/assets'
+import './companyPages.css'
 import { publicAboutContent } from '../lib/aboutContent.js'
 import api from '../lib/api'
 import { useLanguage } from '../contexts/LanguageContext'
@@ -27,7 +27,7 @@ const defaultsFor = (copy) => ({
   team: DEFAULT_TEAM_NAMES.map((name, i) => ({ name, role: copy.teamRoles[i], avatar: '' })),
 })
 
-const isVideo = (url) => url && (url.includes('/video/') || /\.(mp4|mov|webm|avi)$/i.test(url))
+const isVideo = (url) => typeof url === 'string' && (url.includes('/video/') || /\.(mp4|mov|webm|avi)(?:[?#]|$)/i.test(url))
 
 const GoldDivider = () => (
   <div style={{ height: 1, background: 'linear-gradient(90deg, transparent, var(--vk-gold) 25%, var(--vk-gold) 75%, transparent)', opacity: 0.5 }} />
@@ -60,19 +60,19 @@ const AboutPage = () => {
   const { stats: sortedStats, team: sortedTeam, contentBlocks: sortedBlocks } = content
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: C.charcoal }}>
+    <div className="vk-company" style={{ minHeight: '100vh', backgroundColor: C.charcoal }}>
 
       {/* ── 1. Hero — DARK + green glow ───────────────────────────────────── */}
-      <section className="relative overflow-hidden pt-36 pb-24" style={{ backgroundColor: C.charcoal }}>
+      <section className="vk-company-intro relative overflow-hidden" style={{ backgroundColor: C.charcoal }}>
         <DarkGlow />
         <div className="relative z-10 container mx-auto px-6 text-center">
-          <p className="text-xs uppercase tracking-[0.5em] font-medium mb-4" style={{ color: C.gold }}>
+          <p className="vk-company-label" style={{ color: C.gold }}>
             {loc(content.heroLabel, defaults.heroLabel)}
           </p>
-          <h1 style={{ fontFamily: 'Cinzel, serif', color: C.marble }} className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight [overflow-wrap:anywhere]">
+          <h1 style={{ color: C.marble }}>
             {loc(content.heroHeading, defaults.heroHeading)}
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed" style={{ color: 'rgba(var(--vk-light-rgb, 246,243,237), 0.78)' }}>
+          <p className="vk-company-lede">
             {loc(content.heroSubtext, defaults.heroSubtext)}
           </p>
         </div>
@@ -83,12 +83,12 @@ const AboutPage = () => {
           <GoldDivider />
 
           {/* ── 2. Stats — WHITE ──────────────────────────────────────────────── */}
-          <section className="py-20" style={{ backgroundColor: C.softWhite }}>
+          <section className="py-7 md:py-12" style={{ backgroundColor: C.softWhite }}>
             <div className="container mx-auto px-6">
-              <div className="grid gap-px" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 10rem), 1fr))', background: 'rgba(var(--vk-dark-rgb), 0.06)' }}>
+              <div className="grid gap-px" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 8rem), 1fr))', background: 'rgba(var(--vk-dark-rgb), 0.06)' }}>
                 {sortedStats.map((s, i) => (
-                  <div key={i} className="px-3 py-10 text-center [overflow-wrap:anywhere]" style={{ backgroundColor: C.softWhite }}>
-                    <p style={{ fontFamily: 'Cinzel, serif', color: C.accent, fontSize: '2.5rem', lineHeight: 1 }} className="font-bold">
+                  <div key={i} className="px-3 py-5 md:py-8 text-center [overflow-wrap:anywhere]" style={{ backgroundColor: C.softWhite }}>
+                    <p style={{ fontFamily: 'Cinzel, serif', color: C.accent, fontSize: 'clamp(1.85rem, 5vw, 2.5rem)', lineHeight: 1 }} className="font-bold">
                       {s.value}
                     </p>
                     <p className="mt-3 text-sm tracking-wider uppercase" style={{ color: 'rgba(var(--vk-dark-rgb), 0.7)' }}>
@@ -105,14 +105,14 @@ const AboutPage = () => {
       <GoldDivider />
 
       {/* ── 3. Mission — DARK ────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden py-24" style={{ backgroundColor: C.charcoal }}>
-        <div className="relative z-10 container mx-auto px-6">
-          <div className="grid gap-16 lg:grid-cols-2 items-center">
+      <section className="vk-about-mission" style={{ backgroundColor: C.charcoal }}>
+        <div className="vk-company-wrap">
+          <div className="vk-company-split">
             <div>
-              <p className="text-xs uppercase tracking-[0.4em] font-medium mb-4" style={{ color: C.gold }}>
+              <p className="vk-company-label" style={{ color: C.gold }}>
                 {loc(content.missionLabel, defaults.missionLabel)}
               </p>
-              <h2 style={{ fontFamily: 'Cinzel, serif', color: C.marble }} className="text-3xl sm:text-4xl font-semibold leading-snug [overflow-wrap:anywhere]">
+              <h2 style={{ color: C.marble }}>
                 {loc(content.missionHeading, defaults.missionHeading)}
               </h2>
               <p className="mt-6 text-lg leading-8" style={{ color: 'rgba(var(--vk-light-rgb, 246,243,237), 0.8)' }}>
@@ -121,22 +121,22 @@ const AboutPage = () => {
               <p className="mt-4 leading-7" style={{ color: 'rgba(var(--vk-light-rgb, 246,243,237), 0.74)' }}>
                 {loc(content.missionParagraph2, defaults.missionParagraph2)}
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-6">
-                <Link to="/contact" className="inline-flex min-h-11 items-center rounded-full px-7 font-semibold transition-opacity hover:opacity-90" style={{ backgroundColor: C.gold, color: C.goldText }}>
+              <div className="vk-company-actions">
+                <Link to="/contact" className="vk-company-primary">
                   {t.nav.contact}
                 </Link>
-                <Link to="/team" className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4" style={{ color: C.marble }}>
+                <Link to="/team" className="vk-company-link">
                   {t.nav.team} <span aria-hidden="true">↗</span>
                 </Link>
               </div>
             </div>
-            <div className="overflow-hidden rounded-2xl shadow-2xl" style={{ border: '1px solid rgba(var(--vk-light-rgb, 246,243,237), 0.08)' }}>
+            <div className="vk-company-visual">
               {isVideo(content.missionImage) ? (
                 <video src={content.missionImage} autoPlay muted loop playsInline className="h-full w-full object-cover" style={{ aspectRatio: '4/3' }} />
               ) : (
                 <img
-                  src={content.missionImage || assets.brand_img}
-                  alt="Varlı Kent" loading="lazy"
+                  src={content.missionImage || '/images/interiorHero.webp'}
+                  alt={content.missionImage ? loc(content.missionHeading, defaults.missionHeading) : ''} loading="lazy"
                   className="h-full w-full object-cover"
                   style={{ aspectRatio: '4/3' }}
                 />
@@ -161,13 +161,13 @@ const AboutPage = () => {
           <div key={i}>
             <GoldDivider />
             <section
-              className={isDark ? 'relative overflow-hidden py-20' : 'py-20'}
+              className={isDark ? 'relative overflow-hidden py-12 md:py-20' : 'py-12 md:py-20'}
               style={{ backgroundColor: isDark ? C.charcoal : C.softWhite }}
             >
               {isDark && <DarkGlow />}
               <div className="relative z-10 container mx-auto px-6">
                 {hasImage ? (
-                  <div className="grid gap-16 lg:grid-cols-2 items-center">
+                  <div className="grid gap-8 lg:gap-16 lg:grid-cols-2 items-center">
                     {imgLeft && (
                       <div className="overflow-hidden rounded-2xl shadow-2xl" style={{ border: imgBorder }}>
                         {isVideo(block.image)
@@ -217,7 +217,7 @@ const AboutPage = () => {
 
       {/* ── Team — WHITE (light cards, dark text) ─────────────────────────── */}
       {sortedTeam.length > 0 && (
-        <section className="py-24" style={{ backgroundColor: C.softWhite }}>
+        <section className="py-12 md:py-24" style={{ backgroundColor: C.softWhite }}>
           <div className="container mx-auto px-6">
             <div className="mb-14 text-center">
               <p className="text-xs uppercase tracking-[0.4em] font-medium mb-4" style={{ color: C.accent }}>

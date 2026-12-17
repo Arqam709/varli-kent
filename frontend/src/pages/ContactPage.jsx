@@ -1,7 +1,7 @@
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { enquiryCopy, initialInterest } from '../lib/enquiry'
-import { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useEffect, useRef, useState } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { toast } from 'react-toastify'
 import api from '../lib/api'
 import { homeContacts } from '../lib/homeShowcase.js'
@@ -12,6 +12,7 @@ import usePageContent from '../lib/usePageContent'
 import useContactInterests from '../lib/useContactInterests'
 import { contactInterestLabel, findContactInterest } from '../lib/contactInterests.js'
 import { C } from '../contexts/ThemeContext'
+import './companyPages.css'
 
 const fadeUp = (delay = 0) => ({
   hidden: { opacity: 0, y: 32 },
@@ -40,6 +41,8 @@ const ContactPage = () => {
 function ContactContent({ requested }) {
   const { t, language } = useLanguage()
   const c = t.contactPage || {}
+  const reduceMotion = useReducedMotion()
+  const initial = reduceMotion ? false : 'hidden'
 
   // Contact has no toggleable sections. CMS overrides display copy only —
   // the interest vocabulary is the backend contract, not CMS content.
@@ -64,23 +67,29 @@ function ContactContent({ requested }) {
   ]
 
   const [form, setForm] = useState(emptyForm)
+  const choseInterest = useRef(false)
   const selection = findContactInterest(interests, form.interestType)
   const topic = selection?.id === 'general' ? '' : contactInterestLabel(selection, language)
   const whatsappText = language === 'tr'
     ? `Merhaba,${topic ? ' ' + topic + ' hakkında' : ''} ${isQuote ? 'teklif' : 'bilgi'} almak istiyorum.`
     : [topic, isQuote ? copy.message : c.heading].filter(Boolean).join(' — ')
 
-  // Keep user edits when the live list arrives. An unavailable choice falls
-  // back to an active interest, never an arbitrary value from the URL.
+  // An admin-defined URL topic may only appear after the live list arrives.
+  // Keep a visitor's choice whenever it is still an active option.
   useEffect(() => {
-    if (!interests.some((interest) => interest.value === form.interestType)) {
+    const available = interests.some((interest) => interest.value === form.interestType)
+    if (form.interestType !== preferred && (!available || !choseInterest.current)) {
       setForm((p) => ({ ...p, interestType: preferred }))
     }
   }, [interests, form.interestType, preferred])
   const [loading, setLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
-  const handleChange = (e) => setForm(p => ({ ...p, [e.target.name]: e.target.value }))
+  const handleChange = (e) => {
+    const { name, value } = e.target
+    if (name === 'interestType') choseInterest.current = true
+    setForm(p => ({ ...p, [name]: value }))
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -101,42 +110,36 @@ function ContactContent({ requested }) {
   const selectCls = inputCls + ' [&>option]:bg-[#1E1E1C] [&>option]:text-white'
 
   return (
-    <div className="min-h-screen pb-20" style={{ backgroundColor: C.charcoal, color: '#f5f0e8' }}>
+    <div className="vk-company vk-contact-page min-h-screen" style={{ backgroundColor: C.charcoal, color: '#f5f0e8' }}>
 
       {/* Header — DARK + green glow */}
-      <div className={isQuote ? 'relative overflow-hidden pt-24 pb-6' : 'relative overflow-hidden pt-28 pb-16'} style={{ backgroundColor: C.charcoal }}>
+      <div className="vk-company-intro relative overflow-hidden" data-quote={isQuote || undefined} style={{ backgroundColor: C.charcoal }}>
         <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse 90% 55% at 50% 0%, rgba(var(--vk-green-rgb), 0.22) 0%, transparent 65%)' }} />
         <div className="relative z-10 mx-auto max-w-7xl px-6 text-center">
-        <motion.p initial="hidden" animate="show" variants={fadeUp(0)}
-          style={{ color: C.gold, letterSpacing: '0.45em', fontSize: '0.68rem' }} className="mb-4 uppercase">
+        <motion.p initial={initial} animate="show" variants={fadeUp(0)}
+          style={{ color: C.gold }} className="vk-company-label">
           {cms('heroLabel', c.label || 'Get in Touch')}
         </motion.p>
-        <motion.h1 initial="hidden" animate="show" variants={fadeUp(0.07)}
-          style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(2rem, 5vw, 3.5rem)', color: '#f5f0e8' }}>
+        <motion.h1 initial={initial} animate="show" variants={fadeUp(0.07)}>
           {isQuote ? t.constructionPage.ctaPrimary : cms('heroHeading', c.heading || 'Contact VarliKent')}
         </motion.h1>
-        <motion.div initial="hidden" animate="show" variants={fadeUp(0.14)}
-          className="mx-auto my-6 flex items-center justify-center gap-3">
-          <div style={{ width: 32, height: 1, background: 'linear-gradient(to right, transparent, rgba(245,240,232,0.3))' }} />
-          <div style={{ width: 40, height: 1, backgroundColor: C.gold, opacity: 0.7 }} />
-          <div style={{ width: 32, height: 1, background: 'linear-gradient(to left, transparent, rgba(245,240,232,0.3))' }} />
-        </motion.div>
-        <motion.p initial="hidden" animate="show" variants={fadeUp(0.2)}
-          className="mx-auto max-w-xl text-slate-400 leading-relaxed">
+        <motion.p initial={initial} animate="show" variants={fadeUp(0.14)} className="vk-company-lede">
           {isQuote ? copy.hint : cms('heroSubtitle', c.subtitle)}
         </motion.p>
+        <a className="vk-contact-jump" href={isQuote ? '#contact-office' : '#contact-form'}>
+          {isQuote ? cms('officeLocationLabel', c.officeLocation) : c.formHeading} <span aria-hidden="true">↓</span>
+        </a>
         </div>
       </div>
 
       <div style={{ height: 1, background: 'linear-gradient(90deg, transparent, var(--vk-gold) 25%, var(--vk-gold) 75%, transparent)', opacity: 0.5 }} />
 
       {/* Contact content */}
-      <div className={isQuote ? 'pt-6 pb-4' : 'pt-16 pb-4'} style={{ backgroundColor: C.charcoal }}>
-      <div className="mx-auto max-w-7xl px-6">
-        <div className="grid gap-12 lg:grid-cols-5 items-start">
+      <div className="vk-company-wrap">
+        <div className="vk-contact-grid">
 
           {/* Left — contact info */}
-          <motion.div initial="hidden" whileInView="show" viewport={vp} variants={fromLeft} className="lg:col-span-2 space-y-4 min-w-0 [overflow-wrap:anywhere]">
+          <motion.div id="contact-office" tabIndex={-1} initial={initial} whileInView="show" viewport={vp} variants={fromLeft} className="vk-contact-office">
 
             {/* Address */}
             {address && <div className="rounded-2xl p-6" style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
@@ -151,7 +154,7 @@ function ContactContent({ requested }) {
                   <p className="text-xs uppercase tracking-widest text-slate-400 mb-1">{cms('officeLocationLabel', c.officeLocation || 'Main Branch')}</p>
                   <p className="text-white text-sm leading-relaxed">{address}</p>
                   {map && <a href={map} target="_blank" rel="noreferrer"
-                    className="mt-3 inline-flex items-center gap-1.5 text-xs text-[#C9A35A] hover:underline transition-colors cursor-pointer">
+                    className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm text-[#C9A35A] hover:underline transition-colors cursor-pointer">
                     {c.viewOnMaps}
                     <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
                   </a>}
@@ -210,7 +213,7 @@ function ContactContent({ requested }) {
                 {schedule.map(([day, time]) => (
                   <div key={day} className="flex flex-wrap justify-between gap-x-3 gap-y-1">
                     <dt className="text-slate-400">{day}</dt>
-                    <dd className="text-white tabular-nums whitespace-nowrap" dir={time ? 'ltr' : 'auto'}>{time || c.closed}</dd>
+                    <dd className="text-white tabular-nums" dir={time ? 'ltr' : 'auto'}>{time || c.closed}</dd>
                   </div>
                 ))}
               </dl>
@@ -218,16 +221,16 @@ function ContactContent({ requested }) {
           </motion.div>
 
           {/* Right — form */}
-          <motion.div initial="hidden" whileInView="show" viewport={vp} variants={fromRight} className={isQuote ? 'order-first lg:order-none lg:col-span-3' : 'lg:col-span-3'}>
+          <motion.div id="contact-form" tabIndex={-1} initial={initial} whileInView="show" viewport={vp} variants={fromRight} className={isQuote ? 'vk-contact-form vk-contact-first' : 'vk-contact-form'}>
             {submitted ? (
-              <div className="rounded-2xl p-12 text-center" style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(75,103,65,0.3)' }}>
+              <div role="status" className="rounded-2xl p-6 sm:p-12 text-center" style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(75,103,65,0.3)' }}>
                 <svg className="mx-auto h-16 w-16" style={{ color: C.accent }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 <h2 style={{ fontFamily: 'Cinzel, serif', fontSize: '1.6rem', color: '#f5f0e8' }} className="mt-5 mb-3">{cms('successHeading', c.successHeading || 'Message Sent')}</h2>
                 <p className="text-slate-400 text-sm leading-relaxed">{cms('successBody', c.successBody)}</p>
                 <button
-                  onClick={() => { setSubmitted(false); setForm(emptyForm) }}
+                  onClick={() => { choseInterest.current = false; setSubmitted(false); setForm(emptyForm) }}
                   className="mt-8 rounded-full px-8 py-3 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90 cursor-pointer"
                   style={{ backgroundColor: C.accent }}
                 >
@@ -235,7 +238,7 @@ function ContactContent({ requested }) {
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="rounded-2xl p-5 sm:p-8 space-y-5" style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+              <form onSubmit={handleSubmit} aria-busy={loading} aria-label={c.formHeading} className="rounded-2xl p-5 sm:p-8 space-y-5" style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
                 <div>
                   <label className="block mb-2 text-xs font-semibold uppercase tracking-widest text-slate-400" htmlFor="interestType">{cms('interestLabel', c.interestLabel || 'I am interested in')}</label>
                   <select id="interestType" name="interestType" value={form.interestType} onChange={handleChange} className={selectCls}>
@@ -274,12 +277,14 @@ function ContactContent({ requested }) {
                 >
                   {loading ? (c.sending || 'Sending...') : cms('sendBtn', c.sendBtn || 'Send Message')}
                 </button>
-                <p className="text-center text-xs text-slate-400">{c.responseNotice}</p>
+                <div className="vk-contact-note">
+                  <p>{c.responseNotice}</p>
+                  <Link to="/privacy" target="_blank" rel="noopener noreferrer">{t.privacyPolicy.title}</Link>
+                </div>
               </form>
             )}
           </motion.div>
         </div>
-      </div>
       </div>
     </div>
   )

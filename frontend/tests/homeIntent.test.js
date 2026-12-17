@@ -10,7 +10,7 @@ import {
 } from '../src/lib/contactInterests.js'
 
 const requests = {
-  selling: 'Selling', buying: 'Buying', valuation: 'Selling',
+  selling: 'Selling', buying: 'Buying', renting: 'Renting', valuation: 'Selling',
   architectural: 'Architecture', visualization: 'Interior Design',
   kitchen: 'Renovation', facade: 'Architecture',
 }
@@ -49,7 +49,7 @@ test('each shortcut uses an existing server value and a complete localized draft
 test('property requests prefer a dedicated category, then real estate, then general', () => {
   const generic = { id: 'general', value: 'General' }
   const estate = { id: 'real_estate', value: 'Agent enquiry' }
-  for (const key of ['selling', 'buying', 'valuation']) {
+  for (const key of ['selling', 'buying', 'renting', 'valuation']) {
     const intent = homeIntent('tr', key)
     const preferred = { id: intent.target, value: 'Custom property option' }
     assert.equal(intentInterest(intent, [generic, estate, preferred]), preferred)

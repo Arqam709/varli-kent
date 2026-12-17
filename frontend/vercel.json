@@ -24,6 +24,14 @@
     }
   ],
   "rewrites": [
+    { "source": "/architecture", "destination": "/pages/architecture.html" },
+    { "source": "/interior-design", "destination": "/pages/interior-design.html" },
+    { "source": "/construction", "destination": "/pages/construction.html" },
+    { "source": "/renovation", "destination": "/pages/renovation.html" },
+    { "source": "/properties", "destination": "/pages/properties.html" },
+    { "source": "/about", "destination": "/pages/about.html" },
+    { "source": "/team", "destination": "/pages/team.html" },
+    { "source": "/contact", "destination": "/pages/contact.html" },
     {
       "source": "/(.*)",
       "destination": "/"

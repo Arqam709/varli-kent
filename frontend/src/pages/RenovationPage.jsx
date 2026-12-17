@@ -1,6 +1,8 @@
 import ServiceBrief from '../components/ServiceBrief'
 import { useState, useEffect, useMemo } from 'react'
-import { motion } from 'framer-motion'
+import { serviceMeta } from '../lib/serviceMeta.js'
+import './interiorDesign.css'
+import './renovation.css'
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../contexts/LanguageContext'
 import usePageContent from '../lib/usePageContent'
@@ -109,111 +111,6 @@ const LIGHTING_MOOD_CONFIGS = [
   { id: 'night', filter: 'brightness(0.7) saturate(1.1)', tint: 'rgba(32,42,54,0.35)' },
 ]
 
-const RenovationStudio = ({ p, materials, wallFinishes, floorFinishes }) => {
-  const [reveal, setReveal] = useState(50)
-  const [material, setMaterial] = useState(() => materials.at(0) || null)
-  const [wall, setWall] = useState(() => (wallFinishes.at(1) || wallFinishes.at(0))?.color || '')
-  const [floor, setFloor] = useState(() => floorFinishes.at(0)?.color || '')
-  const [moodIdx, setMoodIdx] = useState(0)
-  const mood = LIGHTING_MOOD_CONFIGS[moodIdx]
-  const moodLabels = p.lightingMoods
-
-  useEffect(() => {
-    // A built-in material is the same one after a language change even though its name is not.
-    setMaterial(current => materials.find(item => (item.id && item.id === current?.id) || (item.name === current?.name && item.color === current?.color)) || materials.at(0) || null)
-    setWall(current => wallFinishes.some(item => item.color === current) ? current : (wallFinishes.at(1) || wallFinishes.at(0))?.color || '')
-    setFloor(current => floorFinishes.some(item => item.color === current) ? current : floorFinishes.at(0)?.color || '')
-  }, [materials, wallFinishes, floorFinishes])
-
-  return (
-    <div className="flex flex-col gap-10">
-      <div>
-        <p className="text-xs tracking-[0.3em] uppercase opacity-85 mb-4 text-center">{p.dragLabel}</p>
-        <div className="vk-room-slider relative w-full overflow-hidden rounded-xl select-none" style={{ height: 'clamp(15rem, 43vw, 23.75rem)', border: '1px solid rgba(255,255,255,0.08)' }}>
-          <div className="absolute inset-0" style={{
-            background: 'repeating-linear-gradient(0deg, #2a2a2a 0px, #2a2a2a 27px, #232323 28px)',
-            filter: 'grayscale(0.4) brightness(0.7)',
-          }}>
-            <div className="absolute right-4 top-4 rounded bg-black/70 px-3 py-2 text-xs tracking-widest text-white uppercase">{p.before}</div>
-          </div>
-          <div className="absolute inset-0 transition-[clip-path] duration-150"
-            style={{
-              clipPath: `inset(0 ${100 - reveal}% 0 0)`,
-              background: `linear-gradient(135deg, ${material?.color || C.gold} 0%, ${wall || C.softWhite} 55%, ${floor || C.charcoal} 100%)`,
-              filter: mood.filter,
-            }}>
-            <div className="absolute inset-0" style={{ backgroundColor: mood.tint }} />
-            <div className="absolute left-4 top-4 rounded bg-black/70 px-3 py-2 text-xs tracking-widest text-white uppercase">{p.after}</div>
-          </div>
-          <div className="absolute top-0 bottom-0 pointer-events-none" style={{ left: `${reveal}%`, width: 2, backgroundColor: C.gold }} />
-          <input type="range" dir="ltr" min={0} max={100} value={reveal} onChange={(e) => setReveal(Number(e.target.value))}
-            className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize" aria-label={p.revealSlider} />
-          <div className="absolute pointer-events-none flex items-center justify-center rounded-full h-9 w-9"
-            style={{ left: `${reveal}%`, top: '50%', transform: 'translate(-50%, -50%)', backgroundColor: C.gold, border: `2px solid ${C.charcoal}` }}>
-            <svg className="h-4 w-4 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l-4 3 4 3m8-6l4 3-4 3" />
-            </svg>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div>
-          <p className="text-xs tracking-[0.3em] uppercase opacity-85 mb-4">{p.materialLabel}</p>
-          <div className="flex flex-wrap gap-2">
-            {materials.map((m, index) => (
-              <button key={`material-swatch-${index}`} onClick={() => setMaterial(m)} aria-label={m.name} aria-pressed={material?.name === m.name && material?.color === m.color} title={m.name}
-                className="h-9 w-9 rounded-full cursor-pointer transition-transform hover:scale-110"
-                style={{ backgroundColor: m.color, outline: material?.name === m.name && material?.color === m.color ? `2px solid ${C.gold}` : '1px solid rgba(255,255,255,0.15)', outlineOffset: 2 }} />
-            ))}
-          </div>
-        </div>
-        <div>
-          <p className="text-xs tracking-[0.3em] uppercase opacity-85 mb-4">{p.wallLabel}</p>
-          <div className="flex flex-wrap gap-2">
-            {wallFinishes.map((f, index) => (
-              <button key={`wall-finish-${index}`} onClick={() => setWall(f.color)} aria-label={f.label} aria-pressed={wall === f.color} title={f.label}
-                className="h-9 w-9 rounded-full cursor-pointer transition-transform hover:scale-110"
-                style={{ backgroundColor: f.color, outline: wall === f.color ? `2px solid ${C.gold}` : '1px solid rgba(255,255,255,0.15)', outlineOffset: 2 }} />
-            ))}
-          </div>
-        </div>
-        <div>
-          <p className="text-xs tracking-[0.3em] uppercase opacity-85 mb-4">{p.floorLabel}</p>
-          <div className="flex flex-wrap gap-2">
-            {floorFinishes.map((f, index) => (
-              <button key={`floor-finish-${index}`} onClick={() => setFloor(f.color)} aria-label={f.label} aria-pressed={floor === f.color} title={f.label}
-                className="h-9 w-9 rounded-full cursor-pointer transition-transform hover:scale-110"
-                style={{ backgroundColor: f.color, outline: floor === f.color ? `2px solid ${C.gold}` : '1px solid rgba(255,255,255,0.15)', outlineOffset: 2 }} />
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div>
-        <p className="text-xs tracking-[0.3em] uppercase opacity-85 mb-4 text-center">{p.lightingLabel}</p>
-        <div className="flex flex-wrap justify-center gap-2">
-          {moodLabels.map((label, i) => (
-            <button key={i} onClick={() => setMoodIdx(i)} aria-pressed={moodIdx === i}
-              className={`px-4 py-2 text-xs tracking-wider uppercase cursor-pointer transition-colors ${
-                moodIdx === i ? 'border' : 'opacity-85 border border-current/30 hover:opacity-100'
-              }`}
-              style={moodIdx === i ? { color: C.goldText, backgroundColor: C.gold, borderColor: C.gold } : {}}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-const fadeUp = { hidden: { opacity: 0, y: 30 }, visible: { opacity: 1, y: 0, transition: { duration: 0.7 } } }
-
-const GoldDivider = () => (
-  <div style={{ height: 1, background: 'linear-gradient(90deg, transparent, var(--vk-gold) 25%, var(--vk-gold) 75%, transparent)', opacity: 0.5 }} />
-)
-
 const SECTION_ORDER = ['transform', 'studio', 'palette', 'services', 'showroom', 'cta']
 const DEFAULT_BANDS = {
   transform: 'light',
@@ -236,221 +133,365 @@ const CANONICAL_BG = { dark: C.charcoal, light: C.softWhite }
 
 export default function RenovationPage() {
   const { t, language } = useLanguage()
+  const p = t.renovationPage
+  const { get: cms, isSectionVisible, bandFor } = usePageContent('renovation', SECTION_ORDER, DEFAULT_BANDS)
+  const bg = (key) => sectionBackground(key, bandFor(key), DEFAULT_BANDS, SECTION_BG, CANONICAL_BG)
+  const fg = (key) => (bandFor(key) === 'dark' ? C.textLight : C.charcoal)
+  const heading = cms('heroHeading', p.h1)
+  const subtitle = cms('heroSubtitle', p.subtitle)
+  const meta = useMemo(() => serviceMeta('renovation', heading, subtitle), [heading, subtitle])
   useSeo({
     title: t.seo.renovation,
     description: t.seoDescriptions.renovation,
     language,
     path: '/renovation',
+    ...meta,
   })
-  const p = t.renovationPage
-  const { get: cms, isSectionVisible, bandFor } = usePageContent('renovation', SECTION_ORDER, DEFAULT_BANDS)
-  const bg = (key) => sectionBackground(key, bandFor(key), DEFAULT_BANDS, SECTION_BG, CANONICAL_BG)
-  const fg = (key) => (bandFor(key) === 'dark' ? C.textLight : C.charcoal)
-  const fgMuted = (key) => (bandFor(key) === 'dark' ? C.mutedOnDark : C.muted)
+
   const { settings } = useSiteSettings()
   const [images, setImages] = useState([])
-  const [loadingImages, setLoadingImages] = useState(true)
-  const { materials, wallFinishes, floorFinishes } = useStudioPalette('renovation', t.studioPalette)
-
+  const palette = useStudioPalette('renovation', t.studioPalette)
+  const showroomEnabled = isSectionVisible('showroom') && settings?.showroomEnabled?.renovation !== false
   useEffect(() => {
-    api.get('/showroom/renovation')
-      .then(r => setImages(Array.isArray(r.data?.images) ? r.data.images.filter(item => item?.visible !== false && item?.url) : []))
-      .catch(() => setImages([]))
-      .finally(() => setLoadingImages(false))
-  }, [])
-
-  const showroomEnabled = settings?.showroomEnabled?.renovation !== false && images.length > 0
+    if (!showroomEnabled) return
+    const controller = new AbortController()
+    const { signal } = controller
+    api.get('/showroom/renovation', { signal })
+      .then(({ data }) => {
+        if (signal.aborted) return
+        const list = Array.isArray(data?.images) ? data.images : []
+        setImages(list.filter(item => item?.visible !== false && typeof item?.url === 'string' && item.url.trim()))
+      })
+      .catch(() => { if (!signal.aborted) setImages([]) })
+    return () => controller.abort()
+  }, [showroomEnabled])
 
   return (
-    <div className="vk-service-page" style={{ minHeight: '100vh', backgroundColor: C.charcoal }}>
-
-      {/* Hero – DARK */}
-      <section className="vk-service-hero relative flex flex-col items-center justify-center px-6 text-center overflow-hidden"
-        style={{ backgroundColor: C.charcoal, position: 'relative', overflow: 'hidden' }}>
-        <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse 90% 55% at 50% 0%, rgba(var(--vk-green-rgb), 0.22) 0%, transparent 65%)' }} />
-        <div className="absolute inset-0 blueprint-grid opacity-10 pointer-events-none" />
-        <motion.div initial="hidden" animate="visible" variants={{ visible: { transition: { staggerChildren: 0.12 } } }}
-          className="relative z-10 flex flex-col items-center gap-6 max-w-4xl">
-          <motion.p variants={fadeUp} style={{ letterSpacing: '0.25em', color: C.gold, fontSize: '0.75rem', textTransform: 'uppercase' }}>
-            {cms('heroLabel', p.label)}
-          </motion.p>
-          <motion.h1 variants={fadeUp}>
-            {cms('heroHeading', p.h1)}
-          </motion.h1>
-          <motion.p variants={fadeUp} className="max-w-lg text-lg leading-relaxed" style={{ color: 'rgba(246,243,237,0.83)' }}>{cms('heroSubtitle', p.subtitle)}</motion.p>
-          <motion.div variants={fadeUp} className="w-full flex flex-wrap gap-3 justify-center mt-2">
-            <Link to="/contact?interest=renovation" style={{ backgroundColor: C.gold, color: '#000' }}
-              className="px-8 py-3 font-semibold tracking-wider uppercase text-sm hover:opacity-90 transition-opacity">
-              {cms('heroCtaPrimary', p.ctaPrimary)}
-            </Link>
-            {isSectionVisible('studio') && <a href="#renovation-studio" className="px-8 py-3 border border-white/20 text-white tracking-wider uppercase text-sm hover:border-white/50 transition-colors">
-              {cms('heroCtaSecondary', p.ctaSecondary)}
-            </a>}
-          </motion.div>
-        </motion.div>
+    <div className="vk-service-page vi-page" lang={language}>
+      <section className="vk-service-hero vi-hero" data-vr-hero="">
+        <img className="vi-hero-photo" src="/images/renovationHero.webp" alt="" fetchPriority="high" width="1536" height="1024" />
+        <div className="vi-wrap">
+          <div className="vi-intro">
+            <p className="vi-label">{cms('heroLabel', p.label)}</p>
+            <h1>{heading}</h1>
+            <p className="vi-subtitle">{subtitle}</p>
+            <div className="vi-actions">
+              <Link to="/contact?interest=renovation" className="vi-button vi-primary">
+                {cms('heroCtaPrimary', p.ctaPrimary)}<span aria-hidden="true">↗</span>
+              </Link>
+              {isSectionVisible('studio') && (
+                <a href="#renovation-studio" className="vi-button vi-secondary">
+                  {cms('heroCtaSecondary', p.ctaSecondary)}<span aria-hidden="true">↓</span>
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
       </section>
 
-      {isSectionVisible('transform') && <GoldDivider />}
-
-      {/* Before / After – WHITE */}
       {isSectionVisible('transform') && (
-      <section className="py-16 md:py-28 px-6" style={{ backgroundColor: bg('transform'), color: fg('transform'), position: 'relative' }}>
-        <div className="max-w-5xl mx-auto">
-          <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
-            style={{ color: bandFor('transform') === 'dark' ? C.gold : C.deepGreen, letterSpacing: '0.24em', fontSize: '0.76rem', textTransform: 'uppercase' }} className="mb-3 text-center">
-            {cms('transformLabel', p.transformLabel)}
-          </motion.p>
-          <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}
-            style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.5rem, 3.5vw, 2.2rem)', color: fg('transform'), marginBottom: '3rem' }} className="text-center">
-            {cms('transformHeading', p.transformHeading)}
-          </motion.h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <motion.div initial={{ opacity: 0, x: -20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}
-              className="p-8 rounded-xl" style={bandFor('transform') === 'dark' ? { backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' } : { backgroundColor: '#fff', border: '1px solid rgba(30,30,28,0.08)' }}>
-              <p className="text-xs tracking-[0.3em] uppercase mb-5" style={{ color: fgMuted('transform') }}>{cms('beforeTitle', p.before)}</p>
-              <ul className="space-y-3">
-                {p.beforeItems.map((item, i) => (
-                  <li key={item} className="flex items-center gap-3" style={{ color: fgMuted('transform') }}>
-                    <span className="w-px h-4 block" style={{ backgroundColor: 'rgba(30,30,28,0.2)' }} />{cms(`beforeItem${i + 1}`, item)}
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-            <motion.div initial={{ opacity: 0, x: 20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}
-              className="p-8 rounded-xl" style={bandFor('transform') === 'dark' ? { backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(var(--vk-gold-rgb), 0.4)' } : { backgroundColor: '#fff', border: '1px solid rgba(var(--vk-gold-rgb), 0.3)' }}>
-              <p className="text-xs tracking-[0.3em] uppercase mb-5" style={{ color: C.gold }}>{cms('afterTitle', p.after)}</p>
-              <ul className="space-y-3">
-                {p.afterItems.map((item, i) => (
-                  <li key={item} className="flex items-center gap-3" style={{ color: fg('transform') }}>
-                    <span className="w-px h-4 block" style={{ backgroundColor: C.gold }} />{cms(`afterItem${i + 1}`, item)}
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-      )}
-
-      {isSectionVisible('studio') && <GoldDivider />}
-
-      {/* Renovation Studio – DARK */}
-      {isSectionVisible('studio') && (
-      <section id="renovation-studio" className="py-16 md:py-28 px-6"
-        style={{ color: fg('studio'), backgroundColor: bg('studio'), position: 'relative', overflow: 'hidden' }}>
-        <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse 90% 55% at 50% 0%, rgba(var(--vk-green-rgb), 0.22) 0%, transparent 65%)' }} />
-        <div className="max-w-4xl mx-auto relative z-10">
-          <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
-            style={{ color: bandFor('studio') === 'dark' ? C.gold : C.deepGreen, letterSpacing: '0.24em', fontSize: '0.76rem', textTransform: 'uppercase' }} className="mb-3 text-center">
-            {cms('studioLabel', p.studioLabel)}
-          </motion.p>
-          <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}
-            style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.4rem, 3.5vw, 2rem)', color: fg('studio'), marginBottom: '0.75rem' }} className="text-center">
-            {cms('studioHeading', p.studioHeading)}
-          </motion.h2>
-          <p className="text-center opacity-85 text-sm mb-10">{cms('studioDesc', p.studioDesc)}</p>
-          <motion.div initial={{ opacity: 0, scale: 0.98 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
-            <RenovationStudio p={p} materials={materials} wallFinishes={wallFinishes} floorFinishes={floorFinishes} />
-          </motion.div>
-        </div>
-      </section>
-      )}
-
-      {isSectionVisible('palette') && <GoldDivider />}
-
-      {/* Material Palette – WHITE */}
-      {isSectionVisible('palette') && (
-      <section className="py-16 md:py-28 px-6" style={{ backgroundColor: bg('palette'), color: fg('palette'), position: 'relative' }}>
-        <div className="max-w-5xl mx-auto">
-          <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
-            style={{ color: bandFor('palette') === 'dark' ? C.gold : C.deepGreen, letterSpacing: '0.24em', fontSize: '0.76rem', textTransform: 'uppercase' }} className="mb-3 text-center">
-            {cms('paletteLabel', p.paletteLabel)}
-          </motion.p>
-          <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}
-            style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.4rem, 3.5vw, 2rem)', color: fg('palette'), marginBottom: '3rem' }} className="text-center">
-            {cms('paletteHeading', p.paletteHeading)}
-          </motion.h2>
-          <div className="grid grid-cols-4 md:grid-cols-8 gap-3">
-            {materials.map((m, i) => (
-              <motion.div key={`material-${i}`} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-                transition={{ delay: i * 0.05 }} className="flex flex-col items-center gap-2">
-                <div className="w-full aspect-square rounded-lg bg-cover bg-center" style={{ backgroundColor: m.color, backgroundImage: m.image ? `url(${m.image})` : undefined, border: '1px solid rgba(30,30,28,0.12)' }} />
-                <span className="text-xs tracking-wider text-center uppercase leading-tight" style={{ color: fgMuted('palette') }}>{m.name}</span>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-      )}
-
-      {isSectionVisible('services') && <GoldDivider />}
-
-      {/* Services – DARK */}
-      {isSectionVisible('services') && (
-      <section className="py-16 md:py-28 px-6" style={{ backgroundColor: bg('services'), position: 'relative', overflow: 'hidden' }}>
-        <div className="max-w-6xl mx-auto relative z-10">
-          <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
-            style={{ color: bandFor('services') === 'dark' ? C.gold : C.deepGreen, letterSpacing: '0.24em', fontSize: '0.76rem', textTransform: 'uppercase' }} className="mb-3">
-            {cms('servicesLabel', p.servicesLabel)}
-          </motion.p>
-          <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}
-            style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.6rem, 4vw, 2.5rem)', color: fg('services'), marginBottom: '3rem' }}>
-            {cms('servicesHeading', p.servicesHeading)}
-          </motion.h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {p.services.map((svc, i) => (
-              <motion.div key={svc.num} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }} transition={{ duration: 0.6, delay: i * 0.1 }}
-                className="p-8 rounded-xl transition-colors"
-                style={bandFor('services') === 'dark' ? { border: '1px solid rgba(255,255,255,0.08)', backgroundColor: 'rgba(255,255,255,0.04)' } : { border: '1px solid rgba(var(--vk-green-rgb), 0.15)', backgroundColor: '#fff' }}>
-                <div aria-hidden="true" className="vk-service-no" style={{ color: bandFor('services') === 'dark' ? C.gold : C.deepGreen }}>{svc.num}</div>
-                <h3 style={{ fontFamily: 'Cinzel, serif', fontSize: '1.1rem', color: fg('services') }} className="mb-3">{cms(`service${i + 1}Title`, svc.title)}</h3>
-                <p style={{ color: fgMuted('services') }} className="leading-relaxed">{cms(`service${i + 1}Desc`, svc.desc)}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-      )}
-
-      {showroomEnabled && isSectionVisible('showroom') && <GoldDivider />}
-
-      {/* Showroom – WHITE */}
-      {isSectionVisible('showroom') && showroomEnabled && (
-        <section className="py-20 px-6" style={{ backgroundColor: bg('showroom'), color: fg('showroom'), position: 'relative' }}>
-          <div className="max-w-6xl mx-auto">
-            <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
-              style={{ color: bandFor('showroom') === 'dark' ? C.gold : C.deepGreen, letterSpacing: '0.24em', fontSize: '0.76rem', textTransform: 'uppercase' }} className="mb-3 text-center">
-              {cms('showroomLabel', p.showroomLabel || 'Our Work')}
-            </motion.p>
-            <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}
-              style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.5rem, 3.5vw, 2.2rem)', color: fg('showroom'), marginBottom: '2.5rem', textAlign: 'center' }}>
-              {cms('showroomHeading', p.showroomHeading || 'Renovation Showcase')}
-            </motion.h2>
-            <ShowroomCarousel images={images} loading={loadingImages} bgColor={bg('showroom')} dark={bandFor('showroom') === 'dark'} />
+        <section className="vi-band" data-tone={bandFor('transform')}
+          style={{ backgroundColor: bg('transform'), color: fg('transform') }}>
+          <div className="vi-wrap vr-compare">
+            <div>
+              <p className="vi-label">{cms('transformLabel', p.transformLabel)}</p>
+              <h2>{cms('transformHeading', p.transformHeading)}</h2>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">{cms('beforeTitle', p.before)}</th>
+                    <th scope="col">{cms('afterTitle', p.after)}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {p.beforeItems.map((item, i) => (
+                    <tr key={i}>
+                      <td>{cms(`beforeItem${i + 1}`, item)}</td>
+                      <td>{cms(`afterItem${i + 1}`, p.afterItems[i])}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <img src="/images/kitchen.webp" alt="" loading="lazy" decoding="async" width="1140" height="760" />
           </div>
         </section>
       )}
 
-      {isSectionVisible('cta') && <GoldDivider />}
-
-      {/* Final CTA – DARK */}
-      {isSectionVisible('cta') && (
-      <section className="py-14 md:py-24 text-center px-6" style={{ backgroundColor: bg('cta'), position: 'relative', overflow: 'hidden' }}>
-        <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse 90% 55% at 50% 0%, rgba(var(--vk-green-rgb), 0.22) 0%, transparent 65%)' }} />
-        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="relative z-10">
-          <span className="section-rule mx-auto block mb-8" />
-          <h2 style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.4rem, 3.5vw, 2rem)', color: fg('cta') }} className="mb-4">{cms('ctaHeading', p.ctaHeading)}</h2>
-          <p style={{ color: fgMuted('cta') }} className="max-w-md mx-auto">{cms('ctaBody', p.ctaBody)}</p>
-          <ServiceBrief language={language} service="renovation" color={fg('cta')} />
-          <Link to="/contact?interest=renovation" style={{ backgroundColor: C.gold, color: '#000' }}
-            className="inline-block px-10 py-4 text-sm font-semibold uppercase tracking-wider hover:opacity-90 transition-opacity">
-            {cms('ctaBtn', p.ctaBtn)}
-          </Link>
-        </motion.div>
-      </section>
+      {isSectionVisible('studio') && (
+        <section id="renovation-studio" className="vi-band" data-tone={bandFor('studio')}
+          style={{ backgroundColor: bg('studio'), color: fg('studio') }}>
+          <div className="vi-wrap">
+            <div className="vi-heading">
+              <div>
+                <p className="vi-label">{cms('studioLabel', p.studioLabel)}</p>
+                <h2>{cms('studioHeading', p.studioHeading)}</h2>
+              </div>
+              <p className="vi-hint">{cms('studioDesc', p.studioDesc)}</p>
+            </div>
+            <RenovationStudio p={p} {...palette} />
+          </div>
+        </section>
       )}
 
+      {isSectionVisible('palette') && (
+        <section className="vi-band vi-palette" data-tone={bandFor('palette')}
+          style={{ backgroundColor: bg('palette'), color: fg('palette') }}>
+          <div className="vi-wrap">
+            <p className="vi-label">{cms('paletteLabel', p.paletteLabel)}</p>
+            <h2>{cms('paletteHeading', p.paletteHeading)}</h2>
+            <ul>
+              {palette.materials.map((m, i) => (
+                <li key={i}>
+                  <span style={{ backgroundColor: m.color }}>
+                    {m.image && <img src={m.image} loading="lazy" decoding="async" alt="" onError={e => { e.currentTarget.hidden = true }} />}
+                  </span>
+                  {m.name}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {isSectionVisible('services') && (
+        <section className="vi-band vi-services" data-tone={bandFor('services')}
+          style={{ backgroundColor: bg('services'), color: fg('services') }}>
+          <div className="vi-wrap">
+            <div>
+              <p className="vi-label">{cms('servicesLabel', p.servicesLabel)}</p>
+              <h2>{cms('servicesHeading', p.servicesHeading)}</h2>
+            </div>
+            <div>
+              {p.services.map((svc, i) => (
+                <article key={svc.num}>
+                  <span aria-hidden="true">{svc.num}</span>
+                  <div>
+                    <h3>{cms(`service${i + 1}Title`, svc.title)}</h3>
+                    <p>{cms(`service${i + 1}Desc`, svc.desc)}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {showroomEnabled && images.length > 0 && (
+        <section className="vi-band" data-tone={bandFor('showroom')}
+          style={{ backgroundColor: bg('showroom'), color: fg('showroom') }}>
+          <div className="vi-wrap">
+            <div className="vi-heading">
+              <div>
+                <p className="vi-label">{cms('showroomLabel', p.showroomLabel)}</p>
+                <h2>{cms('showroomHeading', p.showroomHeading)}</h2>
+              </div>
+            </div>
+            <div className="vi-gallery" dir="ltr" data-total={images.length}>
+              <ShowroomCarousel images={images} loading={false} bgColor={bg('showroom')} dark={bandFor('showroom') === 'dark'} />
+            </div>
+          </div>
+        </section>
+      )}
+
+      {isSectionVisible('cta') && (
+        <section className="vi-band vi-last" data-tone={bandFor('cta')}
+          style={{ backgroundColor: bg('cta'), color: fg('cta') }}>
+          <div className="vi-wrap">
+            <div>
+              <h2>{cms('ctaHeading', p.ctaHeading)}</h2>
+              <p>{cms('ctaBody', p.ctaBody)}</p>
+              <Link to="/contact?interest=renovation" className="vi-button vi-primary">
+                {cms('ctaBtn', p.ctaBtn)}<span aria-hidden="true">↗</span>
+              </Link>
+            </div>
+            <ServiceBrief language={language} service="renovation" color={fg('cta')} />
+          </div>
+        </section>
+      )}
     </div>
+  )
+}
+
+// A language change replaces translated defaults but preserves their IDs.
+// If an editor's palette arrives later, resolve against the new list.
+function chosen(items, previous, fallback = 0) {
+  return items.find(item => item === previous || (item.id && item.id === previous?.id)) || items[fallback] || items[0]
+}
+
+function RenovationStudio({ p, materials, wallFinishes, floorFinishes }) {
+  const [reveal, setReveal] = useState(50)
+  const [selection, setSelection] = useState({})
+  const [light, setLight] = useState(0)
+  const mood = LIGHTING_MOOD_CONFIGS[light]
+  const material = chosen(materials, selection.material)
+  const wall = chosen(wallFinishes, selection.wall, 1)
+  const floor = chosen(floorFinishes, selection.floor)
+  // Moving the divider should only change the clip, not redraw both rooms.
+  const before = useMemo(() => <Kitchen />, [])
+  const after = useMemo(() => (
+    <Kitchen renovated material={material.color} wall={wall.color} floor={floor.color} />
+  ), [material.color, wall.color, floor.color])
+  const select = (key, item) => {
+    setSelection(current => ({ ...current, [key]: item }))
+    if (reveal > 70) setReveal(50)
+  }
+
+  return (
+    <div className="vr-studio">
+      <figure>
+        <div className="vk-room-slider vr-slider">
+          {before}
+          <div className="vr-result" style={{ clipPath: `inset(0 0 0 ${reveal}%)`, filter: mood.filter }}>
+            {after}
+            <div className="vr-tint" style={{ backgroundColor: mood.tint }} />
+          </div>
+          <span className="vr-before" aria-hidden="true" style={{ opacity: reveal > 24 ? 1 : 0 }}>{p.before}</span>
+          <span className="vr-after" aria-hidden="true" style={{ opacity: reveal < 76 ? 1 : 0 }}>{p.after}</span>
+          <span className="vr-handle" aria-hidden="true" style={{ left: reveal + '%' }}>
+            <svg width="44" height="44" viewBox="0 0 44 44" fill="none">
+              <circle cx="22" cy="22" r="21" fill="#fffdf6" />
+              <path d="M17 16l-6 6 6 6m10-12 6 6-6 6" stroke="#22251e" strokeLinecap="round" strokeWidth="2" />
+            </svg>
+          </span>
+          <input type="range" dir="ltr" min={0} max={100} value={reveal}
+            onChange={e => setReveal(Number(e.target.value))} aria-label={p.revealSlider}
+            aria-valuetext={`${p.before} ${reveal}% · ${p.after} ${100 - reveal}%`} />
+        </div>
+        <figcaption>{p.dragLabel}</figcaption>
+      </figure>
+      <div className="vr-tools">
+        <Swatches name="material" label={p.materialLabel} items={materials} value={material} select={select} />
+        <Swatches name="wall" label={p.wallLabel} items={wallFinishes} value={wall} select={select} />
+        <Swatches name="floor" label={p.floorLabel} items={floorFinishes} value={floor} select={select} />
+        <fieldset>
+          <legend>{p.lightingLabel}</legend>
+          <div className="vr-moods">
+            {LIGHTING_MOOD_CONFIGS.map(({ id, filter, tint }, i) => (
+              <button key={id} type="button" aria-pressed={i === light} data-filter={filter} data-tint={tint}
+                onClick={() => { setLight(i); if (reveal > 70) setReveal(50) }}>
+                {p.lightingMoods[i]}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+    </div>
+  )
+}
+
+function Swatches({ name, label, items, value, select }) {
+  return (
+    <fieldset data-vr-choice={name}>
+      <legend>{label}<span aria-live="polite">{value.name || value.label}</span></legend>
+      <div className="vr-swatches">
+        {items.map((item, i) => (
+          <button type="button" key={i} aria-label={item.name || item.label} title={item.name || item.label}
+            aria-pressed={value === item} data-color={item.color} onClick={() => select(name, item)}>
+            <span style={{ backgroundColor: item.color }} />
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+// Both illustrations share the same viewpoint and cabinet positions so the
+// comparison line stays aligned at every screen size and in either direction.
+function Kitchen({ renovated = false, material, wall, floor }) {
+  const finish = renovated ? 'new' : 'old'
+  return (
+    <svg viewBox="0 0 760 480" width="100%" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id={'vr-light-' + finish} x2="1" y2=".24">
+          <stop stopColor="#201811" stopOpacity={renovated ? '.21' : '.47'} />
+          <stop offset=".66" stopColor="#211304" stopOpacity={renovated ? '0' : '.17'} />
+          <stop offset="1" stopColor="#fff1d4" stopOpacity={renovated ? '.21' : '0'} />
+        </linearGradient>
+        <linearGradient id={'vr-shade-' + finish} x2="0" y2="1">
+          <stop stopColor="#241e17" stopOpacity=".56" />
+          <stop offset=".47" stopColor="#5a473b" stopOpacity=".08" />
+          <stop offset="1" stopColor="#533d2c" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id={'vr-oak-' + finish}>
+          <stop stopColor={renovated ? '#895c34' : '#664021'} />
+          <stop offset=".68" stopColor={renovated ? '#cc9461' : '#95643b'} />
+          <stop offset="1" stopColor={renovated ? '#b27b48' : '#794627'} />
+        </linearGradient>
+        {renovated ? (
+          <linearGradient id="vr-wash" x2="0" y2="1">
+            <stop stopColor="#ffe9b6" stopOpacity=".88" />
+            <stop offset="1" stopColor="#fff1c3" stopOpacity="0" />
+          </linearGradient>
+        ) : (
+          <pattern id="vr-tile" width="40" height="40" patternUnits="userSpaceOnUse">
+            <rect width="40" height="40" fill="#d6c8af" stroke="#94846f" />
+            <path fill="none" stroke="#f5ebd0" d="M2 39V2H39" />
+            <path fill="#917b5b" d="M20 15l5 5-5 5-5-5Z" />
+          </pattern>
+        )}
+      </defs>
+
+      <path data-vr-fill="wall" fill={renovated ? wall : 'url(#vr-tile)'} d="M0 0H760V251H0Z" />
+      <path fill={renovated ? 'url(#vr-wash)' : 'url(#vr-shade-old)'} d="M0 121H760V215H0Z" />
+      <path data-vr-fill="floor" fill={renovated ? floor : '#938675'} d="M0 380H760V480H0Z" />
+      <path fill="none" stroke="#2a1910" opacity=".24" strokeWidth="2"
+        d="M94 380-32 480M189 380 110 480M284 380 245 480M380 380V480M476 380 515 480M571 380 650 480M666 380 792 480M46 418H159M494 427H606M380 453H504" />
+      <path fill={'url(#vr-shade-' + finish + ')'} d="M0 380H760V477H0Z" />
+      <path fill="#352619" d="M0 365H760V390H0Z" />
+
+      {/* Cabinet fronts, shadow gaps, worktop and shelf lighting. */}
+      <path fill="#3d2c1d" d="M0 0H760V124H0ZM0 242H760V379H0Z" />
+      {[0, 1, 2, 3, 4, 5].map(i => (
+        <g key={i} transform={`translate(${i * 127} 0)`}>
+          <path fill={'url(#vr-oak-' + finish + ')'} d="M0 0H125V122H0Z" />
+          <path data-vr-fill="material" fill={renovated ? material : 'url(#vr-oak-old)'} d="M0 245H125V378H0Z" />
+          {renovated ? (
+            <>
+              <path stroke="#f3d0a6" opacity=".4" d="M2 0V121M38 0V121M79 0V121M83 0V121M109 0V121" />
+              <path stroke="#51371d" opacity=".3" d="M6 0V121M17 0V121M48 0V121M89 0V121M122 0V121" />
+              <path fill="#9b733e" d="M38 254H87V258H38Z" />
+              <path stroke="#efd3a2" d="M38 254H87" />
+            </>
+          ) : (
+            <>
+              <path fill="none" stroke="#512f16" strokeWidth="5"
+                d="M13 32Q62-9 112 32V106H13ZM13 275Q62 240 112 275V364H13Z" />
+              <path fill="none" stroke="#c5915c" strokeWidth="2"
+                d="M17 35Q62-3 108 35V102H17ZM17 278Q62 245 108 278V360H17Z" />
+              <path stroke="#382417" strokeWidth="5" d="M101 76V97M101 280V301" />
+            </>
+          )}
+        </g>
+      ))}
+      {renovated && <path stroke="#fff8df" strokeWidth="4" d="M0 124H760" />}
+      <path fill={renovated ? '#f0e9dc' : '#ac9783'} d="M0 226H760V245H0Z" />
+      <path fill="#392613" opacity=".2" d="M0 238H760V245H0Z" />
+      <path fill={'url(#vr-shade-' + finish + ')'} d="M0 245H760V267H0Z" />
+
+      {/* Sink, tap, cutting boards and herbs. */}
+      <path fill="#493f35" d="M149 228H300L315 235H136Z" />
+      <path fill="none" stroke={renovated ? '#a47742' : '#6c6358'} strokeWidth="7" d="M249 226V185a22 22 0 0 0-44 0V197" />
+      <path fill="none" stroke="#f7e9cc" strokeWidth="2" d="M250 226V185a23 23 0 0 0-46 0V197" />
+      <ellipse cx="586" cy="228" rx="90" ry="4" fill="#39251e" opacity=".26" />
+      {renovated ? (
+        <>
+          <path fill="url(#vr-oak-new)" d="M574 225V182Q574 175 590 175V152a7 7 0 0 1 14 0V175Q620 175 620 182V225Z" />
+          <rect x="605" y="183" width="44" height="44" rx="6" fill="#95582f" />
+          <path fill="none" stroke="#434a2b" strokeWidth="2" d="M536 211Q523 172 500 167M538 202Q545 160 571 159M535 205L534 156" />
+          <path fill="#58623e" d="M534 168Q519 155 531 141Q544 155 534 168M514 174Q508 158 490 163Q496 177 514 174M552 170Q579 165 580 151Q555 151 552 170M543 190Q566 188 567 177Q545 173 543 190M526 190Q504 188 502 178Q520 177 526 190" />
+          <path fill="#8e965b" d="M538 185Q533 165 550 156Q554 174 538 185M527 181Q510 168 517 155Q536 166 527 181" />
+          <path fill="#c4b5a0" d="M513 197H558L552 226Q537 230 520 226Z" />
+          <path fill="#fff1c9" opacity=".15" d="M720 0H760V119L453 379H294ZM760 154V239L593 379H489Z" />
+        </>
+      ) : (
+        <g fill="#beb095" stroke="#745139" strokeWidth="3">
+          <rect x="546" y="176" width="34" height="52" rx="6" />
+          <rect x="586" y="192" width="34" height="36" rx="6" />
+          <path d="M544 183H582M584 199H622" />
+        </g>
+      )}
+      <path fill={'url(#vr-light-' + finish + ')'} d="M0 0H760V480H0Z" />
+    </svg>
   )
 }

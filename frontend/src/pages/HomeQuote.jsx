@@ -10,7 +10,7 @@ import './homeQuote.css'
 
 const propertyInterests = ['buying', 'selling', 'renting', 'realestate', 'real_estate', 'general']
 
-export default function HomeQuote({ requested, onClose }) {
+export default function HomeQuote({ requested, onClose, interiorMessage = '' }) {
   const { language, t } = useLanguage()
   const ui = homeUI(language)
   const c = t.contactPage
@@ -41,11 +41,12 @@ export default function HomeQuote({ requested, onClose }) {
   // Only the original selection gets the suggested draft. Once the visitor
   // types (or clears) a message, their own text always wins over suggestions.
   const active = selection && selection.value === preferred ? intent : null
-  const prefill = active ? active.message : inRenewal ? ui.renewalMessage : inProperty ? ui.realEstateMessage : ''
-  const subject = active ? active.subject : inRenewal ? ui.renewal : inProperty ? t.services.items.realestate.label : c.label
+  const studio = requested === 'interior_design' && selection?.id === 'interior_design' && interiorMessage
+  const prefill = studio || (active ? active.message : inRenewal ? ui.renewalMessage : inProperty ? ui.realEstateMessage : '')
+  const subject = studio ? t.interiorPage.h1 : active ? active.subject : inRenewal ? ui.renewal : inProperty ? t.services.items.realestate.label : c.label
 
-  const propertyRequest = active && (requested === 'selling' || requested === 'buying')
-    ? t.highlights[requested] : null
+  const propertyRequest = active && ['selling', 'buying', 'renting'].includes(requested)
+    ? t.highlights[requested === 'renting' ? 'buying' : requested] : null
 
   useLayoutEffect(() => {
     const node = dialog.current
@@ -130,7 +131,7 @@ export default function HomeQuote({ requested, onClose }) {
               </label>
             </div>
             <label>{c.messageLabel}
-              <textarea name="message" rows={3} required value={message ?? prefill}
+              <textarea name="message" rows={studio ? 6 : 3} required value={message ?? prefill}
                 onChange={event => setMessage(event.target.value)} aria-describedby="home-quote-hint" />
             </label>
             <p id="home-quote-hint">{propertyRequest?.desc || copy.hint}</p>

@@ -1,0 +1,97 @@
+.va-page .va-cue {
+  position: absolute;
+  z-index: 1;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  font-size: .7rem;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: white;
+  text-shadow: 0 1px 6px #000;
+}
+.va-cue::after {
+  content: "";
+  margin-top: .45rem;
+  height: 2rem;
+  border-inline-start: 1px solid;
+  transform-origin: top;
+}
+
+.va-page .va-stats > .vi-wrap { padding-block: clamp(2rem, 4vw, 3.5rem); text-align: center }
+.va-stats .vi-label { justify-content: center }
+.va-stats .vi-label::before { display: none }
+.va-stats dl, .va-process ol {
+  display: grid;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.va-stats dl { grid-template-columns: repeat(3, minmax(0,1fr)); margin-top: 1.5rem }
+.va-stats dl > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding-inline: .5rem }
+.va-stats dl > div + div { border-inline-start: 1px solid var(--vi-line) }
+.va-stats dt { font-size: clamp(.85rem, 1.4vw, 1rem); line-height: 1.4; margin-top: .4rem }
+.va-stats dd, .va-process li span {
+  font: 500 clamp(1.85rem, 3.6vw, 3.2rem)/1.1 Cinzel, serif;
+  margin: 0;
+  color: var(--vi-accent);
+}
+.va-page #architecture-portfolio + .vi-services {
+  border-top: 1px solid var(--vi-line);
+}
+
+.va-process ol {
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  margin-top: clamp(2rem, 4vw, 3.5rem);
+}
+.va-process li {
+  line-height: 1.5;
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
+  padding-inline-end: 1rem;
+}
+.va-process li span {
+  display: flex;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+.va-process li span::after {
+  content: "";
+  flex: auto;
+  margin-inline-start: 1rem;
+  border-top: 1px solid currentColor;
+  opacity: .45;
+}
+
+@media (max-width: 820px) {
+  .va-page .va-cue { display: none }
+  .va-process ol { grid-template-columns: 1fr }
+  .va-process li { display: grid; grid-template-columns: 3.5rem 1fr; align-items: center; padding: .9rem 0 }
+  .va-process li + li { border-top: 1px solid var(--vi-line) }
+  .va-process li span { margin: 0; font-size: 1.65rem }
+  .va-process li span::after { display: none }
+}
+@media (max-width: 440px) {
+  .va-stats dl { grid-template-columns: 1fr; gap: .5rem }
+  .va-stats dl > div { flex-direction: row; align-items: center; justify-content: space-between }
+  .va-stats dl > div + div { border: 0 }
+  .va-stats dt { margin: 0 }
+  .va-stats dd { font-size: 1.5rem }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .va-cue::after { animation: va-scroll 1.8s ease-in-out 2 }
+  @supports (animation-timeline: view()) {
+    .va-process li { animation: va-step linear both; animation-timeline: view(); animation-range: entry 0% entry 90% }
+  }
+}
+@keyframes va-scroll {
+  from { transform: scaleY(0); opacity: 0 }
+  to { transform: scaleY(1); opacity: 1 }
+}
+@keyframes va-step {
+  from { opacity: .45; transform: translateY(.7rem) }
+  to { opacity: 1; transform: none }
+}

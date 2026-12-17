@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import api from '../lib/api'
 import PropertyCard from '../components/PropertyCard'
@@ -6,7 +6,8 @@ import PropertyMapView from '../components/PropertyMapView'
 import { useLanguage } from '../contexts/LanguageContext'
 import { PROPERTY_TYPES, propertyTypeLabel } from '../lib/enumLabels'
 import useSeo from '../lib/useSeo'
-import { C } from '../contexts/ThemeContext'
+import HomeQuote from './HomeQuote'
+import './propertyBrowse.css'
 
 const ROOM_OPTIONS = [
   'Studio (1+0)','1+1','1.5+1','2+0','2+1','2.5+1','2+2',
@@ -80,12 +81,6 @@ const LISTED_SINCE_DAYS = ['1','3','7','15','30']
 
 const BATHS_OPTIONS = ['1','2','3','4','5']
 
-const Spinner = () => (
-  <div className="flex justify-center py-20">
-    <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#5E7F52] border-t-transparent" />
-  </div>
-)
-
 const SkeletonCard = () => (
   <div className="animate-pulse rounded-2xl border border-slate-200 bg-white overflow-hidden">
     <div className="h-60 bg-slate-200" />
@@ -117,7 +112,7 @@ const FilterSection = ({ id, title, defaultOpen = false, children }) => {
   const panelId = `${id}-panel`
 
   return (
-    <div className="border-b border-slate-100 pb-4">
+    <div className="vpb-fold">
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
@@ -159,6 +154,22 @@ const PropertiesPage = () => {
   const [loading, setLoading] = useState(true)
   const [total, setTotal] = useState(0)
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false)
+  const filterDrawer = useRef(null)
+  const [requested, setRequested] = useState(null)
+
+  // Native modality keeps the map, chat and navbar out of the tab order.
+  useLayoutEffect(() => {
+    if (!mobileFilterOpen) return
+    const panel = filterDrawer.current
+    const desktop = window.matchMedia('(min-width: 64rem)')
+    const onResize = () => { if (desktop.matches) setMobileFilterOpen(false) }
+    panel.showModal()
+    desktop.addEventListener('change', onResize)
+    return () => {
+      desktop.removeEventListener('change', onResize)
+      panel.close()
+    }
+  }, [mobileFilterOpen])
   // Presentation only, and deliberately NOT in the URL: a shared filter
   // link should carry the filters, not dictate how the recipient views them.
   const [viewMode, setViewMode] = useState('grid')
@@ -370,7 +381,7 @@ const PropertiesPage = () => {
     setMobileFilterOpen(false)
   }
 
-  const inp = 'w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#5E7F52]'
+  const inp = 'vpb-input'
   const chk = 'h-4 w-4 rounded border-slate-300 text-[#5E7F52] focus:ring-[#5E7F52]'
 
   const pp = t.propertiesPage || {}
@@ -406,7 +417,7 @@ const PropertiesPage = () => {
   const multiSelect = (idPrefix, field, labelText, options, values, setter, labelMap, srOnly) => (
     <fieldset key={field}>
       <legend className={srOnly ? 'sr-only' : 'mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500'}>{labelText}</legend>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2">
         {options.map(option => (
           <label key={option} htmlFor={`${idPrefix}-${field}-${option}`} className="flex items-center gap-2 cursor-pointer text-sm text-slate-700">
             <input
@@ -476,29 +487,16 @@ const PropertiesPage = () => {
    * what keeps inputs from being torn down and re-created on every keystroke.
    */
   const renderFilterPanel = (instanceId, onDone) => (
-    <div className="space-y-4">
+    <div className="vpb-fields">
       {/*
         Every filter's heading is visible while scrolling; only its controls are
         collapsed. There is no master "show advanced filters" gate any more —
         that hid two thirds of the panel behind one click and made the site look
         like it filtered on far less than it does.
 
-        The four controls above the accordions stay permanently open because
-        they are the ones almost every search touches.
+        The listing type is always in reach above the results. The three
+        most common filters below also stay open.
       */}
-
-      {/* Listing type */}
-      <div className="pb-4 border-b border-slate-100">
-        <Label>{t.propertiesPage?.filterType || 'Type'}</Label>
-        <div className="flex rounded-lg border border-slate-200 overflow-hidden">
-          {[['', t.propertiesPage?.all || 'All'], ['Sale', t.propertiesPage?.forSale || 'For Sale'], ['Rent', t.propertiesPage?.forRent || 'For Rent']].map(([val, label]) => (
-            <button key={val} type="button" onClick={() => setListingType(val)}
-              className={`flex-1 py-2 text-xs font-semibold transition cursor-pointer ${listingType === val ? 'bg-[#4b6741] text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
 
       {/* District */}
       <div className="pb-4 border-b border-slate-100">
@@ -680,92 +678,94 @@ const PropertiesPage = () => {
         {triSelect(instanceId, 'hasVirtualTour', pp.hasVirtualTour || 'Virtual Tour', true)}
       </FilterSection>
 
-      <div className="flex flex-col gap-2 pt-2">
+      {onDone && <div className="vpb-apply">
         {/*
           No "Apply" on desktop: results already refetch as the query string
           changes, so a button implying unapplied changes would be a lie. In the
           mobile drawer the same button has a real job — closing the drawer over
           the results it just filtered.
         */}
-        {onDone && (
-          <button type="button" onClick={onDone} className="w-full rounded-full bg-[#4b6741] py-3 text-sm font-semibold text-white transition hover:bg-[#3a5030] cursor-pointer">
-            {t.propertiesPage?.apply || 'Apply Filters'}
-          </button>
-        )}
-        <button type="button" onClick={clearFilters} className="w-full text-center text-sm text-slate-500 hover:text-slate-800 cursor-pointer">
-          {t.propertiesPage?.clearAll || 'Clear All'}
-          {activeFilterCount > 0 && (
-            <span className="ms-2 rounded-full bg-[#5E7F52] px-2 py-0.5 text-[10px] font-bold text-white">
-              {activeFilterCount}
-            </span>
-          )}
+        <button type="button" className="vpb-action" onClick={onDone}>
+          {pp.apply}
+          {!loading && !loadError && ` (${total})`}
         </button>
-      </div>
+        {activeFilterCount > 0 && <button type="button" className="vpb-reset" onClick={clearFilters}>{pp.clearAll}</button>}
+      </div>}
     </div>
   )
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Hero banner */}
-      <section style={{ backgroundColor: C.charcoal, paddingTop: '7rem', paddingBottom: '3rem' }}>
-        <div className="mx-auto max-w-7xl px-6">
-          <p className="text-xs uppercase tracking-[0.4em] mb-3" style={{ color: C.gold }}>{t.propertiesPage?.locationLabel || 'Istanbul Real Estate'}</p>
-          <h1 style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.8rem, 4vw, 2.6rem)', color: C.marble, marginBottom: '0.5rem' }}>{t.propertiesPage?.heading || 'Properties in Istanbul'}</h1>
-          {!loading && !loadError && <p className="mb-4 text-sm" style={{ color: C.mutedOnDark }} aria-live="polite">
-            {pp.found.replace('{count}', String(total))}
-          </p>}
+    <div className="vpb-page">
+      <header className="vpb-hero">
+        <div className="vpb-photo" data-listing={listingType} aria-hidden="true">
+          <img src="/images/listingCovers.webp" alt="" width="1254" height="1254" />
+        </div>
+        <div className="vpb-wrap">
+          <p>{pp.locationLabel}</p>
+          <h1>{pp.heading}</h1>
+          <div className="vpb-actions">
+            <button type="button" aria-haspopup="dialog" onClick={() => setRequested(listingType === 'Rent' ? 'renting' : 'buying')}>
+              {t.highlights.buying.btn}
+            </button>
+            <button type="button" aria-haspopup="dialog" onClick={() => setRequested('selling')}>
+              {t.highlights.selling.btn}
+            </button>
+          </div>
+        </div>
+      </header>
 
-          {/* List stays the default and the accessible representation; the map
-              is an alternate view of the same result set, never a replacement. */}
-          <div
-            className="inline-flex items-center gap-1 rounded-full border p-1"
-            style={{ borderColor: 'var(--vk-border)' }}
-            role="group"
-            aria-label={t.propertiesPage?.viewToggleLabel || 'Choose how to view results'}
-          >
-            {[
-              ['grid', t.propertiesPage?.listView || 'List'],
-              ['map', t.propertiesPage?.mapView || 'Map'],
-            ].map(([mode, label]) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setViewMode(mode)}
-                aria-pressed={viewMode === mode}
-                className="rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer"
-                style={viewMode === mode
-                  ? { backgroundColor: C.accent, color: '#ffffff' }
-                  : { color: 'var(--vk-text-muted)' }}
-              >
+      <div className="vpb-wrap">
+        <div className="vpb-toolbar">
+          <div className="vpb-tabs" role="group" aria-label={pp.filterType}>
+            {[['', pp.all], ['Sale', pp.forSale], ['Rent', pp.forRent]].map(([type, label]) => (
+              <button key={type} type="button" aria-pressed={listingType === type} onClick={() => setListingType(type)}>
                 {label}
               </button>
             ))}
           </div>
-        </div>
-      </section>
-
-      <div className="mx-auto max-w-7xl px-6 py-8">
-        {/* Mobile filter button */}
-        <div className="lg:hidden mb-4">
-          <button onClick={() => setMobileFilterOpen(true)} className="flex items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm cursor-pointer">
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L13 13.414V19a1 1 0 01-.553.894l-4 2A1 1 0 017 21v-7.586L3.293 6.707A1 1 0 013 6V4z" /></svg>
-            {t.propertiesPage?.filters || 'Filters'}
+          <p className="vpb-count" role="status">
+            {!loading && !loadError && pp.found.replace('{count}', String(total))}
+          </p>
+          <button type="button" className="vpb-filter-trigger" aria-haspopup="dialog" onClick={() => setMobileFilterOpen(true)}>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+              <path d="M3 7h4m4 0h10M3 17h10m4 0h4" /><circle cx="9" cy="7" r="2" /><circle cx="15" cy="17" r="2" />
+            </svg>
+            {pp.filters}
+            {activeFilterCount > 0 && <span>{activeFilterCount}</span>}
           </button>
+
+          {/* Both views consume exactly the same result set. */}
+          <div className="vpb-tabs vpb-views" role="group" aria-label={pp.viewToggleLabel}>
+            {[
+              ['grid', pp.listView, 'M3 4h7v6H3zM14 4h7v6h-7zM3 14h7v6H3zM14 14h7v6h-7z'],
+              ['map', pp.mapView, 'M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15M15 6v15'],
+            ].map(([mode, label, icon]) => (
+              <button key={mode} type="button" aria-label={label} title={label}
+                aria-pressed={viewMode === mode} onClick={() => setViewMode(mode)}>
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round">
+                  <path d={icon} />
+                </svg>
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="flex gap-8">
-          {/* Sidebar */}
-          <aside className="hidden lg:block w-72 shrink-0">
-            <div className="vk-scroll-gold sticky top-24 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm max-h-[calc(100vh-7rem)] overflow-y-auto">
-              <h3 style={{ fontFamily: 'Cinzel, serif' }} className="mb-5 text-base font-semibold text-[#1E1E1C]">{t.propertiesPage?.filters || 'Filters'}</h3>
-              {renderFilterPanel('desktop')}
+        <div className="vpb-body">
+          <aside className="vpb-sidebar vk-scroll-gold">
+            <div className="vpb-filter-title">
+              <h2>{pp.filters}</h2>
+              {activeFilterCount > 0 && <button type="button" className="vpb-reset" onClick={clearFilters}>
+                {pp.clearAll} ({activeFilterCount})
+              </button>}
             </div>
+            {renderFilterPanel('desktop')}
           </aside>
 
           {/* Results */}
-          <main className="flex-1 min-w-0">
+          <main className="vpb-results" aria-busy={loading}>
             {loading ? (
-              <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+              <div className="vpb-list">
                 {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
               </div>
             ) : loadError ? (
@@ -774,12 +774,12 @@ const PropertiesPage = () => {
                 <button type="button" onClick={fetchProperties} className="mt-3 underline cursor-pointer">{pp.retry}</button>
               </div>
             ) : properties.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-20 text-center">
-                <svg className="h-16 w-16 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
-                <h3 className="mt-4 text-xl font-semibold text-slate-700">{t.propertiesPage?.noResults || 'No properties found'}</h3>
-                <p className="mt-2 text-slate-500">{t.propertiesPage?.noResultsHint || 'Try adjusting your filters.'}</p>
+              <div className="vpb-empty">
+                <svg aria-hidden="true" className="h-16 w-16 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
+                <h2 className="mt-4 text-xl font-semibold text-slate-700">{pp.noResults}</h2>
+                <p className="mt-2 text-slate-500">{pp.noResultsHint}</p>
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-4">
-                  <button onClick={clearFilters} className="rounded-full bg-[#4b6741] px-6 py-3 text-sm font-semibold text-white cursor-pointer">{pp.clearFilters}</button>
+                  {activeFilterCount > 0 && <button type="button" className="vpb-action" onClick={clearFilters}>{pp.clearFilters}</button>}
                   <Link className="py-3 underline underline-offset-4" to={listingType === 'Rent' ? '/contact?interest=renting' : listingType === 'Sale' ? '/contact?interest=buying' : '/contact'}>
                     {t.contactPage.label}
                   </Link>
@@ -791,7 +791,7 @@ const PropertiesPage = () => {
                  second query or parallel filter logic can drift. */
               <PropertyMapView properties={properties} labels={t.propertiesPage || {}} />
             ) : (
-              <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+              <div className="vpb-list">
                 {properties.map(p => <PropertyCard key={p._id} property={p} />)}
               </div>
             )}
@@ -801,19 +801,23 @@ const PropertiesPage = () => {
 
       {/* Mobile drawer */}
       {mobileFilterOpen && (
-        <div className="fixed inset-0 z-50 flex">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setMobileFilterOpen(false)} />
-          <div className="vk-scroll-gold relative ms-auto h-full w-80 max-w-full overflow-y-auto bg-white p-6 shadow-xl">
-            <div className="mb-6 flex items-center justify-between">
-              <h3 style={{ fontFamily: 'Cinzel, serif' }} className="text-lg font-semibold text-[#1E1E1C]">{t.propertiesPage?.filters || 'Filters'}</h3>
-              <button onClick={() => setMobileFilterOpen(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer">
-                <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+        <dialog ref={filterDrawer} className="vpb-drawer" aria-labelledby="vpb-mobile-title"
+          onCancel={event => { event.preventDefault(); setMobileFilterOpen(false) }}
+          onClick={event => { if (event.target === event.currentTarget) setMobileFilterOpen(false) }}>
+          <div className="vpb-scroll vk-scroll-gold">
+            <div className="vpb-filter-title">
+              <h2 id="vpb-mobile-title">{pp.filters}</h2>
+              <button type="button" aria-label={t.common.close} onClick={() => setMobileFilterOpen(false)}>
+                <svg aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
               </button>
             </div>
             {renderFilterPanel('mobile', () => setMobileFilterOpen(false))}
           </div>
-        </div>
+        </dialog>
       )}
+      {requested && <HomeQuote requested={requested} onClose={() => setRequested(null)} />}
     </div>
   )
 }

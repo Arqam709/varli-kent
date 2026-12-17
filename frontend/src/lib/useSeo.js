@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { SITE_URL } from './serviceMeta.js'
 import translations from '../locales/translations.js'
 
 // Keep the legacy English fallback for callers with an unknown language.
@@ -6,7 +7,7 @@ const DEFAULT_TITLE = 'VarliKent — Architecture, Construction & Real Estate Is
 const DEFAULT_DESC = "Varlı Kent offers architecture, interior design, renovation, construction and real estate services in Beylikdüzü and Büyükçekmece, Istanbul."
 const locales = { tr: 'tr_TR', en: 'en_US', de: 'de_DE', ar: 'ar_SA', ru: 'ru_RU', ur: 'ur_PK' }
 const DEFAULT_IMAGE = 'https://www.varlikent.com/og-image.jpg'
-export const SITE_URL = 'https://www.varlikent.com'
+export { SITE_URL }
 
 /*
  * The site-wide title and description in a language — what a page gets for
@@ -105,6 +106,11 @@ const useSeo = ({ title, description, image, path, type = 'website', jsonLd, lan
     setMeta('og:title', t, 'property')
     setMeta('og:description', d, 'property')
     setMeta('og:image', img, 'property')
+    // The JPEG dimensions in index.html only describe the default image.
+    for (const [key, value] of [['type', 'image/jpeg'], ['width', '1672'], ['height', '941']]) {
+      if (img === DEFAULT_IMAGE) setMeta('og:image:' + key, value, 'property')
+      else document.querySelector(`meta[property="og:image:${key}"]`)?.remove()
+    }
     setMeta('og:type', type, 'property')
     if (path) setMeta('og:url', `${SITE_URL}${path}`, 'property')
 
