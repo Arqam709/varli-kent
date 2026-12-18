@@ -1,6 +1,7 @@
 import HomeQuote from './HomeQuote'
 import CustomFinish from '../components/CustomFinish'
 import { chosenFinish, renovationMessage, studioPage } from '../lib/interiorStudio.js'
+import { renovationShowroom } from '../lib/renovationPortfolio.js'
 import { enquiryCopy } from '../lib/enquiry.js'
 import ServiceBrief from '../components/ServiceBrief'
 import { useState, useEffect, useMemo } from 'react'
@@ -138,7 +139,7 @@ const CANONICAL_BG = { dark: C.charcoal, light: C.softWhite }
 export default function RenovationPage() {
   const { t, language } = useLanguage()
   const p = useMemo(() => studioPage(t.renovationPage, language, 'renovation'), [t.renovationPage, language])
-  const { get: cms, isSectionVisible, bandFor } = usePageContent('renovation', SECTION_ORDER, DEFAULT_BANDS)
+  const { get: cms, isSectionVisible, bandFor, loading } = usePageContent('renovation', SECTION_ORDER, DEFAULT_BANDS)
   const bg = (key) => sectionBackground(key, bandFor(key), DEFAULT_BANDS, SECTION_BG, CANONICAL_BG)
   const fg = (key) => (bandFor(key) === 'dark' ? C.textLight : C.charcoal)
   const heading = cms('heroHeading', p.h1)
@@ -153,7 +154,7 @@ export default function RenovationPage() {
   })
 
   const { settings } = useSiteSettings()
-  const [images, setImages] = useState([])
+  const [records, setRecords] = useState(null)
   const palette = useStudioPalette('renovation', t.studioPalette)
   const showroomEnabled = isSectionVisible('showroom') && settings?.showroomEnabled?.renovation !== false
   useEffect(() => {
@@ -163,12 +164,21 @@ export default function RenovationPage() {
     api.get('/showroom/renovation', { signal })
       .then(({ data }) => {
         if (signal.aborted) return
-        const list = Array.isArray(data?.images) ? data.images : []
-        setImages(list.filter(item => item?.visible !== false && typeof item?.url === 'string' && item.url.trim()))
+        setRecords(data?.success === false ? null : data?.images)
       })
-      .catch(() => { if (!signal.aborted) setImages([]) })
+      .catch(() => { if (!signal.aborted) setRecords(null) })
     return () => controller.abort()
   }, [showroomEnabled])
+
+  const gallery = useMemo(() => renovationShowroom(language, records), [language, records])
+  const { images } = gallery
+  const hasGallery = !loading && showroomEnabled && images.length > 0
+  const galleryHeading = cms('showroomHeading', gallery.heading || p.showroomHeading)
+  const studioLink = isSectionVisible('studio') && (
+    <a href="#renovation-studio" className={hasGallery ? 'vi-text-link' : 'vi-button vi-secondary'}>
+      {cms('heroCtaSecondary', p.ctaSecondary)}<span aria-hidden="true">↓</span>
+    </a>
+  )
 
   return (
     <div className="vk-service-page vi-page" lang={language}>
@@ -183,27 +193,28 @@ export default function RenovationPage() {
               <Link to="/contact?interest=renovation" className="vi-button vi-primary">
                 {cms('heroCtaPrimary', p.ctaPrimary)}<span aria-hidden="true">↗</span>
               </Link>
-              {isSectionVisible('studio') && (
-                <a href="#renovation-studio" className="vi-button vi-secondary">
-                  {cms('heroCtaSecondary', p.ctaSecondary)}<span aria-hidden="true">↓</span>
+              {hasGallery ? (
+                <a href="#renovation-portfolio" className="vi-button vi-secondary">
+                  {galleryHeading}<span aria-hidden="true">↓</span>
                 </a>
-              )}
+              ) : studioLink}
             </div>
           </div>
         </div>
       </section>
 
-      {showroomEnabled && images.length > 0 && (
+      {hasGallery && (
         <section id="renovation-portfolio" className="vi-band" data-tone={bandFor('showroom')}
           style={{ backgroundColor: bg('showroom'), color: fg('showroom') }}>
           <div className="vi-wrap">
             <div className="vi-heading">
               <div>
-                <p className="vi-label">{cms('showroomLabel', p.showroomLabel)}</p>
-                <h2>{cms('showroomHeading', p.showroomHeading)}</h2>
+                <p className="vi-label">{cms('showroomLabel', gallery.label || p.showroomLabel)}</p>
+                <h2>{galleryHeading}</h2>
               </div>
+              {studioLink}
             </div>
-            <div className="vi-gallery" dir="ltr" data-total={images.length}>
+            <div className="vi-gallery" dir="ltr" data-total={gallery.examples?.length || images.length}>
               <WorkGallery service="renovation" images={images} dark={bandFor('showroom') === 'dark'} />
             </div>
           </div>

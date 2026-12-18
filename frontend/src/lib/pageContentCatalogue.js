@@ -1,5 +1,6 @@
 import translations from '../locales/publicCatalog.js'
 import { buildingGuide } from './architectureBuild.js'
+import { renovationShowroom } from './renovationPortfolio.js'
 import { studioPage } from './interiorStudio.js'
 import { enquiryCopy, revisedCopy } from './enquiry.js'
 import { homeExamples } from './homeExamples.js'
@@ -234,6 +235,10 @@ export function pageFieldPreview(page, key, language, field, context = {}) {
   let conditional = false
   let bypass = false
 
+  if (page === 'renovation' && context.conceptGallery && (key === 'showroomLabel' || key === 'showroomHeading')) {
+    const gallery = renovationShowroom(language, [])
+    fallback = key === 'showroomLabel' ? gallery.label : gallery.heading
+  }
   if (page === 'architecture' && parts[0] === 'services') {
     const column = parts[2] === 'title' ? 0 : 1
     fallback = buildingGuide(language).scope?.[parts[1]]?.[column] ?? fallback

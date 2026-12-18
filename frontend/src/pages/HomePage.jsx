@@ -1,5 +1,6 @@
+import { reviewCards } from '../lib/mapReviews.js'
 import { companyStats } from '../lib/aboutContent.js'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useLocation, useNavigationType, useNavigate, Link } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import { gsap } from 'gsap'
@@ -497,7 +498,8 @@ function HomeLanding({ examples, content }) {
   const [saleCount, setSaleCount] = useState(null)
   const [rentCount, setRentCount] = useState(null)
   const [loading,   setLoading]   = useState(true)
-  const [reviews,   setReviews]   = useState([])
+  const [publishedReviews, setReviews] = useState(null)
+  const reviews = useMemo(() => reviewCards(publishedReviews, language), [publishedReviews, language])
   const [partners, setPartners] = useState([])
   const [requested, setRequested] = useState(null)
   const [proofReady, setProofReady] = useState(false)
@@ -527,7 +529,7 @@ function HomeLanding({ examples, content }) {
     read('/properties/sale', data => setSaleCount(data.count ?? null))
     read('/properties/rent', data => setRentCount(data.count ?? null))
     read('/about', data => setAboutStats(data.about))
-    const reviewRequest = read('/reviews', data => setReviews((data.reviews || []).filter(item => item?.visible !== false && item?.text)))
+    const reviewRequest = read('/reviews', data => setReviews(data.success !== false && Array.isArray(data.reviews) ? data.reviews.filter(item => item && item?.visible !== false && item?.text) : null))
     const partnerRequest = read('/partners', data => setPartners((data.partners || []).filter(item => item?.visible !== false && item?.name)))
     Promise.all([reviewRequest, partnerRequest]).then(() => {
       if (!signal.aborted) setProofReady(true)
@@ -661,12 +663,16 @@ function HomeLanding({ examples, content }) {
                               {'★'.repeat(Math.min(5, Number(item.rating)))}
                             </div>
                           )}
-                          <blockquote dir="auto">“{item.text}”</blockquote>
+                          <blockquote lang={item.textLanguage} dir="auto" cite={item.sourceUrl}>“{item.text}”</blockquote>
                           <div className="vk-author">
                             {item.avatar && <img src={item.avatar} alt="" loading="lazy" onError={e => { e.currentTarget.hidden = true }} />}
                             <div>
                               <strong dir="auto">{item.name}</strong>
-                              <small dir="auto">{item.role || item.title}</small>
+                              {item.sourceUrl ? (
+                                <a href={item.sourceUrl} className="vk-review-source" target="_blank" rel="noopener noreferrer">
+                                  {item.sourceLabel} <span aria-hidden="true">↗</span>
+                                </a>
+                              ) : (item.role || item.title) && <small dir="auto">{item.role || item.title}</small>}
                             </div>
                           </div>
                         </article>

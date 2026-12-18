@@ -798,7 +798,7 @@ for (const lang of LANGS) {
   })
 }
 
-test('about: a saved record still replaces the built-in text, field by field', async (t) => {
+test('about: edited text and people remain, saved statistics appear only on the homepage', async (t) => {
   const saved = {
     heroHeading: { sourceLang: 'tr', tr: 'Kayıtlı Başlık', en: 'Saved Heading' },
     stats: [{ value: '7', label: { sourceLang: 'tr', tr: 'Kayıtlı İstatistik', en: 'Saved Stat' } },
@@ -810,7 +810,9 @@ test('about: a saved record still replaces the built-in text, field by field', a
   await expect(page.getByRole('heading', { level: 1, name: 'Kayıtlı Başlık' })).toBeAttached({ timeout: 45000 })
   const text = await bodyText(page)
   const tr = translations.tr.aboutPage
-  assert.ok(text.includes('Kayıtlı İstatistik'))
+  assert.ok(!text.includes('Kayıtlı İstatistik'))
+  await expect(page.getByText('7', { exact: true })).toHaveCount(0)
+  await expect(page.locator('.vk-company-intro ~ section').first()).toHaveClass('vk-company-values')
   assert.ok(text.includes('Fixture Member') && text.includes('Tasarımcı') && text.includes(tr.teamLabel))
   assert.doesNotMatch(text, /Selin Kaya|500\+|Properties Listed/)
   await expect(page.locator('h3').filter({ hasText: 'Fixture Member' }).locator('..').locator('img')).toHaveCount(0)
@@ -818,10 +820,16 @@ test('about: a saved record still replaces the built-in text, field by field', a
   assert.ok(text.includes(tr.missionHeading) && text.includes(tr.teamHeading), 'fields the record lacks keep their translated default')
   await page.click('#set-en')
   await expect(page.getByRole('heading', { name: 'Saved Heading' })).toBeAttached()
-  await expect(page.getByText('Saved Stat', { exact: true })).toBeAttached()
+  await expect(page.getByText('Saved Stat', { exact: true })).toHaveCount(0)
   await expect(page.getByText('Designer', { exact: true })).toBeAttached()
   await expect(page.getByRole('heading', { name: translations.en.aboutPage.teamHeading })).toBeAttached()
   await expect(page.getByText('Selin Kaya', { exact: true })).toHaveCount(0)
+
+  const { page: home } = await open(t, 'home', { replies: { about: saved } })
+  await expect(home.locator('.vk-metrics dt')).toHaveText(['Kayıtlı İstatistik'])
+  await expect(home.locator('.vk-metrics dd')).toHaveText('7')
+  await home.click('#set-en')
+  await expect(home.locator('.vk-metrics dt')).toHaveText(['Saved Stat'])
 })
 
 // ── CMS Phase B: translation state never reaches, or changes, a public page ─

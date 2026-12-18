@@ -73,3 +73,20 @@
   .vk-feedback blockquote { font-size:1.06rem; margin-bottom:.85rem; }
   .vk-rail-tools { margin-top:.82rem; }
 }
+
+/* Keep the source next to its author. Reserve the quote area for the next
+   review without truncating longer translations or blocking browser zoom. */
+.vk-home #reviews .vk-rail-items { min-height: 17rem; }
+.vk-home .vk-feedback { width:100%; }
+.vk-home .vk-feedback .vk-author strong { display:block; }
+.vk-home .vk-review-source {
+  display:inline-block; color:var(--accent); font-size:.87rem; font-weight:500;
+  padding:.65rem .45rem; text-decoration:underline; text-decoration-thickness:1px;
+  text-decoration-color:transparent; text-underline-offset:.26em; line-height:1.45;
+}
+.vk-home .vk-review-source:hover { text-decoration-color:currentColor; }
+.vk-home .vk-review-source span { display:inline-block; margin-inline-start:.22rem; }
+[dir=rtl] .vk-review-source span { transform:scaleX(-1); }
+@media (max-width: 42rem) {
+  .vk-home #reviews .vk-rail-items { min-height: 16rem; }
+}

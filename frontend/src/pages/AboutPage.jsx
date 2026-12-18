@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import './companyPages.css'
 import { profileField } from '../lib/memberLinks.js'
 import { companyValues } from '../lib/companyProfiles.js'
-import { publicAboutContent, statementFields, companyStats } from '../lib/aboutContent.js'
+import { publicAboutContent, statementFields } from '../lib/aboutContent.js'
 import api from '../lib/api'
 import { useLanguage } from '../contexts/LanguageContext'
 import { localizedText } from '../lib/localizedText'
@@ -64,7 +64,6 @@ const AboutPage = () => {
   ) }
   const loc = (value, fallback = '') => localizedText(value, language, fallback)
   const { team: sortedTeam, contentBlocks: sortedBlocks } = content
-  const sortedStats = companyStats(about, language, t.aboutPage.stats)
 
   return (
     <div className="vk-company" style={{ minHeight: '100vh', backgroundColor: C.charcoal }}>
@@ -84,30 +83,6 @@ const AboutPage = () => {
           </p>
         </div>
       </section>
-
-      {sortedStats.length > 0 && (
-        <>
-          <GoldDivider />
-
-          {/* ── 2. Stats — WHITE ──────────────────────────────────────────────── */}
-          <section className="py-7 md:py-12" style={{ backgroundColor: C.softWhite }}>
-            <div className="container mx-auto px-6">
-              <div className="grid gap-px" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 8rem), 1fr))', background: 'rgba(var(--vk-dark-rgb), 0.06)' }}>
-                {sortedStats.map((s, i) => (
-                  <div key={i} className="px-3 py-5 md:py-8 text-center [overflow-wrap:anywhere]" style={{ backgroundColor: C.softWhite }}>
-                    <p style={{ fontFamily: 'Cinzel, serif', color: C.accent, fontSize: 'clamp(1.85rem, 5vw, 2.5rem)', lineHeight: 1 }} className="font-bold">
-                      {s.text}
-                    </p>
-                    <p className="mt-3 text-sm tracking-wider uppercase" style={{ color: 'rgba(var(--vk-dark-rgb), 0.7)' }}>
-                      {loc(s.label)}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        </>
-      )}
 
       <GoldDivider />
 
