@@ -1,6 +1,7 @@
 import Navbar from './Navbar'
 import Footer from './Footer'
 import AIChatbot from './AIChatbot'
+import WhatsApp from './WhatsApp'
 import { C } from '../contexts/ThemeContext'
 import { useLanguage } from '../contexts/LanguageContext'
 
@@ -26,6 +27,7 @@ const PublicLayout = ({ children, dark = false }) => {
       <main id="main-content" tabIndex="-1" className="flex-1">{children}</main>
       <Footer dark={dark} />
 
+      <WhatsApp />
       <AIChatbot />
     </div>
   )

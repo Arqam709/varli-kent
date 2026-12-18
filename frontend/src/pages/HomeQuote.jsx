@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useLanguage } from '../contexts/LanguageContext'
 import api from '../lib/api'
+import { useSiteSettings } from '../contexts/SiteSettingsContext'
+import { whatsAppUrl } from '../lib/whatsApp.js'
 import { contactInterestLabel, findContactInterest } from '../lib/contactInterests.js'
 import { enquiryCopy, initialInterest } from '../lib/enquiry.js'
 import { homeUI } from '../lib/homeUI.js'
@@ -10,8 +12,9 @@ import './homeQuote.css'
 
 const propertyInterests = ['buying', 'selling', 'renting', 'realestate', 'real_estate', 'general']
 
-export default function HomeQuote({ requested, onClose, interiorMessage = '', renovationMessage = '', architectureMessage = '' }) {
+export default function HomeQuote({ requested, onClose, interiorMessage = '', renovationMessage = '', architectureMessage = '', renewalMessage = '' }) {
   const { language, t } = useLanguage()
+  const { settings } = useSiteSettings()
   const ui = homeUI(language)
   const c = t.contactPage
   const copy = enquiryCopy[language] || enquiryCopy.en
@@ -47,7 +50,7 @@ export default function HomeQuote({ requested, onClose, interiorMessage = '', re
   const studio = selection?.id === requested && pageDraft
   const studioLabel = requested === 'renovation' ? t.renovationPage.h1
     : requested === 'architecture' ? t.architecturePage.h1 : t.interiorPage.h1
-  const prefill = studio || (active ? active.message : inRenewal ? ui.renewalMessage : inProperty ? ui.realEstateMessage : '')
+  const prefill = studio || (active ? active.message : inRenewal ? renewalMessage || ui.renewalMessage : inProperty ? ui.realEstateMessage : '')
   const subject = studio ? studioLabel : active ? active.subject : inRenewal ? ui.renewal : inProperty ? t.services.items.realestate.label : c.label
 
   const propertyRequest = active && ['selling', 'buying', 'renting'].includes(requested)
@@ -66,6 +69,14 @@ export default function HomeQuote({ requested, onClose, interiorMessage = '', re
       if (trigger?.isConnected) trigger.focus({ preventScroll: true })
     }
   }, [])
+
+  function openWhatsApp() {
+    const topic = selection && selection.id !== 'general' ? contactInterestLabel(selection, language) : ''
+    // Build the external link only on this explicit action. Contact inputs
+    // stay with the website form and the visitor reviews the draft in WhatsApp.
+    const draft = (message ?? prefill).trim() || copy.message
+    window.open(whatsAppUrl(settings, topic, draft), '_blank', 'noopener,noreferrer')
+  }
 
   async function submit(event) {
     event.preventDefault()
@@ -124,6 +135,12 @@ export default function HomeQuote({ requested, onClose, interiorMessage = '', re
                 ))}
               </select>
             </label>
+            <button type="button" className="vq-whatsapp" onClick={openWhatsApp}>
+              {c.whatsappBtn || 'WhatsApp'}
+              <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6">
+                <path d="M5 15 15 5M5 5h10v10" />
+              </svg>
+            </button>
             <label>{c.nameLabel}
               <input name="name" autoComplete="name" required placeholder={c.namePlaceholder} />
             </label>
@@ -136,7 +153,7 @@ export default function HomeQuote({ requested, onClose, interiorMessage = '', re
               </label>
             </div>
             <label>{c.messageLabel}
-              <textarea name="message" rows={studio ? 6 : 3} required value={message ?? prefill}
+              <textarea name="message" rows={studio || (inRenewal && renewalMessage) ? 6 : 3} required value={message ?? prefill}
                 onChange={event => setMessage(event.target.value)} aria-describedby="home-quote-hint" />
             </label>
             <p id="home-quote-hint">{propertyRequest?.desc || copy.hint}</p>

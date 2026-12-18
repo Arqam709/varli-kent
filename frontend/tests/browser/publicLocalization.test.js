@@ -753,11 +753,14 @@ test('studio palette: names follow a language change, and an admin-saved list is
 
 // ── Homepage sample testimonials ─────────────────────────────────────────
 for (const lang of LANGS) {
-  test(`homepage: no examples or empty review heading appear in ${lang}`, async (t) => {
+  test(`homepage: linked Maps excerpts survive missing CMS reviews without showing examples in ${lang}`, async (t) => {
     const { page } = await open(t, 'home', { language: lang })
     await expect(page.locator('.vk-home-hero h1')).toBeVisible({ timeout: 45000 })
     await expect(page.locator('html')).toHaveAttribute('dir', direction(lang))
-    await expect(page.locator('#reviews')).toHaveCount(0)
+    const reviews = page.locator('#reviews')
+    await expect(reviews.locator('.vk-position')).toHaveText('01 / 12')
+    await expect(reviews.locator('.vk-review-source')).toHaveAttribute('href', /^https:\/\/maps\.app\.goo\.gl\//)
+    await expect(reviews.locator('.vk-feedback')).toHaveCount(1)
     const text = await bodyText(page)
     for (const item of [...translations[lang].testimonials.items, ...translations.en.testimonials.items]) {
       assert.ok(!text.includes(item.text), `${lang}: sample testimonial rendered`)
@@ -766,6 +769,14 @@ for (const lang of LANGS) {
     assert.equal(await metaDescription(page), translations[lang].seoDescriptions.home)
   })
 }
+
+test('homepage: switching off testimonials hides both Maps and CMS cards', async t => {
+  const { page } = await open(t, 'home', { pageContent: {
+    success: true, fields: { heroHeading1: { type: 'text', tr: 'Gizli yorumlar' } }, sections: { testimonials: false },
+  } })
+  await expect(page.locator('.vk-home-hero h1')).toContainText('Gizli yorumlar')
+  await expect(page.locator('#reviews')).toHaveCount(0)
+})
 
 // ── About page defaults ──────────────────────────────────────────────────
 const aboutDefaults = (lang) => {

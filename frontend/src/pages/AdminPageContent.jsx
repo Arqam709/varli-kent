@@ -141,7 +141,19 @@ function ExpandButton({ open, onClick, pc }) {
   )
 }
 
-function SectionCard({ section, title, visible, onToggleVisible, values, setField, pc, translations, language, retry }) {
+const projectsHint = {
+  tr: 'Bu ayar ana sayfadaki Öne çıkan hizmetler ve Seçili projeler bölümlerini birlikte gösterir veya gizler. Hizmet sayfalarındaki galerileri etkilemez.',
+  en: 'This switch shows or hides both Featured services and Selected projects on the homepage. Galleries on service pages stay unchanged.',
+  de: 'Dieser Schalter steuert die hervorgehobenen Leistungen und die ausgewählten Projekte auf der Startseite. Die Galerien auf den Leistungsseiten bleiben unverändert.',
+  ar: 'يتحكم هذا الخيار في عرض الخدمات المميزة والمشاريع المختارة معًا على الصفحة الرئيسية. ولا يؤثر في معارض صفحات الخدمات.',
+  ru: 'Этот переключатель управляет показом избранных услуг и проектов на главной странице. Галереи на страницах услуг не затрагиваются.',
+  es: 'Esta opción muestra u oculta a la vez los servicios destacados y los proyectos seleccionados en la página de inicio. No afecta a las galerías de las páginas de servicios.',
+  zh: '此开关可同时显示或隐藏首页的精选服务和精选项目，不影响各服务页面的作品集。',
+  ja: 'このスイッチでトップページの注目サービスと主な実績をまとめて表示・非表示にできます。各サービスページのギャラリーには影響しません。',
+  ur: 'یہ آپشن پہلے صفحے پر نمایاں خدمات اور منتخب منصوبوں دونوں کو دکھاتا یا چھپاتا ہے۔ خدمات کے صفحات کی گیلریوں پر اس کا اثر نہیں ہوتا۔',
+}
+
+function SectionCard({ section, title, hint, visible, onToggleVisible, values, setField, pc, translations, language, retry }) {
   const [open, setOpen] = useState(false)
 
   return (
@@ -153,6 +165,8 @@ function SectionCard({ section, title, visible, onToggleVisible, values, setFiel
         </span>
         <button
           onClick={onToggleVisible}
+          aria-label={title}
+          aria-describedby={hint ? 'home-projects-hint' : undefined}
           aria-pressed={visible}
           title={visible ? (pc.visibleHint || 'Visible on the live site — click to hide') : (pc.hiddenHint || 'Hidden on the live site — click to show')}
           className={`relative h-6 w-11 shrink-0 rounded-full transition-colors cursor-pointer ${visible ? '' : 'bg-slate-300'}`}
@@ -162,6 +176,7 @@ function SectionCard({ section, title, visible, onToggleVisible, values, setFiel
         </button>
         <ExpandButton open={open} onClick={() => setOpen((o) => !o)} pc={pc} />
       </div>
+      {hint && <p id="home-projects-hint" className="px-6 pb-4 text-xs leading-relaxed text-slate-600">{hint}</p>}
       {open && (
         <div className="border-t border-slate-100 px-6 py-6" style={{ background: 'linear-gradient(180deg, #FAFAF7, #F7F6F2)' }}>
           <FieldRows fields={section.fields} values={values} setField={setField} pc={pc} translations={translations} language={language} retry={retry} />
@@ -591,6 +606,7 @@ const AdminPageContent = () => {
                 key={section.key}
                 section={section}
                 title={pageContentSectionTitle(pc, pageKey, section)}
+                hint={pageKey === 'home' && section.key === 'projects' ? (projectsHint[language] || projectsHint.en) : undefined}
                 visible={isVisible(section.key)}
                 onToggleVisible={() => toggleSection(section.key)}
                 values={values}

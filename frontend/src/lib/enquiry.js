@@ -83,3 +83,15 @@ export function revisedCopy(saved, next, ...previous) {
   const normalize = text => text?.trim().replace(/[—·]/g, '·').replace(/\s+/g, ' ')
   return !saved || previous.some(text => normalize(text) === normalize(saved)) ? next : saved
 }
+
+
+// Old CMS seeds can still be stored in the English slot. A note is optional:
+// only display a locally available editor's note, never the previous template.
+const studioSeeds = {
+  label: 'Why VarliKent',
+  heading: 'A refined approach to property — from design to delivery.',
+  body: 'We bring together market intelligence, architectural expertise, and exceptional service — guiding clients through every stage of the property journey with precision and care.',
+}
+export function studioNoteField(key, saved, builtIn) {
+  return revisedCopy(saved, key === 'label' ? builtIn : '', builtIn, studioSeeds[key])
+}

@@ -572,7 +572,7 @@ test('10. the Settings theme picker shows the translated name, keyed by the them
 })
 
 // ── 11. Sample testimonials on the homepage ────────────────────────────────
-test('11. legacy examples remain translated but only submitted reviews are rendered', async () => {
+test('11. the carousel uses published reviews and sourced Maps excerpts, never legacy examples', async () => {
   const english = translations.en.testimonials.items
   assert.equal(english.length, 3)
 
@@ -590,7 +590,10 @@ test('11. legacy examples remain translated but only submitted reviews are rende
 
   const source = await read('pages/HomePage.jsx')
   assert.match(source, /isSectionVisible\('testimonials'\) && reviews\.length > 0/)
-  assert.match(source, /read\('\/reviews'.*item\?\.visible !== false && item\?\.text/)
+  assert.match(source, /read\('\/reviews'[\s\S]*?data\.reviews : \[\][\s\S]*?\(\) => setReviews\(\[\]\)/)
+  assert.match(source, /reviewCards\(publishedReviews, language\)/)
+  const cards = await read('lib/mapReviews.js')
+  assert.match(cards, /r\?\.visible !== false && typeof r\?\.text === 'string' && r\.text\.trim\(\)/)
   assert.match(source, /<HomeRail>\s*\{reviews\.map\(/)
   assert.doesNotMatch(source, /reviews\.slice\(/)
   assert.ok(!source.includes('t.testimonials.items'))

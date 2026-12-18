@@ -9,41 +9,47 @@ import ScrollToTop from './components/ScrollToTop'
 import PrivacyBanner from './components/PrivacyBanner'
 import ErrorBoundary from './components/ErrorBoundary'
 import HomePage from './pages/HomePage'
-import PropertiesPage from './pages/PropertiesPage'
-import PropertyDetailsPage from './pages/PropertyDetailsPage'
-import AboutPage from './pages/AboutPage'
-import ContactPage from './pages/ContactPage'
-import LoginPage from './pages/LoginPage'
-import RegisterPage from './pages/RegisterPage'
-import ForgotPassword from './pages/ForgotPassword'
-import ResetPassword from './pages/ResetPassword'
-import SettingsPage from './pages/SettingsPage'
-import FavouritesPage from './pages/FavouritesPage'
-import AdminDashboard from './pages/AdminDashboard'
-import AdminProperties from './pages/AdminProperties'
-import AdminMessages from './pages/AdminMessages'
-import AdminUserChats from './pages/AdminUserChats'
-import AdminUsers from './pages/AdminUsers'
-import AdminReviews from './pages/AdminReviews'
-import AdminAbout from './pages/AdminAbout'
-import AdminProjects from './pages/AdminProjects'
-import AdminTeam from './pages/AdminTeam'
-import AdminPartners from './pages/AdminPartners'
-import AdminShowroom from './pages/AdminShowroom'
-import AdminSiteSettings from './pages/AdminSiteSettings'
-import AdminLeadRouting from './pages/AdminLeadRouting'
-import AdminActivity from './pages/AdminActivity'
-import AdminStudioPalette from './pages/AdminStudioPalette'
-import AdminPageContent from './pages/AdminPageContent'
-import AgentDashboard from './pages/AgentDashboard'
-import AgentProperties from './pages/AgentProperties'
-import AgentMessages from './pages/AgentMessages'
-import AgentProfile from './pages/AgentProfile'
-import TeamPage from './pages/TeamPage'
-import PrivacyPolicyPage from './pages/PrivacyPolicyPage'
+
+// Keep the homepage ready, and load maps and account tools only on their routes.
+const PropertiesPage = lazy(() => import('./pages/PropertiesPage'))
+const PropertyDetailsPage = lazy(() => import('./pages/PropertyDetailsPage'))
+const AboutPage = lazy(() => import('./pages/AboutPage'))
+const TeamPage = lazy(() => import('./pages/TeamPage'))
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'))
+const ContactPage = lazy(() => import('./pages/ContactPage'))
+const LoginPage = lazy(() => import('./pages/LoginPage'))
+const RegisterPage = lazy(() => import('./pages/RegisterPage'))
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
+const ResetPassword = lazy(() => import('./pages/ResetPassword'))
+const SettingsPage = lazy(() => import('./pages/SettingsPage'))
+const FavouritesPage = lazy(() => import('./pages/FavouritesPage'))
+
+// Lazy elements are mounted only after ProtectedRoute accepts the role.
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
+const AdminProperties = lazy(() => import('./pages/AdminProperties'))
+const AdminMessages = lazy(() => import('./pages/AdminMessages'))
+const AdminUserChats = lazy(() => import('./pages/AdminUserChats'))
+const AdminUsers = lazy(() => import('./pages/AdminUsers'))
+const AdminReviews = lazy(() => import('./pages/AdminReviews'))
+const AdminAbout = lazy(() => import('./pages/AdminAbout'))
+const AdminProjects = lazy(() => import('./pages/AdminProjects'))
+const AdminTeam = lazy(() => import('./pages/AdminTeam'))
+const AdminPartners = lazy(() => import('./pages/AdminPartners'))
+const AdminShowroom = lazy(() => import('./pages/AdminShowroom'))
+const AdminSiteSettings = lazy(() => import('./pages/AdminSiteSettings'))
+const AdminLeadRouting = lazy(() => import('./pages/AdminLeadRouting'))
+const AdminActivity = lazy(() => import('./pages/AdminActivity'))
+const AdminStudioPalette = lazy(() => import('./pages/AdminStudioPalette'))
+const AdminPageContent = lazy(() => import('./pages/AdminPageContent'))
+
+const AgentDashboard = lazy(() => import('./pages/AgentDashboard'))
+const AgentProperties = lazy(() => import('./pages/AgentProperties'))
+const AgentMessages = lazy(() => import('./pages/AgentMessages'))
+const AgentProfile = lazy(() => import('./pages/AgentProfile'))
 
 const ArchitecturePage = lazy(() => import('./pages/ArchitecturePage'))
 const ConstructionPage = lazy(() => import('./pages/ConstructionPage'))
+const RenewalPage = lazy(() => import('./pages/RenewalPage'))
 const RenovationPage = lazy(() => import('./pages/RenovationPage'))
 const InteriorDesignPage = lazy(() => import('./pages/InteriorDesignPage'))
 
@@ -78,6 +84,7 @@ const App = ({ ready }) => (
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/architecture" element={<PublicLayout dark><ArchitecturePage /></PublicLayout>} />
           <Route path="/construction" element={<PublicLayout dark><ConstructionPage /></PublicLayout>} />
+          <Route path="/kentsel-donusum-kat-karsiligi" element={<PublicLayout dark><RenewalPage /></PublicLayout>} />
           <Route path="/renovation" element={<PublicLayout dark><RenovationPage /></PublicLayout>} />
           <Route path="/interior-design" element={<PublicLayout dark><InteriorDesignPage /></PublicLayout>} />
           <Route path="/favourites" element={<ProtectedRoute><PublicLayout><FavouritesPage /></PublicLayout></ProtectedRoute>} />

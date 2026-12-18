@@ -3,7 +3,9 @@ export const SITE_URL = 'https://www.varlikent.com'
 // Keep the markup aligned with the translated, CMS-editable hero.
 export function serviceMeta(slug, name, description) {
   const photo = slug === 'interior-design' ? 'interior' : slug
-  const image = SITE_URL + '/images/' + photo + 'Hero.webp'
+  const image = slug === 'kentsel-donusum-kat-karsiligi'
+    ? SITE_URL + '/images/renewal.webp'
+    : SITE_URL + '/images/' + photo + 'Hero.webp'
   return {
     image,
     jsonLd: {
@@ -15,7 +17,7 @@ export function serviceMeta(slug, name, description) {
       url: SITE_URL + '/' + slug,
       image,
       provider: { '@id': SITE_URL + '/#office', name: 'Varlı Kent', url: SITE_URL + '/' },
-      areaServed: ['Beylikdüzü', 'Büyükçekmece', 'İstanbul'],
+      areaServed: ['Gürpınar, Beylikdüzü', 'Beylikdüzü', 'Büyükçekmece', 'İstanbul'],
     },
   }
 }

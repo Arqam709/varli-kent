@@ -9,6 +9,7 @@ import api from '../lib/api'
 import PropertyCard from '../components/PropertyCard'
 import { useSiteSettings } from '../contexts/SiteSettingsContext'
 import { homeContacts, projectInfo, isListingPlatform } from '../lib/homeShowcase.js'
+import { renewalCopy } from '../lib/renewalCopy.js'
 import { homeUI, serviceInterest } from '../lib/homeUI.js'
 import { installHomeMotion } from '../lib/homeMotion.js'
 import { homeExamples } from '../lib/homeExamples.js'
@@ -23,7 +24,7 @@ import usePageContent from '../lib/usePageContent'
 import { sectionBackground } from '../lib/pageContentResolve'
 import { C } from '../contexts/ThemeContext'
 import useSeo from '../lib/useSeo'
-import { enquiryCopy, revisedCopy } from '../lib/enquiry'
+import { enquiryCopy, revisedCopy, studioNoteField } from '../lib/enquiry'
 import './homeEnquiry.css'
 import './homeSections.css'
 import './homePortfolio.css'
@@ -510,9 +511,9 @@ function HomeLanding({ examples, content }) {
   const workIndex = selectedWork ? gallery.findIndex(item => item.url === selectedWork) : -1
   // Only display a separate studio note if the editors supplied one.
   const note = isSectionVisible('trust') && {
-    label: cms('trustLabel', t.trust?.label),
-    heading: revisedCopy(cms('trustHeading', ''), '', t.trust.heading),
-    body: revisedCopy(cms('trustBody', ''), '', t.trust.body),
+    label: studioNoteField('label', cms('trustLabel', t.trust?.label), t.trust?.label),
+    heading: studioNoteField('heading', cms('trustHeading', t.trust.heading), t.trust.heading),
+    body: studioNoteField('body', cms('trustBody', t.trust.body), t.trust.body),
   }
   const hasNote = Boolean(note?.heading || note?.body)
   const studioPhoto = cms('trustImage', '/images/why-villa.png')
@@ -521,15 +522,19 @@ function HomeLanding({ examples, content }) {
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    const read = (path, apply) => api.get(path, { signal, timeout: 10000 })
+    const read = (path, apply, onError) => api.get(path, { signal, timeout: 10000 })
       .then(({ data }) => { if (!signal.aborted) apply(data) })
-      .catch(() => {}) // Hide unavailable content independently.
+      .catch(() => { if (!signal.aborted) onError?.() })
     read('/properties?featured=true&limit=6', data => setFeatured(data.properties || []))
       .finally(() => { if (!signal.aborted) setLoading(false) })
     read('/properties/sale', data => setSaleCount(data.count ?? null))
     read('/properties/rent', data => setRentCount(data.count ?? null))
     read('/about', data => setAboutStats(data.about))
-    const reviewRequest = read('/reviews', data => setReviews(data.success !== false && Array.isArray(data.reviews) ? data.reviews.filter(item => item && item?.visible !== false && item?.text) : null))
+    // A reviews outage omits panel records, but the independent Maps
+    // excerpts are still available when the testimonials section is on.
+    const reviewRequest = read('/reviews', data => {
+      setReviews(data?.success !== false && Array.isArray(data?.reviews) ? data.reviews : [])
+    }, () => setReviews([]))
     const partnerRequest = read('/partners', data => setPartners((data.partners || []).filter(item => item?.visible !== false && item?.name)))
     Promise.all([reviewRequest, partnerRequest]).then(() => {
       if (!signal.aborted) setProofReady(true)
@@ -734,9 +739,14 @@ function HomeLanding({ examples, content }) {
               <p className="vk-kicker">Beylikdüzü · Büyükçekmece</p>
               <h2 id="renewal-heading">{t.homeExtras.renewalHeading}</h2>
               <p className="vk-lede">{t.homeExtras.renewalBody}</p>
-              <button type="button" className="vk-quote" aria-haspopup="dialog" onClick={() => setRequested('renewal')}>
-                {t.homeExtras.renewalCta} <span aria-hidden="true">↗</span>
-              </button>
+              <div className="vk-renewal-actions">
+                <button type="button" className="vk-quote" aria-haspopup="dialog" onClick={() => setRequested('renewal')}>
+                  {t.homeExtras.renewalCta} <span aria-hidden="true">↗</span>
+                </button>
+                <Link to="/kentsel-donusum-kat-karsiligi" className="vk-renewal-details">
+                  {renewalCopy(language).details} <span aria-hidden="true">→</span>
+                </Link>
+              </div>
             </div>
             <BuildingStudy />
           </div>

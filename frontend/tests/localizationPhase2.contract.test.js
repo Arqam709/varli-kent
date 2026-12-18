@@ -157,7 +157,7 @@ test('2. the translated hero tagline follows the same service order as the links
     assert.ok(keys.every(key => isText(translations[lang].services.items[key].label)))
   }
   assert.deepEqual(keys.map(key => translations.tr.services.items[key].label),
-    ['Mimarlık', 'İç Mimarlık', 'Renovasyon', 'İnşaat', 'Gayrimenkul'])
+    ['Mimarlık', 'İç Mimarlık', 'Tadilat ve Renovasyon', 'İnşaat', 'Gayrimenkul'])
 })
 
 test('2. homepage section labels and image alt text come from translations', async () => {

@@ -2,6 +2,7 @@ import ServiceBrief from '../components/ServiceBrief'
 import { enquiryCopy } from '../lib/enquiry'
 import CustomFinish from '../components/CustomFinish'
 import { chosenFinish, interiorGallery, interiorMessage, moveStyleRail, studioPage } from '../lib/interiorStudio.js'
+import { interiorLineup } from '../lib/homeShowcase.js'
 import { serviceMeta } from '../lib/serviceMeta.js'
 import FinishPreview from '../components/FinishPreview'
 import HomeQuote from './HomeQuote'
@@ -177,7 +178,7 @@ export default function InteriorDesignPage() {
     const controller = new AbortController()
     const { signal } = controller
     api.get('/showroom/interior', { signal })
-      .then(({ data }) => { if (!signal.aborted) setImages(interiorGallery(data?.images)) })
+      .then(({ data }) => { if (!signal.aborted) setImages(interiorLineup(interiorGallery(data?.images))) })
       .catch(() => { if (!signal.aborted) setImages([]) })
     return () => controller.abort()
   }, [showroomEnabled])

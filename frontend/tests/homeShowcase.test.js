@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { homeContacts, isListingPlatform, loadGalleries, projectInfo } from '../src/lib/homeShowcase.js'
+import { interiorLineup, homeContacts, isListingPlatform, loadGalleries, projectInfo } from '../src/lib/homeShowcase.js'
 import { homeUI, serviceInterest } from '../src/lib/homeUI.js'
 import { installHomeMotion } from '../src/lib/homeMotion.js'
 import { connectRail, visibleEntries } from '../src/lib/homeRail.js'
@@ -65,6 +65,23 @@ test('studio counters run on entry, respect reduced motion and release observers
   assert.equal(frames.size, 0)
   stop()
   assert.equal(changed, null)
+})
+
+test('only the original interior batch is mixed, and CMS edits and hiding still win', async () => {
+  const facade = { _id: '6abf7077c5d64a2e3848cb78', order: 0, url: 'facade' }
+  const kitchen = { _id: '6abf6f9cc5d64a2e3848cb6f', order: 6, url: 'kitchen' }
+  const lounge = { _id: '6abf717dc5d64a2e3848cb8b', order: 13, url: 'lounge' }
+  const addition = { _id: 'new', order: 5, url: 'work' }
+  const items = [facade, addition, kitchen, lounge]
+  assert.deepEqual(interiorLineup(items), [kitchen, addition, lounge, facade])
+  assert.equal(items[0], facade)
+  for (const change of [{ order: 1 }, { title: { sourceLang: 'tr', tr: 'Custom group' } }]) {
+    const edited = [{ ...facade, ...change }, ...items.slice(1)]
+    assert.deepEqual(interiorLineup(edited), edited)
+  }
+  const get = async path => ({ data: { images: path === '/showroom/interior'
+    ? [facade, { ...kitchen, visible: false }, lounge] : [] } })
+  assert.deepEqual((await loadGalleries(get, {}, signal())).map(row => row.url), ['lounge', 'facade'])
 })
 
 test('an entry from each enabled service comes first, followed by distinct extra work', async () => {
@@ -174,7 +191,7 @@ test('all six languages cover the new menu, quote form and years label', () => {
 
 test('new footer keeps account and privacy links, and uses configured contacts', async () => {
   const footer = await readFile(new URL('../src/components/Footer.jsx', import.meta.url), 'utf8')
-  for (const path of ['/#renewal', '/#references', '/privacy', '/favourites', '/team', '/contact']) assert.ok(footer.includes(path))
+  for (const path of ['/kentsel-donusum-kat-karsiligi', '/#references', '/privacy', '/favourites', '/team', '/contact']) assert.ok(footer.includes(path))
   assert.ok(footer.includes('homeContacts(settings)'))
   assert.doesNotMatch(footer, /530 123 4567|905301234567/)
 })

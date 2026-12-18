@@ -106,7 +106,7 @@ export default function Navbar() {
 
   const services = [
     ...SERVICE_ROUTES.map(({ to, key }) => ({ to, label: t.services.items[key].label })),
-    { to: '/#renewal', label: ui.renewal },
+    { to: '/kentsel-donusum-kat-karsiligi', label: ui.renewal },
   ]
   const pages = [
     { to: '/about', label: ui.about },

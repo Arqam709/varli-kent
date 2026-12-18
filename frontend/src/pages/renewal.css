@@ -1,0 +1,155 @@
+/* Keep the split between the old and proposed façades in the visible half. */
+.vi-page.vku-page .vi-hero {
+  min-height: clamp(31rem, 70svh, 47rem);
+  background: var(--vk-section-dark);
+}
+.vi-page.vku-page .vi-hero .vi-hero-photo {
+  inset-inline: auto 0;
+  width: 53%;
+  object-position: 50% center;
+}
+.vi-page.vku-page .vi-hero::before {
+  background: linear-gradient(90deg,var(--vk-section-dark) 47%,transparent 68%),
+              linear-gradient(#101511ba,transparent 28%);
+}
+.vku-page .vi-intro { max-width: 49%; }
+.vi-page.vku-page .vi-hero h1 { font-size: clamp(2.4rem,4.2vw,4.35rem); }
+.vi-page.vku-page .vi-subtitle { max-width: 30rem; font-size: clamp(1.06rem,1.35vw,1.23rem); }
+.vku-content {
+  display: grid;
+  grid-template-columns: minmax(0,1.34fr) minmax(0,1fr);
+  gap: clamp(2rem,6vw,5rem);
+}
+.vku-page .vku-content h2 { font-size: clamp(1.55rem,2.55vw,2.48rem); }
+.vku-form, .vku-process { min-width: 0; }
+.vku-form p, .vku-process p {
+  font-size: 1.03rem;
+  line-height: 1.52;
+  color: var(--vk-section-dark);
+  opacity: .84;
+}
+.vku-intents {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: .45rem;
+  padding: .33rem;
+  margin: 1.65rem 0 1.05rem;
+  border: 1px solid var(--vi-line);
+  border-radius: .7rem;
+}
+.vku-intents button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: .75rem .45rem;
+  border-radius: .42rem;
+  gap: .6rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.25;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vku-intents svg { flex-shrink: 0; }
+.vku-intents button[aria-pressed=true] { color: white; background: #354f33; }
+.vku-fields {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 1.2rem .85rem;
+  margin: 1.6rem 0;
+}
+.vku-fields label {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: .42rem;
+  line-height: 1.26;
+  font-weight: 500;
+}
+.vku-fields input {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+  height: 3rem;
+  padding: .6rem .8rem;
+  background: #fffefa;
+  color: #232820;
+  border: 1px solid #a9a495;
+  border-radius: .35rem;
+  font-size: 1rem;
+  scroll-margin-top: 6rem;
+}
+.vku-fields input:focus-visible { outline: 2px solid #435f3c; outline-offset: 2px; }
+.vku-process ol { list-style: none; padding: 0; margin: 1.9rem 0 0; }
+.vku-process li { display: flex; gap: 1.1rem; align-items: baseline; }
+.vku-process li + li { margin-top: 1.05rem; border-top: 1px solid var(--vi-line); padding-top: 1.05rem; }
+.vku-process li > span { flex: none; white-space: nowrap; font: 500 1.35rem/1 Cinzel,serif; color: var(--vi-accent); }
+.vku-process h3 { font-size: clamp(1rem,1.38vw,1.27rem); font-weight: 600; margin-bottom: .48rem; }
+.vku-process p { font-size: 1rem; margin: 0; }
+.vku-portfolio { border-top: 1px solid var(--vi-line); }
+.vku-cards {
+  display: grid;
+  gap: clamp(.85rem,2.5vw,2rem);
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  margin-top: clamp(1.5rem,3vw,2.25rem);
+}
+.vku-cards a {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  isolation: isolate;
+  overflow: hidden;
+  gap: 1rem;
+  padding: clamp(1.15rem,2.2vw,2rem);
+  background: #262923;
+  border-radius: .45rem;
+  min-height: clamp(11.8rem,20vw,18rem);
+  color: #fff;
+  font-size: clamp(1.06rem,1.46vw,1.38rem);
+  line-height: 1.35;
+  text-decoration: none;
+}
+.vku-cards a::before, .vku-cards img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vku-cards img { z-index: -2; object-fit: cover; }
+.vku-cards a::before { content: ''; z-index: -1; background: linear-gradient(transparent 8%,#10120f45 36%,#0e100ded); }
+.vku-cards span:last-child { font: 1.4rem/1.3 "DejaVu Sans",sans-serif; }
+@media (hover:hover) {
+  .vku-intents button[aria-pressed=false]:hover { background: #40553d15; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .vku-intents button { transition: color .22s,background-color .22s; }
+  .vku-cards img { transition: transform .55s; }
+  .vku-cards a:is(:hover,:focus-visible) img { transform: scale(1.045); }
+}
+@media (max-width:900px) {
+  .vku-content { grid-template-columns: minmax(0,1fr); gap: 2.8rem; }
+  .vku-process { border-top: 1px solid var(--vi-line); padding-top: 2.5rem; }
+  .vku-process ol { margin-top: 1.5rem; }
+  .vi-page.vku-page .vi-hero .vi-hero-photo { width: 100%; }
+  .vi-page.vku-page .vi-hero::before {
+    background: linear-gradient(180deg,#0a0e0dbf,transparent 26%,#111a12aa 50%,#0b110bef 100%);
+  }
+  .vi-page.vku-page .vi-hero { align-items: flex-end; padding-top: 13rem; padding-bottom: 2.6rem; }
+  .vku-page .vi-intro { max-width: 36rem; }
+  .vi-page.vku-page .vi-hero h1 { font-size: clamp(1.9rem,7.7vw,3.4rem); }
+}
+@media (max-width:600px) {
+  .vi-page.vku-page .vi-hero { min-height: 32rem; }
+  .vi-page.vku-page .vi-subtitle { font-size: 1rem; }
+  .vku-page .vku-content h2 { font-size: clamp(1.47rem,6vw,1.85rem); }
+  .vku-intents { margin-top: 1.1rem; padding: .26rem; gap: .22rem; }
+  .vku-intents button { font-size: .93rem; gap: .35rem; }
+  .vku-fields { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem .72rem; }
+  .vku-fields label:nth-child(3),.vku-fields label:last-child { grid-column: 1 / -1; }
+  .vku-form .vi-button { width: 100%; }
+  .vku-cards { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width:400px) {
+  .vku-intents svg { display: none; }
+  .vi-page.vku-page[lang=de] .vi-hero h1 { font-size: 1.55rem; }
+}

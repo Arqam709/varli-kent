@@ -1,0 +1,43 @@
+.vk-whatsapp-float {
+  position: fixed;
+  z-index: 35;
+  right: max(1.5rem, env(safe-area-inset-right));
+  bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  padding: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: #176443;
+  border: 1px solid #ffffff94;
+  box-shadow: 0 3px 14px #14281b40;
+}
+.vk-whatsapp-float:hover { background: #105337; }
+.vk-whatsapp-float:focus-visible {
+  outline: 3px solid #edc679;
+  outline-offset: 3px;
+}
+@media (max-width: 639px) {
+  .vk-whatsapp-float {
+    width: 3rem;
+    height: 3rem;
+    right: max(.875rem, env(safe-area-inset-right));
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* The adjacent AI assistant has a compact launcher or an expanded panel.
+   Leave its own auth, visibility and chat state entirely to the assistant. */
+.vk-whatsapp-float:has(+ button.fixed) { bottom: calc(6.25rem + env(safe-area-inset-bottom)); }
+.vk-whatsapp-float:has(+ div.fixed),
+body:has([data-vk-notice], dialog[open], [aria-modal="true"]:not([hidden])) .vk-whatsapp-float {
+  display: none;
+}
+@media (max-width: 639px) {
+  body:has(input:focus, textarea:focus, select:focus) .vk-whatsapp-float { display: none; }
+}
+@media (max-width: 900px) {
+  .vk-whatsapp-float[data-over-form] { display: none; }
+}

@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react'
+import { lazy, Suspense, useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import ConstructionClipViewer from '../components/three/ConstructionClipViewer'
+import { renewalCopy } from '../lib/renewalCopy.js'
 import { buildingGuide, constructionLayers } from '../lib/architectureBuild.js'
 import ServiceBrief from '../components/ServiceBrief'
 import HomeQuote from './HomeQuote'
@@ -15,10 +15,12 @@ import { serviceMeta } from '../lib/serviceMeta.js'
 import './interiorDesign.css'
 import './construction.css'
 
+const ConstructionClipViewer = lazy(() => import('../components/three/ConstructionClipViewer'))
 const layers = constructionLayers()
 
 function ConstructionDiagram({ guide, heading, label, description, viewerTitle }) {
   const [step, select] = useState(2)
+  const [viewModel, setViewModel] = useState(false)
   const stages = guide.steps
   const last = stages.length - 1
   const number = i => String(i + 1).padStart(2, '0')
@@ -66,10 +68,14 @@ function ConstructionDiagram({ guide, heading, label, description, viewerTitle }
               onClick={() => select(step+1)}>→</button>
           </div>
         </figure>
-        <details className="vc-webgl">
+        <details className="vc-webgl" onToggle={event => setViewModel(event.currentTarget.open)}>
           <summary>{viewerTitle}</summary>
           <div className="vc-model" dir="ltr">
-            <ConstructionClipViewer height="clamp(23rem, 31vw, 30rem)" />
+            {viewModel && (
+              <Suspense fallback={<p role="status">{viewerTitle}…</p>}>
+                <ConstructionClipViewer height="clamp(23rem, 31vw, 30rem)" />
+              </Suspense>
+            )}
           </div>
         </details>
       </div>
@@ -210,10 +216,15 @@ export default function ConstructionPage() {
                     <h3>{svc.title}</h3>
                     <p>{svc.desc}</p>
                     {i === 0 && renewalEnabled && (
-                      <button type="button" className="vi-text-link vc-renewal" aria-haspopup="dialog"
-                        data-quote="renewal" onClick={() => setShowQuote(true)}>
-                        {t.homeExtras.renewalCta} <span aria-hidden="true">↗</span>
-                      </button>
+                      <div className="flex flex-wrap gap-x-5">
+                        <Link to="/kentsel-donusum-kat-karsiligi" className="vi-text-link vc-renewal">
+                          {renewalCopy(language).details} <span aria-hidden="true">→</span>
+                        </Link>
+                        <button type="button" className="vi-text-link vc-renewal" aria-haspopup="dialog"
+                          data-quote="renewal" onClick={() => setShowQuote(true)}>
+                          {t.homeExtras.renewalCta} <span aria-hidden="true">↗</span>
+                        </button>
+                      </div>
                     )}
                   </div>
                 </article>

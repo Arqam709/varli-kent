@@ -122,6 +122,7 @@ export default function PrivacyBanner() {
     <>
       {visible && (
         <div
+          data-vk-notice=""
           className="fixed inset-x-4 bottom-4 z-[9998] mx-auto flex max-w-lg flex-col items-center gap-4 rounded-2xl bg-white px-6 py-6 text-center sm:right-4 sm:left-auto sm:inset-x-auto"
           style={{ boxShadow: '0 12px 40px rgba(0,0,0,0.22)' }}
         >

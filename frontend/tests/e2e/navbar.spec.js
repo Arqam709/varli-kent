@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-const services = ['/architecture', '/interior-design', '/renovation', '/construction', '/properties', '/#renewal']
+const services = ['/architecture', '/interior-design', '/renovation', '/construction', '/properties', '/kentsel-donusum-kat-karsiligi']
 const pages = ['/about', '/team', '/#references', '/contact']
 const destinations = links => links.evaluateAll(nodes => nodes.map(node => node.getAttribute('href')))
 const toggle = (page, id) => page.locator(`button[aria-controls="${id}"]`)
@@ -26,7 +26,7 @@ test.describe('Navbar', () => {
     await expect(button).toHaveAttribute('aria-expanded', 'false')
   })
 
-  test('keyboard navigation, dismissal and both homepage anchors work', async ({ page }) => {
+  test('keyboard navigation, dismissal and renewal navigation and homepage anchors work', async ({ page }) => {
     const button = toggle(page, 'vk-nav-services')
     await button.press('Enter')
     await page.keyboard.press('Tab')
@@ -35,19 +35,19 @@ test.describe('Navbar', () => {
     await expect(button).toBeFocused()
     await expect(page.locator('#vk-nav-services')).toBeHidden()
     await button.click()
-    await page.locator('#vk-nav-services a[href="/#renewal"]').click()
-    await expect(page).toHaveURL(/\/#renewal$/)
-    await expect(page.locator('#renewal')).toBeInViewport()
+    await page.locator('#vk-nav-services a[href="/kentsel-donusum-kat-karsiligi"]').click()
+    await expect(page).toHaveURL(/\/kentsel-donusum-kat-karsiligi$/)
+    await expect(page.locator('.vku-page h1')).toBeInViewport()
     await page.locator('.vk-nav-links > a[href="/#references"]').click()
     await expect(page).toHaveURL(/\/#references$/)
     await expect(page.locator('#references')).toBeInViewport()
   })
 
-  test('the language menu offers all six locales and switches direction', async ({ page }) => {
+  test('the language menu offers all eight locales and switches direction', async ({ page }) => {
     const button = toggle(page, 'vk-nav-languages')
     await button.click()
     const labels = page.locator('#vk-nav-languages [lang]')
-    expect(await labels.evaluateAll(nodes => nodes.map(n => n.lang).sort())).toEqual(['ar','de','en','ru','tr','ur'])
+    expect(await labels.evaluateAll(nodes => nodes.map(n => n.lang).sort())).toEqual(['ar','de','en','es','ja','ru','tr','zh'])
     for (const language of ['ar', 'tr']) {
       if (language === 'tr') await button.click()
       await page.locator(`#vk-nav-languages [lang="${language}"]`).click()

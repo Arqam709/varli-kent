@@ -2,7 +2,7 @@ import translations from '../locales/publicCatalog.js'
 import { buildingGuide } from './architectureBuild.js'
 import { renovationShowroom } from './renovationPortfolio.js'
 import { studioPage } from './interiorStudio.js'
-import { enquiryCopy, revisedCopy } from './enquiry.js'
+import { enquiryCopy, revisedCopy, studioNoteField } from './enquiry.js'
 import { homeExamples } from './homeExamples.js'
 import { companyStats } from './aboutContent.js'
 import { homeUI } from './homeUI.js'
@@ -212,8 +212,9 @@ function homeCaption(key, value, t, language) {
     case 'heroLabel': return revisedCopy(value, 'İstanbul · Beylikdüzü', t.hero.label)
     case 'heroCtaPrimary': return revisedCopy(value, t.constructionPage.ctaPrimary, t.hero.ctaPrimary, 'Hizmetleri Keşfedin', 'Explore Services')
     case 'ctaBrowse': return revisedCopy(value, t.constructionPage.ctaPrimary, t.cta.browse, 'Explore Services')
-    case 'trustHeading': return revisedCopy(value, '', t.trust.heading)
-    case 'trustBody': return revisedCopy(value, '', t.trust.body)
+    case 'trustLabel': return studioNoteField('label', value, t.trust.label)
+    case 'trustHeading': return studioNoteField('heading', value, t.trust.heading)
+    case 'trustBody': return studioNoteField('body', value, t.trust.body)
     default: return value
   }
 }
@@ -253,10 +254,7 @@ export function pageFieldPreview(page, key, language, field, context = {}) {
   }
   if (page === 'home') {
     if (key === 'projectsViewAll') fallback = homeExamples(language).more
-    if (key === 'trustHeading' || key === 'trustBody') {
-      conditional = true
-      fallback = ''
-    }
+    if (key === 'trustHeading' || key === 'trustBody') conditional = true
     if (group === 'stats') {
       conditional = true
       const metrics = companyStats(context.about, language, t.aboutPage.stats)

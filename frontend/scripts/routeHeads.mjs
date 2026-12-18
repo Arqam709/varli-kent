@@ -1,9 +1,11 @@
 // Share the same client bundle and CMS across public pages. Provide a useful
 // first response to link previews that read HTML without running React.
+import { renewalCopy } from '../src/lib/renewalCopy.js'
 import translations from '../src/locales/translations.js'
 import { SITE_URL, serviceMeta } from '../src/lib/serviceMeta.js'
 
-const services = ['architecture', 'interior-design', 'construction', 'renovation']
+const renewalSlug = 'kentsel-donusum-kat-karsiligi'
+const services = [renewalSlug, 'architecture', 'interior-design', 'construction', 'renovation']
 const routes = [...services, 'properties', 'about', 'team', 'contact', 'privacy']
 const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;')
@@ -11,16 +13,20 @@ const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
 export function routeHead(html, slug) {
   const key = slug === 'interior-design' ? 'interior' : slug
   const tr = translations.tr
-  const title = escape(tr.seo[key] + ' | VarliKent')
-  const description = escape(tr.seoDescriptions[key])
+  const renewal = slug === renewalSlug ? renewalCopy('tr') : null
+  const title = escape((renewal?.title || tr.seo[key]) + ' | VarliKent')
+  const description = escape(renewal?.description || tr.seoDescriptions[key])
   const url = SITE_URL + '/' + slug
   const values = {
     description, 'og:url': url, 'og:title': title, 'og:description': description,
     'twitter:title': title, 'twitter:description': description,
   }
   if (services.includes(slug)) {
-    const page = tr[key + 'Page']
-    const { image, jsonLd } = serviceMeta(slug, page.h1, page.subtitle)
+    const page = renewal || tr[key + 'Page']
+    const { image, jsonLd } = serviceMeta(slug, page.h1, page.subtitle || page.intro)
+    const cover = new URL(image).pathname
+    html = html.replace('</head>', () =>
+      '<link rel="preload" as="image" type="image/webp" fetchpriority="high" href="' + cover + '" />\n  </head>')
     values['og:image'] = values['twitter:image'] = image
     values['og:image:type'] = 'image/webp'
     // The home JPEG's width and height do not apply to a service cover.

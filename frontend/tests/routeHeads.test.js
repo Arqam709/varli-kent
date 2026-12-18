@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { renewalCopy } from '../src/lib/renewalCopy.js'
 import { publicPageHeads } from '../scripts/routeHeads.mjs'
 import { SITE_URL, serviceMeta } from '../src/lib/serviceMeta.js'
 import t, { visitorCodes } from '../src/locales/publicCatalog.js'
@@ -14,7 +15,7 @@ publicPageHeads.generateBundle.handler.call({
 }, {}, { 'index.html': { source: index } })
 
 test('public metadata matches the sitemap, including privacy, and preserves the app fallback', () => {
-  const expected = ['/about', '/architecture', '/construction', '/contact', '/interior-design', '/privacy', '/properties', '/renovation', '/team']
+  const expected = ['/about', '/architecture', '/construction', '/contact', '/interior-design', '/kentsel-donusum-kat-karsiligi', '/privacy', '/properties', '/renovation', '/team']
   const urls = [...text('public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1])
   assert.deepEqual(urls.sort(), ['/', ...expected].map(path => SITE_URL + path))
   assert.deepEqual(rules.slice(0, -1).map(rule => rule.source).sort(), expected)
@@ -25,8 +26,9 @@ test('public metadata matches the sitemap, including privacy, and preserves the 
     assert.ok(text('public/sitemap.xml').includes(SITE_URL + source + '</loc>'))
     const html = pages.get(destination)
     const key = source === '/interior-design' ? 'interior' : source.slice(1)
-    const title = t.tr.seo[key] + ' | VarliKent'
-    const description = t.tr.seoDescriptions[key]
+    const renewal = key === 'kentsel-donusum-kat-karsiligi' ? renewalCopy('tr') : null
+    const title = (renewal?.title || t.tr.seo[key]) + ' | VarliKent'
+    const description = renewal?.description || t.tr.seoDescriptions[key]
     assert.ok(html.includes('<title>' + title + '</title>'))
     assert.ok(html.includes('rel="canonical" href="' + SITE_URL + source + '"'))
     assert.ok(html.includes('property="og:url" content="' + SITE_URL + source + '"'))
@@ -40,8 +42,8 @@ test('public metadata matches the sitemap, including privacy, and preserves the 
   }
 })
 
-test('the four static covers match the runtime services, with localized CMS overrides', () => {
-  for (const slug of ['architecture', 'interior-design', 'construction', 'renovation']) {
+test('the five static covers match the runtime services, with localized CMS overrides', () => {
+  for (const slug of ['architecture', 'interior-design', 'construction', 'renovation', 'kentsel-donusum-kat-karsiligi']) {
     const html = pages.get('/pages/' + slug + '.html')
     const { image, jsonLd } = serviceMeta(slug, 'Özel başlık', 'Yeni açıklama')
     assert.equal(jsonLd['@type'], 'Service')
@@ -50,12 +52,13 @@ test('the four static covers match the runtime services, with localized CMS over
     assert.equal(jsonLd.url, SITE_URL + '/' + slug)
     assert.equal(jsonLd.image, image)
     const data = html.match(/<script type="application\/ld\+json" id="vk-page-jsonld">([^<]+)<\/script>/)
-    const page = t.tr[(slug === 'interior-design' ? 'interior' : slug) + 'Page']
+    const page = slug === 'kentsel-donusum-kat-karsiligi' ? renewalCopy('tr') : t.tr[(slug === 'interior-design' ? 'interior' : slug) + 'Page']
     const service = JSON.parse(data[1])
-    assert.deepEqual(service, serviceMeta(slug, page.h1, page.subtitle).jsonLd)
+    assert.deepEqual(service, serviceMeta(slug, page.h1, page.subtitle || page.intro).jsonLd)
     assert.equal(service.provider['@id'], SITE_URL + '/#office')
-    assert.deepEqual(service.areaServed, ['Beylikdüzü', 'Büyükçekmece', 'İstanbul'])
+    assert.deepEqual(service.areaServed, ['Gürpınar, Beylikdüzü', 'Beylikdüzü', 'Büyükçekmece', 'İstanbul'])
     assert.equal(html.match(/id="vk-page-jsonld"/g).length, 1)
+    assert.ok(html.includes('fetchpriority="high" href="' + new URL(image).pathname + '"'))
     assert.ok(html.includes('property="og:image" content="' + image + '"'))
     assert.ok(html.includes('name="twitter:image" content="' + image + '"'))
     assert.ok(!html.includes('og:image:width') && !html.includes('og:image:height'))
@@ -69,6 +72,7 @@ test('public business metadata names the actual office without publishing exampl
   assert.equal(office['@id'], SITE_URL + '/#office')
   assert.equal(office.email, 'varlikent@gmail.com')
   assert.equal(office.telephone, '+905331664910')
+  assert.equal(new URL(office.hasMap).searchParams.get('query_place_id'), 'ChIJZ9vYy0ZftRQR76JEZiSTvF0')
   assert.equal(office.address.postalCode, '34528')
   assert.match(office.address.streetAddress, /Gürpınar.*Tevfik Fikret.*Violet.*20C/)
   assert.equal(office.address.addressLocality, 'Beylikdüzü')

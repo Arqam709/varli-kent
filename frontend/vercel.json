@@ -26,6 +26,7 @@
   "rewrites": [
     { "source": "/architecture", "destination": "/pages/architecture.html" },
     { "source": "/interior-design", "destination": "/pages/interior-design.html" },
+    { "source": "/kentsel-donusum-kat-karsiligi", "destination": "/pages/kentsel-donusum-kat-karsiligi.html" },
     { "source": "/construction", "destination": "/pages/construction.html" },
     { "source": "/renovation", "destination": "/pages/renovation.html" },
     { "source": "/properties", "destination": "/pages/properties.html" },

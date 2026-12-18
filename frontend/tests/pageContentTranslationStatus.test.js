@@ -21,7 +21,7 @@ import { homeExamples } from '../src/lib/homeExamples.js'
 import { enquiryCopy } from '../src/lib/enquiry.js'
 import { homeUI } from '../src/lib/homeUI.js'
 import { PAGE_CONTENT_KEYS, allFieldDefs } from '../src/lib/pageContentRegistry.js'
-import { PAGE_CONTENT_CATALOGUE_PATHS, catalogueText } from '../src/lib/pageContentCatalogue.js'
+import { PAGE_CONTENT_CATALOGUE_PATHS, catalogueText, pageFieldPreview } from '../src/lib/pageContentCatalogue.js'
 import {
   ATTENTION_STATUSES,
   DISPLAY_STATUSES,
@@ -118,6 +118,18 @@ test('map: service wording follows the studio and building guides in each langua
   }
 })
 
+test('optional studio note suppresses legacy defaults without hiding editor translations', () => {
+  for (const key of ['trustHeading', 'trustBody']) {
+    const seed = { type: 'text', sourceLang: 'en', en: def('home', key).default }
+    for (const lang of ALL_LANGS) {
+      assert.equal(pageFieldPreview('home', key, lang, seed).text, '')
+      const written = { ...seed, [lang]: 'Studio announcement' }
+      assert.equal(pageFieldPreview('home', key, lang, written).text, written[lang])
+    }
+    assert.equal(pageFieldPreview('home', key, 'tr', { ...seed, en: 'English only' }).text, '')
+  }
+})
+
 test('map: published record data supplies dynamic titles and labels without overwriting CMS edits', () => {
   const context = {
     project: { name: 'Site A' }, fields: { progressLabel: { tr: 'İlerleme' } },
@@ -155,8 +167,8 @@ test('map: it agrees with the fallback each page actually passes to cms()', asyn
     }
     // Non-literal defaults stay tied to the public components as well.
     const dynamic = pageKey === 'home' ? {
-      trustHeading: ["revisedCopy(cms('trustHeading', ''), '', t.trust.heading)", 'trust.heading'],
-      trustBody: ["revisedCopy(cms('trustBody', ''), '', t.trust.body)", 'trust.body'],
+      trustHeading: ["studioNoteField('heading', cms('trustHeading', t.trust.heading), t.trust.heading)", 'trust.heading'],
+      trustBody: ["studioNoteField('body', cms('trustBody', t.trust.body), t.trust.body)", 'trust.body'],
       projectsViewAll: ["cms('projectsViewAll', examples.more)", 'projects.viewAll'],
       partnersLabel: ["cms('partnersLabel', platforms.length ? ui.partnersAndPlatforms : t.partners.label)", 'partners.label'],
       ...Object.fromEntries(['properties', 'years', 'clients', 'districts'].map((name, i) => [
