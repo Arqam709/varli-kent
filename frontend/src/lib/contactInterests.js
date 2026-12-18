@@ -108,6 +108,43 @@ export const normalizeContactInterests = (payload) => {
     .map(({ id, value, labels, order }) => ({ id, value, labels, order }))
 }
 
+// Supplement only the built-in options. Leave custom CMS labels intact.
+const localizedInterestLabels = {
+  "es": {
+    "buying": "Compra",
+    "renting": "Alquiler",
+    "selling": "Venta",
+    "renovation": "Reforma",
+    "interior_design": "Interiorismo",
+    "architecture": "Arquitectura",
+    "construction": "Construcción",
+    "general": "Consulta general",
+    "troubleshoot": "Asistencia técnica"
+  },
+  "zh": {
+    "buying": "购房",
+    "renting": "租房",
+    "selling": "售房",
+    "renovation": "翻新",
+    "interior_design": "室内设计",
+    "architecture": "建筑设计",
+    "construction": "建筑施工",
+    "general": "一般咨询",
+    "troubleshoot": "技术支持"
+  },
+  "ja": {
+    "buying": "購入",
+    "renting": "賃貸",
+    "selling": "売却",
+    "renovation": "リフォーム",
+    "interior_design": "内装設計",
+    "architecture": "建築設計",
+    "construction": "建設",
+    "general": "一般のお問い合わせ",
+    "troubleshoot": "技術サポート"
+  }
+}
+
 /**
  * The text to SHOW for an option: the current language, then English, then the
  * value itself. Display only — never submit this.
@@ -115,6 +152,10 @@ export const normalizeContactInterests = (payload) => {
 export const contactInterestLabel = (interest, language) => {
   const labels = isPlainObject(interest?.labels) ? interest.labels : {}
   if (isText(labels[language])) return labels[language]
+  const translated = localizedInterestLabels[language]?.[interest?.id]
+  if (translated && FALLBACK_CONTACT_INTERESTS.some(item =>
+    item.id === interest?.id && item.labels.en === labels.en
+  )) return translated
   if (isText(labels.en)) return labels.en
   return typeof interest?.value === 'string' ? interest.value : ''
 }

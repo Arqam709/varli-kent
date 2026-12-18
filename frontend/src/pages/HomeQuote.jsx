@@ -10,7 +10,7 @@ import './homeQuote.css'
 
 const propertyInterests = ['buying', 'selling', 'renting', 'realestate', 'real_estate', 'general']
 
-export default function HomeQuote({ requested, onClose, interiorMessage = '' }) {
+export default function HomeQuote({ requested, onClose, interiorMessage = '', renovationMessage = '', architectureMessage = '' }) {
   const { language, t } = useLanguage()
   const ui = homeUI(language)
   const c = t.contactPage
@@ -41,9 +41,14 @@ export default function HomeQuote({ requested, onClose, interiorMessage = '' }) 
   // Only the original selection gets the suggested draft. Once the visitor
   // types (or clears) a message, their own text always wins over suggestions.
   const active = selection && selection.value === preferred ? intent : null
-  const studio = requested === 'interior_design' && selection?.id === 'interior_design' && interiorMessage
+  const pageDraft = requested === 'interior_design' ? interiorMessage
+    : requested === 'renovation' ? renovationMessage
+      : requested === 'architecture' ? architectureMessage : ''
+  const studio = selection?.id === requested && pageDraft
+  const studioLabel = requested === 'renovation' ? t.renovationPage.h1
+    : requested === 'architecture' ? t.architecturePage.h1 : t.interiorPage.h1
   const prefill = studio || (active ? active.message : inRenewal ? ui.renewalMessage : inProperty ? ui.realEstateMessage : '')
-  const subject = studio ? t.interiorPage.h1 : active ? active.subject : inRenewal ? ui.renewal : inProperty ? t.services.items.realestate.label : c.label
+  const subject = studio ? studioLabel : active ? active.subject : inRenewal ? ui.renewal : inProperty ? t.services.items.realestate.label : c.label
 
   const propertyRequest = active && ['selling', 'buying', 'renting'].includes(requested)
     ? t.highlights[requested === 'renting' ? 'buying' : requested] : null
@@ -137,7 +142,7 @@ export default function HomeQuote({ requested, onClose, interiorMessage = '' }) 
             <p id="home-quote-hint">{propertyRequest?.desc || copy.hint}</p>
             {status === 'failed' && <p className="vq-error" role="alert">{c.messageFailed}</p>}
             <div className="vq-actions">
-              <a href="/privacy" target="_blank" rel="noopener noreferrer">{t.privacyPolicy.title}</a>
+              <a href="/privacy?section=kvkk" target="_blank" rel="noopener noreferrer">{t.documents[1].title}</a>
               <button className="vq-submit" type="submit" disabled={!selection || status === 'sending'}>
                 {status === 'sending' ? c.sending : c.sendBtn}
               </button>

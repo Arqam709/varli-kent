@@ -88,9 +88,9 @@ test('1. the sample project shown before a featured project exists is translated
 test('1. ConstructionPage renders those lists from the catalogue, with no English default to fall back to', async () => {
   const source = await read('pages/ConstructionPage.jsx')
   assert.match(source, /const \{ services, processSteps, seismicItems \} = p\b/)
-  assert.match(source, /p\.phases\.map\(/)
-  assert.match(source, /project\?\.name \|\| p\.sampleProject\.name/)
-  assert.match(source, /project\?\.completion \|\| p\.sampleProject\.completion/)
+  assert.match(source, /project\.phases\.filter\(/)
+  assert.match(source, /buildingGuide\(language\)/)
+  assert.doesNotMatch(source, /sampleProject|SAMPLE_PHASE_PROGRESS|ShowroomCarousel|\/showroom\/construction/)
   // The fallback that hid the missing German, Russian and Urdu lists.
   assert.doesNotMatch(source, /\|\|\s*DEFAULT_/)
   assert.doesNotMatch(source, /\|\|\s*['"`][A-Z]/, 'no `|| \'English text\'` fallback')
@@ -182,10 +182,6 @@ const SMALL_KEYS = {
   'propertyDetails.bedrooms': ['pages/PropertyDetailsPage.jsx', 'label: pd.bedrooms,'],
   'propertyDetails.bathrooms': ['pages/PropertyDetailsPage.jsx', 'label: pd.bathrooms,'],
   'propertyDetails.area': ['pages/PropertyDetailsPage.jsx', 'label: pd.area,'],
-  'architecturePage.stats.projects': ['pages/ArchitecturePage.jsx', 'label: p.stats.projects }'],
-  'architecturePage.stats.years': ['pages/ArchitecturePage.jsx', 'label: p.stats.years }'],
-  'architecturePage.stats.awards': ['pages/ArchitecturePage.jsx', 'label: p.stats.awards }'],
-  'architecturePage.stats.satisfaction': ['pages/ArchitecturePage.jsx', 'label: p.stats.satisfaction }'],
 }
 
 for (const [path, [file, usage]] of Object.entries(SMALL_KEYS)) {

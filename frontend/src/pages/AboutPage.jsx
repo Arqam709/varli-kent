@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import './companyPages.css'
+import { companyValues } from '../lib/companyProfiles.js'
 import { publicAboutContent } from '../lib/aboutContent.js'
 import api from '../lib/api'
 import { useLanguage } from '../contexts/LanguageContext'
@@ -45,6 +46,7 @@ const AboutPage = () => {
     language,
     path: '/about',
   })
+  const values = companyValues(language)
   const defaults = useMemo(() => defaultsFor(t.aboutPage), [t])
   const [about, setAbout] = useState(null)
 
@@ -104,6 +106,17 @@ const AboutPage = () => {
 
       <GoldDivider />
 
+      <section className="vk-company-values">
+        <div className="vk-company-wrap">
+          {[[values.vision, values.horizon], [values.mission, values.purpose]].map(([title, text], index) => (
+            <article key={title}>
+              <span aria-hidden="true">0{index + 1}</span>
+              <div><h2>{title}</h2><p>{text}</p></div>
+            </article>
+          ))}
+        </div>
+      </section>
+
       {/* ── 3. Mission — DARK ────────────────────────────────────────────── */}
       <section className="vk-about-mission" style={{ backgroundColor: C.charcoal }}>
         <div className="vk-company-wrap">
@@ -121,6 +134,7 @@ const AboutPage = () => {
               <p className="mt-4 leading-7" style={{ color: 'rgba(var(--vk-light-rgb, 246,243,237), 0.74)' }}>
                 {loc(content.missionParagraph2, defaults.missionParagraph2)}
               </p>
+              <p className="vk-company-priorities">{values.priorities}</p>
               <div className="vk-company-actions">
                 <Link to="/contact" className="vk-company-primary">
                   {t.nav.contact}

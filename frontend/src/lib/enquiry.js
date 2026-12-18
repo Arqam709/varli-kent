@@ -2,6 +2,39 @@ import { findContactInterest } from './contactInterests.js'
 
 // Public site copy. Submitted values always come from the shared interest list.
 export const enquiryCopy = {
+  es: {
+    "heading": [
+      "Cinco servicios,",
+      "un solo",
+      "equipo"
+    ],
+    "hint": "Elija un servicio e indique el distrito, la superficie aproximada y el trabajo previsto.",
+    "message": "Hola, me gustaría solicitar un presupuesto.",
+    "clients": "Clientes",
+    "sample": "Cifras orientativas sin verificar"
+  },
+  zh: {
+    "heading": [
+      "五项服务，",
+      "一个",
+      "团队"
+    ],
+    "hint": "请选择服务，并简述所在区、面积和项目需求。",
+    "message": "您好，我想咨询报价。",
+    "clients": "客户",
+    "sample": "未经核实的示例数据"
+  },
+  ja: {
+    "heading": [
+      "5つのサービスを",
+      "ひとつの",
+      "チームで"
+    ],
+    "hint": "サービスを選び、地域・おおよその面積・ご希望の内容をご記入ください。",
+    "message": "見積もりをお願いしたいです。",
+    "clients": "お客様",
+    "sample": "参考値・未確認"
+  },
   tr: {
     heading: ['Beş hizmet,', 'tek çatı', 'altında'],
     hint: 'Hizmeti seçin. İlçeyi, yaklaşık alanı ve yapılacak işi kısaca yazın.',

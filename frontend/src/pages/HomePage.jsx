@@ -657,12 +657,16 @@ function HomeLanding({ examples, content }) {
                     <HomeRail>
                       {reviews.map((item, i) => (
                         <article key={item._id || i} className="vk-feedback">
+                          {Number(item.rating) > 0 && (
+                            <div className="vk-stars" role="img" aria-label={Math.min(5, Number(item.rating)) + ' / 5'}>
+                              {'★'.repeat(Math.min(5, Number(item.rating)))}
+                            </div>
+                          )}
                           <blockquote dir="auto">“{item.text}”</blockquote>
                           <div className="vk-author">
                             {item.avatar && <img src={item.avatar} alt="" loading="lazy" onError={e => { e.currentTarget.hidden = true }} />}
                             <div>
                               <strong dir="auto">{item.name}</strong>
-                              {Number(item.rating) > 0 && <span className="vk-stars">{'★'.repeat(Math.min(5, Number(item.rating)))}</span>}
                               <small dir="auto">{item.role || item.title}</small>
                             </div>
                           </div>

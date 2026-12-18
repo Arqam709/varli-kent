@@ -5,6 +5,7 @@ import PropertyCard from '../components/PropertyCard'
 import PropertyMapView from '../components/PropertyMapView'
 import { useLanguage } from '../contexts/LanguageContext'
 import { PROPERTY_TYPES, propertyTypeLabel } from '../lib/enumLabels'
+import { listingCategory, listingFieldAllowed, listingInSelection, listingSearch, propertyFilterCopy } from '../lib/propertyFilters.js'
 import useSeo from '../lib/useSeo'
 import HomeQuote from './HomeQuote'
 import './propertyBrowse.css'
@@ -146,13 +147,21 @@ const PropertiesPage = () => {
     language,
     path: '/properties',
   })
-  const [searchParams, setSearchParams] = useSearchParams()
-  const [properties, setProperties] = useState([])
+  const [sourceParams, setSearchParams] = useSearchParams()
+  const searchParams = useMemo(() => listingSearch(sourceParams), [sourceParams])
+  const [records, setProperties] = useState([])
   const [loadError, setLoadError] = useState(false)
   const propertiesRequest = useRef(0)
   const [areas, setAreas] = useState([])
   const [loading, setLoading] = useState(true)
-  const [total, setTotal] = useState(0)
+  const category = searchParams.get('category') || ''
+  const copy = propertyFilterCopy(language, propertyTypeLabel('Land', language))
+  const [minFee, setMinFee] = useState(searchParams.get('minFee') || '')
+  const [maxFee, setMaxFee] = useState(searchParams.get('maxFee') || '')
+  const properties = useMemo(() => records.filter(item =>
+    listingInSelection(item, category, minFee, maxFee)), [records, category, minFee, maxFee])
+  const total = properties.length
+  const allows = key => listingFieldAllowed(category, key)
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false)
   const filterDrawer = useRef(null)
   const [requested, setRequested] = useState(null)
@@ -226,6 +235,8 @@ const PropertiesPage = () => {
   const [restoredSearch, setRestoredSearch] = useState(urlSearch)
   if (urlSearch !== restoredSearch) {
     setRestoredSearch(urlSearch)
+    setMinFee(searchParams.get('minFee') || '')
+    setMaxFee(searchParams.get('maxFee') || '')
     setListingType(searchParams.get('listingType') || '')
     setDistrict(searchParams.get('district') || '')
     setPropertyType(searchParams.get('propertyType') || '')
@@ -269,14 +280,14 @@ const PropertiesPage = () => {
   }, [])
 
   /*
-   * One query string drives BOTH the request and the address bar, so the two
-   * can never disagree. Built as URLSearchParams rather than an axios params
+   * The address bar extends the shared API's filters with frontend-only
+   * category and dues. Built as URLSearchParams rather than an axios params
    * object because a multi-select must serialise as repeated keys
    * (?nearbyTransport=Metro&nearbyTransport=Ferry) — which is what the route
    * normalises into an any-of match. Axios would encode an array as
    * `nearbyTransport[]`, a key the server does not read.
    */
-  const queryString = useMemo(() => {
+  const apiQuery = useMemo(() => {
     const params = new URLSearchParams()
     const setIf = (key, value) => { if (value) params.set(key, value) }
     const appendAll = (key, values) => { for (const v of values) params.append(key, v) }
@@ -327,6 +338,22 @@ const PropertiesPage = () => {
     listedSince, triState,
   ])
 
+  const queryString = useMemo(() => {
+    const params = new URLSearchParams(apiQuery)
+    if (category) params.set('category', category)
+    if (minFee) params.set('minFee', minFee)
+    if (maxFee) params.set('maxFee', maxFee)
+    return params.toString()
+  }, [apiQuery, category, minFee, maxFee])
+
+  const changeCategory = (next) => {
+    if (category === next) return
+    const values = new URLSearchParams(queryString)
+    // Return to all types, even after drilling down into a subtype.
+    values.delete('propertyType')
+    setSearchParams(listingSearch(values, next), { replace: true })
+  }
+
   /** Distinct filters in play — a multi-select counts once, not once per value. */
   const activeFilterCount = useMemo(
     () => new Set([...new URLSearchParams(queryString).keys()]).size,
@@ -337,18 +364,17 @@ const PropertiesPage = () => {
     const requestId = ++propertiesRequest.current
     setLoading(true)
     setLoadError(false)
-    return api.get(`/properties${queryString ? '?' + queryString : ''}`)
+    return api.get(`/properties${apiQuery ? '?' + apiQuery : ''}`)
       .then(r => {
         if (requestId !== propertiesRequest.current) return
-        setProperties(r.data.properties || [])
-        setTotal(r.data.count || 0)
+        setProperties(Array.isArray(r.data.properties) ? r.data.properties : [])
       })
       .catch(() => {
         if (requestId !== propertiesRequest.current) return
         setLoadError(true)
       })
       .finally(() => { if (requestId === propertiesRequest.current) setLoading(false) })
-  }, [queryString])
+  }, [apiQuery])
 
   useEffect(() => {
     fetchProperties()
@@ -363,11 +389,12 @@ const PropertiesPage = () => {
    * dozens of near-identical states and make Back useless.
    */
   useEffect(() => {
-    setSearchParams(queryString, { replace: true })
-  }, [queryString, setSearchParams])
+    if (sourceParams.toString() !== queryString) setSearchParams(queryString, { replace: true })
+  }, [queryString, sourceParams, setSearchParams])
 
 
   const clearFilters = () => {
+    setMinFee(''); setMaxFee('')
     setListingType(''); setDistrict(''); setPropertyType(''); setMinPrice(''); setMaxPrice('')
     setRooms(''); setMinSqm(''); setMaxSqm(''); setFloor(''); setTotalFloors('')
     setHeating([]); setParking([]); setBuildingAge([]); setFurnished('')
@@ -512,30 +539,44 @@ const PropertiesPage = () => {
         <label htmlFor={`${instanceId}-propertyType`} className="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500">{t.propertiesPage?.propertyType || 'Property Type'}</label>
         <select id={`${instanceId}-propertyType`} value={propertyType} onChange={e => setPropertyType(e.target.value)} className={inp}>
           <option value="">{t.propertiesPage?.allTypes || 'All Types'}</option>
-          {PROPERTY_TYPES.map(type => <option key={type} value={type}>{propertyTypeLabel(type, language)}</option>)}
+          {category
+            ? PROPERTY_TYPES.filter(type => listingCategory(type) === category).map(type =>
+                <option key={type} value={type}>{propertyTypeLabel(type, language)}</option>)
+            : PROPERTY_TYPES.map(type => <option key={type} value={type}>{propertyTypeLabel(type, language)}</option>)}
         </select>
       </div>
 
       {/* Price */}
       <div className="pb-4 border-b border-slate-100">
-        {rangeRow('price', t.propertiesPage?.priceRange || 'Price Range ($)', minPrice, setMinPrice, maxPrice, setMaxPrice)}
+        {rangeRow('price', copy.price, minPrice, setMinPrice, maxPrice, setMaxPrice)}
       </div>
 
-      <FilterSection id={`${instanceId}-rooms`} title={t.propertiesPage?.rooms || 'Number of Rooms'} defaultOpen>
-        <label htmlFor={`${instanceId}-rooms-select`} className="sr-only">{t.propertiesPage?.rooms || 'Number of Rooms'}</label>
-        <select id={`${instanceId}-rooms-select`} value={rooms} onChange={e => setRooms(e.target.value)} className={inp}>
-          <option value="">{pp.any || 'Any'}</option>
-          {ROOM_OPTIONS.map(r => <option key={r} value={r}>{r}</option>)}
-        </select>
+      {allows('minFee') && (
+        <FilterSection id={`${instanceId}-fee`} title={copy.fee} defaultOpen={Boolean(minFee || maxFee)}>
+          {rangeRow('monthlyFee', copy.fee, minFee, setMinFee, maxFee, setMaxFee, '0.01', true)}
+          {(minFee || maxFee) && <p className="vpb-hint">{copy.feeHint}</p>}
+        </FilterSection>
+      )}
+
+      {allows('rooms') && (
+        <FilterSection id={`${instanceId}-rooms`} title={t.propertiesPage?.rooms || 'Number of Rooms'} defaultOpen>
+          <label htmlFor={`${instanceId}-rooms-select`} className="sr-only">{t.propertiesPage?.rooms || 'Number of Rooms'}</label>
+          <select id={`${instanceId}-rooms-select`} value={rooms} onChange={e => setRooms(e.target.value)} className={inp}>
+            <option value="">{pp.any || 'Any'}</option>
+            {ROOM_OPTIONS.map(r => <option key={r} value={r}>{r === 'Studio (1+0)' ? copy.studio : r === 'Out of 10' ? copy.large : r}</option>)}
+          </select>
+        </FilterSection>
+      )}
+
+      <FilterSection id={`${instanceId}-grossArea`} title={category === 'land' ? copy.parcel : pp.grossArea || 'Area (Gross m²)'} defaultOpen>
+        {rangeRow('sqm', category === 'land' ? copy.parcel : pp.grossArea || 'Area (Gross m²)', minSqm, setMinSqm, maxSqm, setMaxSqm, undefined, true)}
       </FilterSection>
 
-      <FilterSection id={`${instanceId}-grossArea`} title={pp.grossArea || 'Area (Gross m²)'} defaultOpen>
-        {rangeRow('sqm', pp.grossArea || 'Area (Gross m²)', minSqm, setMinSqm, maxSqm, setMaxSqm, undefined, true)}
-      </FilterSection>
-
-      <FilterSection id={`${instanceId}-netArea`} title={pp.netArea || 'Area (Net m²)'}>
-        {rangeRow('netSqm', pp.netArea || 'Area (Net m²)', minNetSqm, setMinNetSqm, maxNetSqm, setMaxNetSqm, '0.01', true)}
-      </FilterSection>
+      {allows('minNetSqm') && (
+        <FilterSection id={`${instanceId}-netArea`} title={pp.netArea || 'Area (Net m²)'}>
+          {rangeRow('netSqm', pp.netArea || 'Area (Net m²)', minNetSqm, setMinNetSqm, maxNetSqm, setMaxNetSqm, '0.01', true)}
+        </FilterSection>
+      )}
 
       <FilterSection id={`${instanceId}-openArea`} title={pp.openArea || 'Open Area (m²)'}>
         {rangeRow('openArea', pp.openArea || 'Open Area (m²)', minOpenArea, setMinOpenArea, maxOpenArea, setMaxOpenArea, '0.01', true)}
@@ -543,49 +584,61 @@ const PropertiesPage = () => {
 
       {/* Any-of, like the other enum filters: a buyer usually has a band in mind
           ("anything under 10 years"), not one exact bracket. */}
-      <FilterSection id={`${instanceId}-buildingAge`} title={pp.buildingAge || 'Building Age'}>
-        {multiSelect(instanceId, 'buildingAge', pp.buildingAge || 'Building Age', BUILDING_AGE,
-          buildingAge, toggleInArray(setBuildingAge), optionLabels.buildingAgeOptions, true)}
-      </FilterSection>
+      {allows('buildingAge') && (
+        <FilterSection id={`${instanceId}-buildingAge`} title={pp.buildingAge || 'Building Age'}>
+          {multiSelect(instanceId, 'buildingAge', pp.buildingAge || 'Building Age', BUILDING_AGE,
+            buildingAge, toggleInArray(setBuildingAge), optionLabels.buildingAgeOptions, true)}
+        </FilterSection>
+      )}
 
       {/* Deliberately labelled with no unit or interpretation — the reference
           documents none, so none is invented here. */}
-      <FilterSection id={`${instanceId}-coefficient`} title={pp.coefficient || 'Coefficient'}>
-        {rangeRow('coefficient', pp.coefficient || 'Coefficient', minCoefficient, setMinCoefficient, maxCoefficient, setMaxCoefficient, '0.01', true)}
-      </FilterSection>
+      {allows('minCoefficient') && (
+        <FilterSection id={`${instanceId}-coefficient`} title={pp.coefficient || 'Coefficient'}>
+          {rangeRow('coefficient', pp.coefficient || 'Coefficient', minCoefficient, setMinCoefficient, maxCoefficient, setMaxCoefficient, '0.01', true)}
+        </FilterSection>
+      )}
 
       {/* Floor number, total floors and the named floor positions are one
           question ("where in the building?"), so they share a row. */}
-      <FilterSection id={`${instanceId}-floor`} title={t.propertiesPage?.floor || 'Floor'}>
-        <div className="space-y-3">
-          <div className="flex gap-2">
-            <input type="number" aria-label={pp.floorNo || 'Floor no.'} placeholder={pp.floorNo || 'Floor no.'}
-              value={floor} onChange={e => setFloor(e.target.value)} className={inp} min="0" />
-            <input type="number" aria-label={pp.totalFloors || 'Total floors'} placeholder={pp.totalFloors || 'Total floors'}
-              value={totalFloors} onChange={e => setTotalFloors(e.target.value)} className={inp} min="0" />
+      {allows('floor') && (
+        <FilterSection id={`${instanceId}-floor`} title={t.propertiesPage?.floor || 'Floor'}>
+          <div className="space-y-3">
+            <div className="flex gap-2">
+              <input type="number" aria-label={pp.floorNo || 'Floor no.'} placeholder={pp.floorNo || 'Floor no.'}
+                value={floor} onChange={e => setFloor(e.target.value)} className={inp} min="0" />
+              <input type="number" aria-label={pp.totalFloors || 'Total floors'} placeholder={pp.totalFloors || 'Total floors'}
+                value={totalFloors} onChange={e => setTotalFloors(e.target.value)} className={inp} min="0" />
+            </div>
+            {multiSelect(instanceId, 'floorLocation', pp.floorLocation || 'Floor Location', FLOOR_LOCATIONS,
+              floorLocation, toggleInArray(setFloorLocation), optionLabels.floorLocationOptions)}
           </div>
-          {multiSelect(instanceId, 'floorLocation', pp.floorLocation || 'Floor Location', FLOOR_LOCATIONS,
-            floorLocation, toggleInArray(setFloorLocation), optionLabels.floorLocationOptions)}
-        </div>
-      </FilterSection>
+        </FilterSection>
+      )}
 
-      <FilterSection id={`${instanceId}-heating`} title={pp.heating || 'Heating'}>
-        {multiSelect(instanceId, 'heating', pp.heating || 'Heating', HEATING,
-          heating, toggleInArray(setHeating), optionLabels.heatingOptions, true)}
-      </FilterSection>
+      {allows('heating') && (
+        <FilterSection id={`${instanceId}-heating`} title={pp.heating || 'Heating'}>
+          {multiSelect(instanceId, 'heating', pp.heating || 'Heating', HEATING,
+            heating, toggleInArray(setHeating), optionLabels.heatingOptions, true)}
+        </FilterSection>
+      )}
 
-      <FilterSection id={`${instanceId}-baths`} title={pp.baths || 'Number of Bathrooms'}>
-        <label htmlFor={`${instanceId}-baths-select`} className="sr-only">{pp.baths || 'Number of Bathrooms'}</label>
-        <select id={`${instanceId}-baths-select`} value={baths} onChange={e => setBaths(e.target.value)} className={inp}>
-          <option value="">{pp.any || 'Any'}</option>
-          {BATHS_OPTIONS.map(b => <option key={b} value={b}>{b}</option>)}
-        </select>
-      </FilterSection>
+      {allows('baths') && (
+        <FilterSection id={`${instanceId}-baths`} title={pp.baths || 'Number of Bathrooms'}>
+          <label htmlFor={`${instanceId}-baths-select`} className="sr-only">{pp.baths || 'Number of Bathrooms'}</label>
+          <select id={`${instanceId}-baths-select`} value={baths} onChange={e => setBaths(e.target.value)} className={inp}>
+            <option value="">{pp.any || 'Any'}</option>
+            {BATHS_OPTIONS.map(b => <option key={b} value={b}>{b}</option>)}
+          </select>
+        </FilterSection>
+      )}
 
-      <FilterSection id={`${instanceId}-kitchenType`} title={pp.kitchenType || 'Kitchen'}>
-        {multiSelect(instanceId, 'kitchenType', pp.kitchenType || 'Kitchen', KITCHEN_TYPES,
-          kitchenType, toggleInArray(setKitchenType), optionLabels.kitchenOptions, true)}
-      </FilterSection>
+      {allows('kitchenType') && (
+        <FilterSection id={`${instanceId}-kitchenType`} title={pp.kitchenType || 'Kitchen'}>
+          {multiSelect(instanceId, 'kitchenType', pp.kitchenType || 'Kitchen', KITCHEN_TYPES,
+            kitchenType, toggleInArray(setKitchenType), optionLabels.kitchenOptions, true)}
+        </FilterSection>
+      )}
 
       {/*
         balcony / elevator / furnished / pool / garden are stored one-way — the
@@ -594,31 +647,43 @@ const PropertiesPage = () => {
         those "not recorded" and "no" are different answers and a checkbox
         cannot say which one it means.
       */}
-      <FilterSection id={`${instanceId}-balcony`} title={t.propertiesPage?.balcony || 'Balcony'}>
-        {yesOnly(instanceId, 'balcony', t.propertiesPage?.balcony || 'Balcony', balcony, setBalcony)}
-      </FilterSection>
+      {allows('balcony') && (
+        <FilterSection id={`${instanceId}-balcony`} title={t.propertiesPage?.balcony || 'Balcony'}>
+          {yesOnly(instanceId, 'balcony', t.propertiesPage?.balcony || 'Balcony', balcony, setBalcony)}
+        </FilterSection>
+      )}
 
-      <FilterSection id={`${instanceId}-elevator`} title={pp.lift || t.propertiesPage?.elevator || 'Lift'}>
-        {yesOnly(instanceId, 'elevator', pp.lift || t.propertiesPage?.elevator || 'Lift', elevator, setElevator)}
-      </FilterSection>
+      {allows('elevator') && (
+        <FilterSection id={`${instanceId}-elevator`} title={pp.lift || t.propertiesPage?.elevator || 'Lift'}>
+          {yesOnly(instanceId, 'elevator', pp.lift || t.propertiesPage?.elevator || 'Lift', elevator, setElevator)}
+        </FilterSection>
+      )}
 
-      <FilterSection id={`${instanceId}-parking`} title={pp.parking || 'Parking'}>
-        {multiSelect(instanceId, 'parking', pp.parking || 'Parking', PARKING,
-          parking, toggleInArray(setParking), optionLabels.parkingOptions, true)}
-      </FilterSection>
+      {allows('parking') && (
+        <FilterSection id={`${instanceId}-parking`} title={pp.parking || 'Parking'}>
+          {multiSelect(instanceId, 'parking', pp.parking || 'Parking', PARKING,
+            parking, toggleInArray(setParking), optionLabels.parkingOptions, true)}
+        </FilterSection>
+      )}
 
-      <FilterSection id={`${instanceId}-furnished`} title={t.propertiesPage?.furnished || 'Furnished'}>
-        {yesOnly(instanceId, 'furnished', t.propertiesPage?.furnished || 'Furnished', furnished, setFurnished)}
-      </FilterSection>
+      {allows('furnished') && (
+        <FilterSection id={`${instanceId}-furnished`} title={t.propertiesPage?.furnished || 'Furnished'}>
+          {yesOnly(instanceId, 'furnished', t.propertiesPage?.furnished || 'Furnished', furnished, setFurnished)}
+        </FilterSection>
+      )}
 
-      <FilterSection id={`${instanceId}-usageStatus`} title={pp.usageStatus || 'Usage Status'}>
-        {multiSelect(instanceId, 'usageStatus', pp.usageStatus || 'Usage Status', USAGE_STATUSES,
-          usageStatus, toggleInArray(setUsageStatus), optionLabels.usageStatusOptions, true)}
-      </FilterSection>
+      {allows('usageStatus') && (
+        <FilterSection id={`${instanceId}-usageStatus`} title={pp.usageStatus || 'Usage Status'}>
+          {multiSelect(instanceId, 'usageStatus', pp.usageStatus || 'Usage Status', USAGE_STATUSES,
+            usageStatus, toggleInArray(setUsageStatus), optionLabels.usageStatusOptions, true)}
+        </FilterSection>
+      )}
 
-      <FilterSection id={`${instanceId}-withinSite`} title={optionLabels.amenityOptions?.withinSite || 'Within a Site/Complex'}>
-        {triSelect(instanceId, 'withinSite', optionLabels.amenityOptions?.withinSite || 'Within a Site/Complex', true)}
-      </FilterSection>
+      {allows('withinSite') && (
+        <FilterSection id={`${instanceId}-withinSite`} title={optionLabels.amenityOptions?.withinSite || 'Within a Site/Complex'}>
+          {triSelect(instanceId, 'withinSite', optionLabels.amenityOptions?.withinSite || 'Within a Site/Complex', true)}
+        </FilterSection>
+      )}
 
       <FilterSection id={`${instanceId}-eligibleForCredit`} title={optionLabels.amenityOptions?.eligibleForCredit || 'Eligible for Credit'}>
         {triSelect(instanceId, 'eligibleForCredit', optionLabels.amenityOptions?.eligibleForCredit || 'Eligible for Credit', true)}
@@ -638,18 +703,26 @@ const PropertiesPage = () => {
         tri-state. They share a row because that is the question a visitor asks,
         and each field still appears exactly once in the whole panel.
       */}
-      <FilterSection id={`${instanceId}-wellness`} title={pp.sectionWellness || 'Pool, Sauna & Wellness'}>
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            {yesOnly(instanceId, 'pool', t.propertiesPage?.pool || 'Pool', pool, setPool)}
-            {yesOnly(instanceId, 'garden', t.propertiesPage?.garden || 'Garden', garden, setGarden)}
+      {allows('pool') && (
+        <FilterSection id={`${instanceId}-wellness`} title={pp.sectionWellness || 'Pool, Sauna & Wellness'}>
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              {yesOnly(instanceId, 'pool', t.propertiesPage?.pool || 'Pool', pool, setPool)}
+              {yesOnly(instanceId, 'garden', t.propertiesPage?.garden || 'Garden', garden, setGarden)}
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {TRISTATE_AMENITIES.map(field =>
+                triSelect(instanceId, field, optionLabels.amenityOptions?.[field] || field))}
+            </div>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {TRISTATE_AMENITIES.map(field =>
-              triSelect(instanceId, field, optionLabels.amenityOptions?.[field] || field))}
-          </div>
-        </div>
-      </FilterSection>
+        </FilterSection>
+      )}
+
+      {category === 'business' && (
+        <FilterSection id={`${instanceId}-basement`} title={optionLabels.amenityOptions?.basement || pp.features}>
+          {triSelect(instanceId, 'basement', optionLabels.amenityOptions?.basement || pp.features, true)}
+        </FilterSection>
+      )}
 
       <FilterSection id={`${instanceId}-nearbyTransport`} title={pp.nearbyTransport || 'Nearby Transportation'}>
         {multiSelect(instanceId, 'nearbyTransport', pp.nearbyTransport || 'Nearby Transportation', TRANSPORT_OPTIONS,
@@ -702,7 +775,7 @@ const PropertiesPage = () => {
         </div>
         <div className="vpb-wrap">
           <p>{pp.locationLabel}</p>
-          <h1>{pp.heading}</h1>
+          <h1>{copy.heading}</h1>
           <div className="vpb-actions">
             <button type="button" aria-haspopup="dialog" onClick={() => setRequested(listingType === 'Rent' ? 'renting' : 'buying')}>
               {t.highlights.buying.btn}
@@ -719,6 +792,13 @@ const PropertiesPage = () => {
           <div className="vpb-tabs" role="group" aria-label={pp.filterType}>
             {[['', pp.all], ['Sale', pp.forSale], ['Rent', pp.forRent]].map(([type, label]) => (
               <button key={type} type="button" aria-pressed={listingType === type} onClick={() => setListingType(type)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="vpb-tabs vpb-categories" role="group" aria-label={copy.category}>
+            {Object.entries(copy.tabs).map(([key, label]) => (
+              <button key={key} type="button" aria-pressed={category === key} onClick={() => changeCategory(key)}>
                 {label}
               </button>
             ))}
@@ -786,9 +866,7 @@ const PropertiesPage = () => {
                 </div>
               </div>
             ) : viewMode === 'map' ? (
-              /* The SAME array the grid renders. Filtering happens server-side
-                 in fetchProperties(), so both views see one result set and no
-                 second query or parallel filter logic can drift. */
+              /* One result set for both views, including the category and dues. */
               <PropertyMapView properties={properties} labels={t.propertiesPage || {}} />
             ) : (
               <div className="vpb-list">

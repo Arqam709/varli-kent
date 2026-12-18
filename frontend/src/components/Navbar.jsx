@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useLanguage } from '../contexts/LanguageContext'
 import { homeUI } from '../lib/homeUI.js'
+import { visitorLanguages as LANGS } from '../locales/publicCatalog.js'
 import './navbar.css'
 
 const SERVICE_ROUTES = [
@@ -11,11 +12,6 @@ const SERVICE_ROUTES = [
   { to: '/renovation', key: 'renovation' },
   { to: '/construction', key: 'construction' },
   { to: '/properties', key: 'realestate' },
-]
-
-const LANGS = [
-  ['tr', 'Türkçe'], ['en', 'English'], ['ar', 'العربية'],
-  ['de', 'Deutsch'], ['ru', 'Русский'], ['ur', 'اردو'],
 ]
 
 function ChevronIcon() {
@@ -116,6 +112,9 @@ export default function Navbar() {
     { to: '/about', label: ui.about },
     { to: '/team', label: t.nav.team },
     { to: '/#references', label: ui.references },
+  ]
+  const policies = t.documents.map(({ path, title }) => ({ to: path, label: title }))
+  const contact = [
     { to: '/contact', label: t.nav.contact },
   ]
   const links = (items, onClick) => items.map(({ to, label }) => (
@@ -161,6 +160,12 @@ export default function Navbar() {
               {links(services)}
             </Dropdown>
             {links(pages)}
+            <div className="vk-contact-menu">
+              {links(contact)}
+              <Dropdown id="vk-nav-legal" label={null} accessibleName={t.privacyPolicy.label}>
+                {links(policies)}
+              </Dropdown>
+            </div>
           </div>
 
           <div className="vk-nav-actions">
@@ -221,6 +226,12 @@ export default function Navbar() {
             {links(services, closeMobile)}
           </div>
           {links(pages, closeMobile)}
+          <div className="vk-contact-menu">
+            {links(contact, closeMobile)}
+            <Dropdown id="vk-mobile-legal" label={null} accessibleName={t.privacyPolicy.label}>
+              {links(policies, closeMobile)}
+            </Dropdown>
+          </div>
         </nav>
 
         <p className="vk-drawer-label">{t.nav.language}</p>

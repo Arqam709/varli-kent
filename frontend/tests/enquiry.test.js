@@ -13,7 +13,12 @@ test('service links use active contact IDs and preserve server values', async ()
   ]) {
     const source = await readFile(new URL('../src/pages/' + page + 'Page.jsx', import.meta.url), 'utf8')
     const links = [...source.matchAll(/to="\/contact\?interest=([a-z_]+)"/g)]
-    assert.equal(links.length, 2, page)
+    if (page === 'Architecture') {
+      assert.equal(links.length, 1)
+      assert.match(source, /<HomeQuote requested="architecture" architectureMessage=\{draft\}/)
+    } else {
+      assert.equal(links.length, 2, page)
+    }
     for (const [, key] of links) {
       assert.equal(key, id)
       assert.equal(initialInterest([...interests].reverse(), key), value)

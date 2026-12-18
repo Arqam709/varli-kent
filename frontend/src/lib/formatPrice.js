@@ -1,4 +1,4 @@
-import translations from '../locales/translations.js'
+import translations from '../locales/publicCatalog.js'
 import { localeFor } from './locale.js'
 
 // The wording around a price, from the `price` section of the catalogue. Read

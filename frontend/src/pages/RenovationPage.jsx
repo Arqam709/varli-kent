@@ -1,3 +1,7 @@
+import HomeQuote from './HomeQuote'
+import CustomFinish from '../components/CustomFinish'
+import { chosenFinish, renovationMessage, studioPage } from '../lib/interiorStudio.js'
+import { enquiryCopy } from '../lib/enquiry.js'
 import ServiceBrief from '../components/ServiceBrief'
 import { useState, useEffect, useMemo } from 'react'
 import { serviceMeta } from '../lib/serviceMeta.js'
@@ -9,7 +13,7 @@ import usePageContent from '../lib/usePageContent'
 import { sectionBackground } from '../lib/pageContentResolve'
 import { useSiteSettings } from '../contexts/SiteSettingsContext'
 import { C } from '../contexts/ThemeContext'
-import ShowroomCarousel from '../components/ShowroomCarousel'
+import WorkGallery from '../components/WorkGallery'
 import api from '../lib/api'
 import useSeo from '../lib/useSeo'
 
@@ -111,29 +115,29 @@ const LIGHTING_MOOD_CONFIGS = [
   { id: 'night', filter: 'brightness(0.7) saturate(1.1)', tint: 'rgba(32,42,54,0.35)' },
 ]
 
-const SECTION_ORDER = ['transform', 'studio', 'palette', 'services', 'showroom', 'cta']
+const SECTION_ORDER = ['showroom', 'transform', 'studio', 'palette', 'services', 'cta']
 const DEFAULT_BANDS = {
-  transform: 'light',
-  studio: 'dark',
-  palette: 'light',
-  services: 'dark',
   showroom: 'light',
+  transform: 'dark',
+  studio: 'light',
+  palette: 'dark',
+  services: 'light',
   cta: 'dark',
 }
 
 const SECTION_BG = {
-  transform: C.softWhite,
-  studio: C.charcoal,
-  palette: C.softWhite,
-  services: C.charcoal,
   showroom: C.softWhite,
+  transform: C.charcoal,
+  studio: C.softWhite,
+  palette: C.charcoal,
+  services: C.softWhite,
   cta: C.charcoal,
 }
 const CANONICAL_BG = { dark: C.charcoal, light: C.softWhite }
 
 export default function RenovationPage() {
   const { t, language } = useLanguage()
-  const p = t.renovationPage
+  const p = useMemo(() => studioPage(t.renovationPage, language, 'renovation'), [t.renovationPage, language])
   const { get: cms, isSectionVisible, bandFor } = usePageContent('renovation', SECTION_ORDER, DEFAULT_BANDS)
   const bg = (key) => sectionBackground(key, bandFor(key), DEFAULT_BANDS, SECTION_BG, CANONICAL_BG)
   const fg = (key) => (bandFor(key) === 'dark' ? C.textLight : C.charcoal)
@@ -189,6 +193,23 @@ export default function RenovationPage() {
         </div>
       </section>
 
+      {showroomEnabled && images.length > 0 && (
+        <section id="renovation-portfolio" className="vi-band" data-tone={bandFor('showroom')}
+          style={{ backgroundColor: bg('showroom'), color: fg('showroom') }}>
+          <div className="vi-wrap">
+            <div className="vi-heading">
+              <div>
+                <p className="vi-label">{cms('showroomLabel', p.showroomLabel)}</p>
+                <h2>{cms('showroomHeading', p.showroomHeading)}</h2>
+              </div>
+            </div>
+            <div className="vi-gallery" dir="ltr" data-total={images.length}>
+              <WorkGallery service="renovation" images={images} dark={bandFor('showroom') === 'dark'} />
+            </div>
+          </div>
+        </section>
+      )}
+
       {isSectionVisible('transform') && (
         <section className="vi-band" data-tone={bandFor('transform')}
           style={{ backgroundColor: bg('transform'), color: fg('transform') }}>
@@ -213,7 +234,13 @@ export default function RenovationPage() {
                 </tbody>
               </table>
             </div>
-            <img src="/images/kitchen.webp" alt="" loading="lazy" decoding="async" width="1140" height="760" />
+            <figure className="vr-pair" dir="ltr">
+              <img src="/images/renewKitchen.webp" alt="" loading="lazy" decoding="async" width="1774" height="887" />
+              <figcaption>
+                <span dir="auto">{cms('beforeTitle', p.before)}</span>
+                <span dir="auto">{cms('afterTitle', p.after)}</span>
+              </figcaption>
+            </figure>
           </div>
         </section>
       )}
@@ -229,7 +256,8 @@ export default function RenovationPage() {
               </div>
               <p className="vi-hint">{cms('studioDesc', p.studioDesc)}</p>
             </div>
-            <RenovationStudio p={p} {...palette} />
+            <RenovationStudio p={p} {...palette} allowQuote={isSectionVisible('cta')}
+              controls={t.interiorPage} greeting={(enquiryCopy[language] || enquiryCopy.en).message} />
           </div>
         </section>
       )}
@@ -277,23 +305,6 @@ export default function RenovationPage() {
         </section>
       )}
 
-      {showroomEnabled && images.length > 0 && (
-        <section className="vi-band" data-tone={bandFor('showroom')}
-          style={{ backgroundColor: bg('showroom'), color: fg('showroom') }}>
-          <div className="vi-wrap">
-            <div className="vi-heading">
-              <div>
-                <p className="vi-label">{cms('showroomLabel', p.showroomLabel)}</p>
-                <h2>{cms('showroomHeading', p.showroomHeading)}</h2>
-              </div>
-            </div>
-            <div className="vi-gallery" dir="ltr" data-total={images.length}>
-              <ShowroomCarousel images={images} loading={false} bgColor={bg('showroom')} dark={bandFor('showroom') === 'dark'} />
-            </div>
-          </div>
-        </section>
-      )}
-
       {isSectionVisible('cta') && (
         <section className="vi-band vi-last" data-tone={bandFor('cta')}
           style={{ backgroundColor: bg('cta'), color: fg('cta') }}>
@@ -313,20 +324,15 @@ export default function RenovationPage() {
   )
 }
 
-// A language change replaces translated defaults but preserves their IDs.
-// If an editor's palette arrives later, resolve against the new list.
-function chosen(items, previous, fallback = 0) {
-  return items.find(item => item === previous || (item.id && item.id === previous?.id)) || items[fallback] || items[0]
-}
-
-function RenovationStudio({ p, materials, wallFinishes, floorFinishes }) {
+function RenovationStudio({ p, materials, wallFinishes, floorFinishes, allowQuote, controls, greeting }) {
+  const [showQuote, setShowQuote] = useState(false)
   const [reveal, setReveal] = useState(50)
   const [selection, setSelection] = useState({})
   const [light, setLight] = useState(0)
   const mood = LIGHTING_MOOD_CONFIGS[light]
-  const material = chosen(materials, selection.material)
-  const wall = chosen(wallFinishes, selection.wall, 1)
-  const floor = chosen(floorFinishes, selection.floor)
+  const material = chosenFinish(materials, selection.material)
+  const wall = chosenFinish(wallFinishes, selection.wall, 1)
+  const floor = chosenFinish(floorFinishes, selection.floor)
   // Moving the divider should only change the clip, not redraw both rooms.
   const before = useMemo(() => <Kitchen />, [])
   const after = useMemo(() => (
@@ -361,9 +367,9 @@ function RenovationStudio({ p, materials, wallFinishes, floorFinishes }) {
         <figcaption>{p.dragLabel}</figcaption>
       </figure>
       <div className="vr-tools">
-        <Swatches name="material" label={p.materialLabel} items={materials} value={material} select={select} />
-        <Swatches name="wall" label={p.wallLabel} items={wallFinishes} value={wall} select={select} />
-        <Swatches name="floor" label={p.floorLabel} items={floorFinishes} value={floor} select={select} />
+        <Swatches customLabel={p.customLabel} name="material" label={p.materialLabel} items={materials} value={material} select={select} />
+        <Swatches customLabel={p.customLabel} name="wall" label={p.wallLabel} items={wallFinishes} value={wall} select={select} />
+        <Swatches customLabel={p.customLabel} name="floor" label={p.floorLabel} items={floorFinishes} value={floor} select={select} />
         <fieldset>
           <legend>{p.lightingLabel}</legend>
           <div className="vr-moods">
@@ -375,12 +381,27 @@ function RenovationStudio({ p, materials, wallFinishes, floorFinishes }) {
             ))}
           </div>
         </fieldset>
+        <div className="vr-actions">
+          <button type="button" className="vi-text-link" data-vr-reset=""
+            onClick={() => { setLight(0); setReveal(50); setSelection({}) }}>
+            <span aria-hidden="true">↺</span>{controls.resetFinishes}
+          </button>
+          {allowQuote && (
+            <button type="button" className="vi-button vi-primary" data-vr-request="" aria-haspopup="dialog"
+              onClick={() => setShowQuote(true)}>{controls.addToQuote}<span aria-hidden="true">↗</span>
+            </button>
+          )}
+        </div>
       </div>
+      {showQuote && allowQuote && (
+        <HomeQuote requested="renovation" onClose={() => setShowQuote(false)}
+          renovationMessage={renovationMessage(p, greeting, material.name || material.label, wall.label, floor.label, p.lightingMoods[light])} />
+      )}
     </div>
   )
 }
 
-function Swatches({ name, label, items, value, select }) {
+function Swatches({ name, label, items, value, select, customLabel }) {
   return (
     <fieldset data-vr-choice={name}>
       <legend>{label}<span aria-live="polite">{value.name || value.label}</span></legend>
@@ -392,6 +413,7 @@ function Swatches({ name, label, items, value, select }) {
           </button>
         ))}
       </div>
+      <CustomFinish label={customLabel} heading={label} current={value} select={item => select(name, item)} />
     </fieldset>
   )
 }

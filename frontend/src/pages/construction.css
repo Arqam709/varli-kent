@@ -98,3 +98,61 @@
   .vc-phases { gap: 1rem; }
   .vc-model .bottom-16 { bottom: 5.9rem; }
 }
+
+/* Eight construction steps. The numbered list and scrubber stay in sync. */
+.vc-viewer > .vc-split { grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); gap: 5%; }
+.vc-steps {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  list-style: none;
+  margin: 1.65rem 0 0;
+  padding: 0;
+  gap: .18rem .76rem;
+}
+.vc-steps li { display: flex; }
+.vc-steps button {
+  display: grid; grid-template-columns: max-content minmax(0,1fr); gap: .65rem; align-items: center; min-height: 3.2rem; width: 100%; overflow-wrap: anywhere;
+  background: transparent; color: inherit; border: 0; border-bottom: 1px solid var(--vi-line); border-radius: 0;
+  padding: .63rem .55rem; font: inherit; font-size: 1rem; line-height: 1.26; text-align: start; cursor: pointer;
+}
+.vc-steps button > span:first-child { color: var(--vi-accent); font: 500 .88rem/1 Cinzel,serif; }
+.vc-steps button[aria-pressed=true] { color: #fff; background: #3e593c; border-radius: 6px; border-color: transparent; }
+.vc-steps button[aria-pressed=true] > span:first-child { color: #f6d394; }
+.vc-steps button[aria-pressed=false]:hover { background: #b69c6321; }
+.vc-diagram {
+  position: relative; margin: 0; color: #f5f2e9; border-radius: 1rem; text-align: center;
+  padding: 1.28rem clamp(.7rem,2.4vw,1.9rem) .8rem;
+  background: radial-gradient(ellipse at 50% 24%,#384a3d,transparent 70%),linear-gradient(#dbbe7b0d 1px,transparent 1px),linear-gradient(90deg,#dbbe7b0d 1px,transparent 1px),#18231e;
+  background-size: auto,28px 28px,28px 28px,auto;
+}
+.vc-diagram svg { display: block; margin: 0 auto; width: 100%; height: clamp(12rem,22vw,19rem); }
+.vc-diagram figcaption { min-height: 5.6rem; display: grid; align-items: center; padding-inline: .55rem; font-size: .99rem; line-height: 1.4; color: #eee8dc; }
+.vc-diagram strong { display: block; color: #f1d89f; font-size: 1.2rem; font-weight: 500; margin-bottom: .25rem; }
+.vc-controls { display: flex; align-items: center; gap: .7rem; margin-top: .5rem; }
+.vc-controls input { display: block; flex: 1; width: 100%; min-width: 0; accent-color: #edca83; height: 44px; cursor: pointer; -webkit-appearance: none; background: transparent; }
+.vc-controls input::-webkit-slider-runnable-track { height: 3px; background: #c2ab76; border-radius: 2px; }
+.vc-controls input::-webkit-slider-thumb { -webkit-appearance: none; background: #f0d8a4; border-radius: 50%; height: 17px; width: 17px; margin-top: -7px; border: 2px solid #252e25; box-shadow: 0 0 0 1px #efd08b; }
+.vc-controls button { display: block; width: 44px; height: 44px; padding: 0; border: 0; background: none; font: 1.6rem/1 Arial,sans-serif; color: #f6f3ed; cursor: pointer; }
+.vc-controls button:disabled { opacity: .28; cursor: auto; }
+.vc-diagram :focus-visible { outline: 2px solid #ffe1a1; outline-offset: -2px; }
+.vc-diagram b { position: absolute; top: 1.2rem; left: 1.4rem; color: #d9c38f; font: 1rem/1 Cinzel,serif; }
+[dir=rtl] .vc-diagram b { left: auto; right: 1.4rem; }
+.vc-webgl summary { color: var(--vi-accent); padding: 1rem .15rem; cursor: pointer; min-height: 44px; }
+@media (max-width:1024px) {
+  .vc-viewer > .vc-split { gap: 3%; }
+  .vc-steps button { font-size: .94rem; gap: .5rem; padding-inline: .45rem; }
+}
+@media (max-width:820px) {
+  .vc-viewer > .vc-split { grid-template-columns: minmax(0,1fr); gap: 1.5rem; }
+  .vc-steps { margin-top: 1rem; gap: .14rem .65rem; }
+  .vc-steps button { min-height: 2.85rem; }
+  .vc-diagram svg { height: clamp(10rem,47vw,16rem); margin-top: .4rem; }
+  .vc-diagram b { top: .8rem; left: .85rem; font-size: .87rem; }
+}
+@media (max-width:450px) {
+  .vc-steps button { font-size: .93rem; line-height: 1.15; padding: .56rem .32rem; }
+  .vc-steps button > span:first-child { font-size: .8rem; }
+  .vc-diagram figcaption { font-size: .93rem; min-height: 7.2rem; padding-inline: .2rem; }
+  .vc-diagram strong { font-size: 1.08rem; }
+  .vc-controls { margin-top: 0; }
+}

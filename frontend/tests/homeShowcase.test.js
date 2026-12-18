@@ -119,9 +119,9 @@ test('the Gürpınar office is reachable even before the CMS loads or when demo 
   assert.equal(office.phone, '+90 533 166 49 10')
   assert.equal(office.tel, 'tel:+905331664910')
   assert.equal(office.wa, 'https://wa.me/905331664910')
-  assert.equal(office.email, 'info@varlikent.com')
-  assert.match(office.address, /Gürpınar/)
-  assert.equal(office.map, null)
+  assert.equal(office.email, 'varlikent@gmail.com')
+  assert.match(office.address, /Gürpınar.*Tevfik Fikret.*Violet.*20C/)
+  assert.equal(office.map.includes('ChIJZ9vYy0ZftRQR76JEZiSTvF0'), true)
   assert.deepEqual(office.hours, { weekdays: '09:00 – 19:00', saturday: '10:00 – 18:00', sunday: '10:00 – 18:00' })
   for (const number of ['+90 530 123 4567', '905301234567', '0530 123 45 67', '5301234567', '+90 (0) 530 123 4567', 'invalid']) {
     assert.deepEqual(homeContacts({

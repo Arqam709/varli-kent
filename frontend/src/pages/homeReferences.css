@@ -39,7 +39,7 @@
 .vk-author img { width:2.7rem; height:2.7rem; border-radius:50%; object-fit:cover; margin-inline-end:.7rem; }
 .vk-author strong { font-size:1rem; font-weight:600; }
 .vk-author small { display:block; font-size:.86rem; color:var(--accent); margin-top:.25rem; }
-.vk-stars { color:var(--accent); margin-inline-start:.55rem; font-size:.86rem; letter-spacing:.09em; }
+.vk-stars { color:var(--accent); margin:0 0 .85rem; font:1.13rem/1.1 system-ui,sans-serif; letter-spacing:.22em; color:#d4ad60; }
 .vk-rail-tools { display:flex; justify-content:center; align-items:center; margin-top:1.4rem; }
 .vk-rail-tools button {
   display:grid; place-items:center; width:44px; height:44px; border:1px solid #bca37288; color:inherit;

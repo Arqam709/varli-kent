@@ -10,6 +10,7 @@ import { createServer } from 'vite'
 import { readFile } from 'node:fs/promises'
 import translations from '../../src/locales/translations.js'
 import { enquiryCopy } from '../../src/lib/enquiry.js'
+import { buildingGuide } from '../../src/lib/architectureBuild.js'
 import { serviceBrief } from '../../src/lib/serviceBrief.js'
 import { localeFor } from '../../src/lib/locale.js'
 
@@ -388,7 +389,7 @@ const constructionStrings = (lang) => {
     services: c.services.flatMap((item) => [item.title, item.desc]),
     process: c.processSteps.map((item) => item.label),
     seismic: c.seismicItems.flatMap((item) => [item.title, item.desc]),
-    progress: [enquiryCopy[lang].sample, ...c.phases, c.sampleProject.name, c.sampleProject.completion],
+    steps: buildingGuide(lang).steps.map(([label]) => label),
   }
 }
 
@@ -407,6 +408,7 @@ for (const lang of LANGS) {
     }
     if (lang !== 'en') {
       for (const [section, strings] of Object.entries(constructionStrings('en'))) {
+        if (section === 'steps') continue // short stage names may share words with localised text
         for (const string of strings) assert.ok(!text.includes(string), `${lang} ${section}: English "${string}" is still rendered`)
       }
     }
@@ -439,10 +441,24 @@ for (const screen of ['architecture', 'construction', 'interior', 'renovation'])
     await expect(page.getByRole('heading', { level: 1, name: copy.h1 })).toBeAttached({ timeout: 45000 })
     const brief = serviceBrief('tr', screen)
     assert.equal(brief.items.length, 3)
-    await expect(page.locator('.vk-service-brief p')).toHaveText(brief.heading)
-    await expect(page.locator('.vk-service-brief li')).toHaveText(brief.items)
     const interest = screen === 'interior' ? 'interior_design' : screen
-    await expect(page.locator(`a[href="/contact?interest=${interest}"]`)).toHaveCount(2)
+    const quoteLinks = page.locator(`a[href="/contact?interest=${interest}"]`)
+    if (screen === 'architecture') {
+      await expect(quoteLinks).toHaveCount(1)
+      const plot = page.locator('.va-plot')
+      await expect(plot.locator('input')).toHaveCount(7)
+      await plot.locator('[name="province"]').fill('İstanbul')
+      await plot.locator('[name="parcel"]').fill('445')
+      await plot.locator('[type=submit]').click()
+      const dialog = page.locator('.vk-home-quote')
+      await expect(dialog.locator('textarea')).toHaveValue(/İstanbul[\s\S]*445/)
+      await expect(dialog.locator('select')).toHaveValue('Architecture')
+      await dialog.locator('.vq-close').click()
+    } else {
+      await expect(page.locator('.vk-service-brief p')).toHaveText(brief.heading)
+      await expect(page.locator('.vk-service-brief li')).toHaveText(brief.items)
+      await expect(quoteLinks).toHaveCount(2)
+    }
     const text = await bodyText(page)
     assert.ok(text.includes(copy.ctaBody))
     assert.doesNotMatch(text, /30\s*dakika/i)

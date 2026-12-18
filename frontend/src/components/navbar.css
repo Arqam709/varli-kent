@@ -158,3 +158,29 @@ html:has(#vk-nav-drawer[open]) { overflow: hidden; }
 .vk-drawer-languages { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
 .vk-drawer-languages button { justify-content: center; border: 1px solid #ffffff26; border-radius: .5rem; }
 .vk-drawer-auth { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-top: 1.5rem; }
+
+.vk-contact-menu { display:flex; align-items:center; gap:.08rem; }
+.vk-contact-menu > .vk-nav-dropdown > button { justify-content:center; min-width:2rem; }
+#vk-nav-legal { width:19rem; }
+#vk-nav-drawer .vk-contact-menu { justify-content:space-between; min-height:54px; border-bottom:1px solid #fff2; font-weight:600; }
+#vk-nav-drawer .vk-contact-menu > a { flex:1; }
+#vk-nav-drawer .vk-contact-menu > .vk-nav-dropdown > button { width:44px; }
+#vk-mobile-legal { z-index:5; width:min(18rem,85vw); background:#282a26; }
+#vk-mobile-legal a { display:flex; width:100%; }
+@media(max-width:74.999rem) { .vk-nav-links > .vk-contact-menu {display:none} }
+@media(min-width:75rem) and (max-width:85rem) { .vk-nav-bar {padding-inline:1.4rem;gap:.6rem;letter-spacing:.05em} .vk-nav-actions {gap:.55rem} }
+:is(html[lang="zh"],html[lang="ja"]) .vk-nav-bar { font-size:.9rem; }
+
+/* Keep policy links inside the scrollable drawer even at high zoom. */
+#vk-nav-drawer .vk-contact-menu { flex-wrap: wrap; }
+#vk-nav-drawer .vk-contact-menu .vk-nav-dropdown { display: contents; }
+#vk-nav-drawer .vk-contact-menu .vk-nav-dropdown > button {
+  display: inline-flex; justify-content: center; align-items:center; width:44px; min-height:44px;
+}
+#vk-nav-drawer #vk-mobile-legal {
+  position: static; flex: 0 0 100%; width:100%; max-width:100%; max-height:none;
+  margin-bottom:.65rem; padding:.35rem; box-shadow:none; overflow:visible;
+}
+#vk-nav-drawer #vk-mobile-legal a {
+  white-space:normal; overflow-wrap:anywhere; padding:.75rem; line-height:1.45;
+}

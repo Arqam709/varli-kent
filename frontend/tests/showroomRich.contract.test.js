@@ -1,4 +1,4 @@
-// Wave 14B — the Rich Showroom, as consumed by the admin and the four service
+// Wave 14B — the Rich Showroom, as consumed by the admin and the public service
 // pages.
 //
 // Static source contracts in the style of teamRichProfile.contract.test.js:
@@ -368,23 +368,20 @@ test('3a. showroom prose is stored on the record, not in the CMS registry', asyn
   }
 })
 
-test('3b. the four service pages did not need changing', async () => {
-  // isDarkBackground() measures the literal hex each page already passes, so
-  // no call site had to learn a new prop. If a page starts passing `dark`,
-  // that is fine — but a page that passes title/caption/detail data would
-  // mean the carousel stopped owning its own rendering.
-  for (const page of ['ArchitecturePage', 'ConstructionPage', 'InteriorDesignPage', 'RenovationPage']) {
+test('3b. the three portfolio pages hand the gallery its records and matching tone', async () => {
+  for (const [page, service] of [['ArchitecturePage', 'architecture'], ['InteriorDesignPage', 'interior'], ['RenovationPage', 'renovation']]) {
     const s = await read('pages', `${page}.jsx`)
-    const uses = [...s.matchAll(/<ShowroomCarousel[\s\S]{0,400}?\/>/g)]
-    assert.ok(uses.length > 0, `${page} no longer renders the carousel`)
-
-    for (const use of uses) {
-      assert.match(use[0], /bgColor=/, `${page} stopped passing bgColor, which the ink contrast is measured from`)
-      for (const f of [...RICH_FIELDS, 'caption']) {
-        assert.ok(!use[0].includes(`${f}=`), `${page} passes '${f}' — the carousel should own that`)
-      }
+    const uses = [...s.matchAll(/<WorkGallery[\s\S]{0,400}?\/>/g)]
+    assert.equal(uses.length, 1, `${page} must render one gallery`)
+    const markup = uses[0][0]
+    assert.ok(markup.includes(`service="${service}"`), `${page} has the wrong service`)
+    assert.match(markup, /images=\{(filteredImages|images)\}/)
+    assert.match(markup, /dark=\{bandFor\('showroom'\) === 'dark'\}/)
+    for (const f of [...RICH_FIELDS, 'caption']) {
+      assert.ok(!markup.includes(`${f}=`), `${page} passes '${f}' — the gallery should own that`)
     }
   }
+  assert.doesNotMatch(await read('pages', 'ConstructionPage.jsx'), /<(ShowroomCarousel|WorkGallery)\b/)
 })
 
 /* ═══════════ 4. Six languages ═══════════ */

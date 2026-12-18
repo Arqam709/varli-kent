@@ -1,11 +1,11 @@
 import { useEffect } from 'react'
 import { SITE_URL } from './serviceMeta.js'
-import translations from '../locales/translations.js'
+import translations from '../locales/publicCatalog.js'
 
 // Keep the legacy English fallback for callers with an unknown language.
 const DEFAULT_TITLE = 'VarliKent — Architecture, Construction & Real Estate Istanbul'
 const DEFAULT_DESC = "Varlı Kent offers architecture, interior design, renovation, construction and real estate services in Beylikdüzü and Büyükçekmece, Istanbul."
-const locales = { tr: 'tr_TR', en: 'en_US', de: 'de_DE', ar: 'ar_SA', ru: 'ru_RU', ur: 'ur_PK' }
+const locales = { tr: 'tr_TR', en: 'en_US', de: 'de_DE', ar: 'ar_SA', ru: 'ru_RU', ur: 'ur_PK', es: 'es_ES', zh: 'zh_CN', ja: 'ja_JP' }
 const DEFAULT_IMAGE = 'https://www.varlikent.com/og-image.jpg'
 export { SITE_URL }
 

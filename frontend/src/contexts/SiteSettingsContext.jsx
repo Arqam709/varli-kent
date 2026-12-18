@@ -1,12 +1,14 @@
 import { createContext, useContext, useState, useEffect } from 'react'
+import { homeContacts } from '../lib/homeShowcase.js'
 import api from '../lib/api'
 
+const office = homeContacts()
 const DEFAULT = {
-  email: 'info@varlikent.com',
-  phone: '+90 530 123 4567',
-  whatsapp: '905301234567',
-  address: 'Nispetiye Cd. No:12, Levent, 34330 Beşiktaş/İstanbul, Türkiye',
-  mapsUrl: 'https://maps.google.com/?q=Levent+Besiktas+Istanbul',
+  email: office.email,
+  phone: office.phone,
+  whatsapp: office.wa.split('/').pop(),
+  address: office.address,
+  mapsUrl: office.map,
   instagram: '',
   linkedin: '',
   showroomEnabled: { architecture: true, interior: true, construction: true, renovation: true },

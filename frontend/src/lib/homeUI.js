@@ -1,7 +1,37 @@
-import translations from '../locales/translations.js'
+import translations from '../locales/publicCatalog.js'
 
 // Additional homepage labels shared by navigation, quote dialog and footer.
 const labels = {
+  es: {
+    "partnersAndPlatforms": "Empresas y portales",
+    "listingPlatform": "Portal inmobiliario",
+    "references": "Referencias",
+    "renewal": "Renovación urbana y permuta de suelo por viviendas",
+    "renewalMessage": "Hola, quisiera hablar sobre la renovación de mi edificio o la permuta de un terreno por viviendas.",
+    "realEstateMessage": "Hola, me gustaría recibir asesoramiento inmobiliario.",
+    "referenceRequest": "Cuéntenos qué tiene en mente y le mostraremos proyectos similares.",
+    "years": "Años de experiencia del equipo"
+  },
+  zh: {
+    "partnersAndPlatforms": "企业与平台",
+    "listingPlatform": "房源平台",
+    "references": "客户与合作伙伴",
+    "renewal": "城市更新与土地置换住房",
+    "renewalMessage": "您好，我想咨询旧楼改建或以土地换取新房的事宜。",
+    "realEstateMessage": "您好，我想咨询房产事宜。",
+    "referenceRequest": "请告诉我们您的计划，我们会为您介绍类似的项目。",
+    "years": "团队经验（年）"
+  },
+  ja: {
+    "partnersAndPlatforms": "企業・掲載サイト",
+    "listingPlatform": "不動産ポータル",
+    "references": "実績・お客様の声",
+    "renewal": "都市再生・土地の等価交換",
+    "renewalMessage": "建物の建て替えや土地の等価交換について相談したいです。",
+    "realEstateMessage": "不動産について相談したいです。",
+    "referenceRequest": "ご計画をお聞かせください。近い事例をご紹介します。",
+    "years": "チームの経験年数"
+  },
   tr: {
     partnersAndPlatforms: 'Firmalar ve platformlar', listingPlatform: 'İlan platformu',
     about: 'Hakkımızda', references: 'Referanslar', renewal: 'Kentsel dönüşüm ve kat karşılığı',

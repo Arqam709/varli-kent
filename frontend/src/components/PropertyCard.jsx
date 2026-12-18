@@ -3,6 +3,7 @@ import { useFavourites } from '../contexts/FavouritesContext'
 import { useLanguage } from '../contexts/LanguageContext'
 import { propertyTypeLabel } from '../lib/enumLabels'
 import { formatPrice } from '../lib/formatPrice'
+import { listingCategory, listingFee, propertyFilterCopy } from '../lib/propertyFilters.js'
 import { C } from '../contexts/ThemeContext'
 
 const isVideoUrl = (url = '') => /\/video\/|\.(mp4|mov|webm|avi)(?:[?#]|$)/i.test(url)
@@ -47,11 +48,11 @@ const PropertyCard = ({ property, showFavourite = true }) => {
   const candidates = [property.mainImage, ...(property.images || []), property.image].filter(Boolean)
   const media = candidates.find(url => !isVideoUrl(url)) || candidates[0]
   const mediaIsVideo = isVideoUrl(media)
+  const category = listingCategory(property.propertyType)
+  const dues = category === 'land' ? null : listingFee(property)
 
   const isRent = property.listingType === 'Rent'
   const isFeatured = property.featured && !isRent
-
-  
 
   return (
     <div className="group relative flex flex-col overflow-hidden bg-white border border-slate-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:border-slate-200">
@@ -89,10 +90,12 @@ const PropertyCard = ({ property, showFavourite = true }) => {
         {showFavourite && (
           <button
             onClick={(e) => { e.preventDefault(); toggleFavourite(property._id) }}
-            className={`absolute right-4 top-4 flex h-9 w-9 items-center justify-center transition-colors duration-150 cursor-pointer ${
+            type="button"
+            className={`absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center transition-colors duration-150 cursor-pointer ${
               fav ? 'bg-red-500 text-white' : 'bg-white/90 text-slate-500 hover:text-red-500'
             }`}
-            aria-label={fav ? 'Remove from favourites' : 'Add to favourites'}
+            aria-label={t.propertyDetails.save}
+            aria-pressed={fav}
           >
             <HeartIcon filled={fav} />
           </button>
@@ -103,8 +106,8 @@ const PropertyCard = ({ property, showFavourite = true }) => {
       <div className="flex flex-1 flex-col p-6">
         {/* Price */}
         <p style={{ fontFamily: 'Cinzel, serif' }} className="text-xl font-semibold text-[#202a36] tracking-tight">
-  {formatPrice(property.price, property.listingType, property.priceLabel, language)}
-</p>
+          {formatPrice(property.price, property.listingType, property.priceLabel, language)}
+        </p>
 
         {/* Title */}
         <h3 style={{ fontFamily: 'Cinzel, serif' }} className="mt-2 text-sm font-medium text-slate-700 line-clamp-2 leading-snug">
@@ -112,23 +115,33 @@ const PropertyCard = ({ property, showFavourite = true }) => {
         </h3>
 
         {/* Location */}
-        <div className="mt-3 flex items-center gap-1.5 text-xs text-slate-400">
+        <div className="mt-3 flex items-center gap-1.5 text-xs text-slate-600">
           <PinIcon />
           <span>{property.district}, {copy.istanbul || 'Istanbul'}</span>
         </div>
 
-        <div className="mt-1 text-xs text-slate-400 tracking-[0.15em] uppercase">{propertyTypeLabel(property.propertyType, language)}</div>
+        <div className="mt-1 text-xs text-slate-600 tracking-[0.15em] uppercase">{propertyTypeLabel(property.propertyType, language)}</div>
+
+        {dues !== null && (
+          <p className="mt-2 text-sm text-slate-600">
+            {propertyFilterCopy(language).fee} · {dues.toLocaleString(language)}
+          </p>
+        )}
 
         {/* Stats */}
-        <div className="mt-5 flex items-center gap-5 pt-5 border-t border-slate-100 text-xs text-slate-500">
-          <span className="flex items-center gap-1.5">
-            <BedIcon />
-            <span>{property.beds} {copy.beds || 'Beds'}</span>
-          </span>
-          <span className="flex items-center gap-1.5">
-            <BathIcon />
-            <span>{property.baths} {copy.baths || 'Baths'}</span>
-          </span>
+        <div className="mt-5 flex flex-wrap items-center gap-4 pt-5 border-t border-slate-100 text-xs text-slate-500">
+          {category === 'homes' && property.beds > 0 && (
+            <span className="flex items-center gap-1.5">
+              <BedIcon />
+              <span>{property.beds} {copy.beds || 'Beds'}</span>
+            </span>
+          )}
+          {category !== 'land' && property.baths > 0 && (
+            <span className="flex items-center gap-1.5">
+              <BathIcon />
+              <span>{property.baths} {copy.baths || 'Baths'}</span>
+            </span>
+          )}
           <span className="flex items-center gap-1.5">
             <AreaIcon />
             <span>{property.sqm} m²</span>
@@ -138,7 +151,8 @@ const PropertyCard = ({ property, showFavourite = true }) => {
         {/* CTA */}
         <Link
           to={`/properties/${property._id}`}
-          className="mt-5 flex w-full items-center justify-between px-5 py-3 text-xs font-semibold uppercase tracking-widest text-white transition-colors duration-200 cursor-pointer group/btn"
+          aria-label={`${copy.viewDetails} · ${property.title}`}
+          className="after:absolute after:inset-0 mt-5 flex w-full items-center justify-between px-5 py-3 text-xs font-semibold uppercase tracking-widest text-white transition-colors duration-200 cursor-pointer group/btn"
           style={{ backgroundColor: C.accent }}
           onMouseEnter={e => e.currentTarget.style.backgroundColor = C.deepGreen}
           onMouseLeave={e => e.currentTarget.style.backgroundColor = C.accent}

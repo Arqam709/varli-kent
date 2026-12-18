@@ -49,6 +49,19 @@ const ConfirmModal = ({ message, onConfirm, onCancel, cancelLabel, confirmLabel 
   </div>
 )
 
+// The existing API stores one record per photo or video. Reusing a title
+// groups the records within a service without extending that API.
+const projectHints = {
+  tr: ['Projeye ekle', 'Yeni veya farklı bir başlık', 'Aynı hizmette, aynı başlıkla kaydedilen görseller tek projede görünür. Sıralamadaki ilk görünür kayıt kapak olur.'],
+  en: ['Add to project', 'New or different title', 'Media with the same title in this service form one project. The first visible item in display order is its cover.'],
+  de: ['Zu Projekt hinzufügen', 'Neuer oder anderer Titel', 'Medien mit demselben Titel in diesem Bereich bilden ein Projekt. Der erste sichtbare Eintrag wird zum Titelbild.'],
+  es: ['Añadir al proyecto', 'Título nuevo o diferente', 'Los archivos con el mismo título en este servicio forman un proyecto. El primer elemento visible será la portada.'],
+  ar: ['إضافة إلى مشروع', 'عنوان جديد أو مختلف', 'تظهر الوسائط ذات العنوان نفسه ضمن الخدمة في مشروع واحد. أول عنصر ظاهر بالترتيب هو الغلاف.'],
+  ru: ['Добавить в проект', 'Новое или другое название', 'Материалы с одним названием в этом разделе образуют проект. Первый видимый материал станет обложкой.'],
+  zh: ['添加到项目', '新标题或其他标题', '同一服务中标题相同的素材将归为一个项目。排序最前的可见素材将作为封面。'],
+  ja: ['プロジェクトに追加', '新規または別のタイトル', '同じサービス内でタイトルが一致する素材は、ひとつのプロジェクトにまとまります。最初に表示される素材が表紙になります。'],
+}
+
 const AdminShowroom = () => {
   const { t, language } = useLanguage()
   const cropLabels = imageCropLabels(language)
@@ -63,6 +76,10 @@ const AdminShowroom = () => {
   const [uploading, setUploading] = useState(false)
   const [confirm, setConfirm] = useState(null)
   const [cropSession, setCropSession] = useState(null)
+  const [projectLabel, newTitle, projectHelp] = projectHints[language] || projectHints.en
+  const projectTitles = [...new Set(images
+    .filter(item => item.serviceType === activeTab && item._id !== modal?._id)
+    .map(item => editableText(item.title).trim().normalize('NFC')).filter(Boolean))]
   const editorVersion = useRef(0)
   const fileRef = useRef()
 
@@ -368,6 +385,26 @@ const AdminShowroom = () => {
                   <label className={labelCls}>{p.orPasteUrl || 'Or paste URL'}</label>
                   <input className={inputCls} disabled={uploading || saving} value={form.url} onChange={e => setForm(f => ({ ...f, ...emptyCrop, url: e.target.value }))} placeholder="https://res.cloudinary.com/..." />
                 </div>
+
+                {activeTab !== 'construction' && (
+                  <div className="rounded-lg bg-slate-50 p-3">
+                    {projectTitles.length > 0 && (
+                      <label>
+                        <span className={labelCls}>{projectLabel}</span>
+                        <select className={inputCls} disabled={uploading || saving}
+                          value={projectTitles.includes(form.title) ? form.title : ''}
+                          onChange={e => {
+                            const title = e.currentTarget.value
+                            setForm(current => ({ ...current, title }))
+                          }}>
+                          <option value="">{newTitle}</option>
+                          {projectTitles.map(title => <option value={title} key={title}>{title}</option>)}
+                        </select>
+                      </label>
+                    )}
+                    <p className="mt-1 text-xs leading-relaxed text-slate-600">{projectHelp}</p>
+                  </div>
+                )}
 
                 <div>
                   <label className={labelCls}>{p.titleLabel || 'Title (optional)'}</label>

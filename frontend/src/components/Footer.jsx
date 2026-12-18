@@ -68,7 +68,10 @@ export default function Footer() {
       </div>
       <div className="vk-foot-bottom">
         <span>{rights.replace('2025', String(new Date().getFullYear()))}</span>
-        <Link to="/privacy">{t.privacyPolicy.title}</Link>
+        <div className="vk-foot-policies">
+          <Link to="/privacy">{t.privacyPolicy.title}</Link>
+          {t.documents.slice(1).map(doc => <Link key={doc.path} to={doc.path}>{doc.title}</Link>)}
+        </div>
       </div>
     </footer>
   )

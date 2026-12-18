@@ -13,7 +13,7 @@
  * Any value without a label — e.g. one added to the backend before the
  * frontend learns about it — renders as itself rather than as nothing.
  */
-import translations from '../locales/translations.js'
+import translations from '../locales/publicCatalog.js'
 
 // Mirrors backend/models/Property.js (listingType, propertyType, status) and
 // backend/models/ContactSubmission.js (status). Tests hold these in sync.

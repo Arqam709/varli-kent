@@ -19,3 +19,6 @@
 .vk-foot-bottom { border-top:1px solid #ffffff24; padding-block:1.35rem; padding-inline-end:3.5rem; justify-content:space-between; font-size:.8rem; }
 @media (max-width:950px) { .vk-foot-grid {grid-template-columns:repeat(2,minmax(0,1fr)); gap:2rem;} .vk-footer a{min-height:42px;} }
 @media (max-width:580px) { .vk-foot-grid {gap:1.25rem; grid-template-columns:1fr 1fr;} .vk-foot-office, .vk-foot-grid>div:last-child {grid-column:1/-1;} .vk-foot-grid>div:last-child ul {display:flex; gap:.1rem 1.2rem; flex-wrap:wrap;} .vk-footer h3{margin-bottom:.55rem;letter-spacing:.1em;} .vk-foot-bottom {padding-bottom:2.5rem;} }
+
+.vk-foot-policies { display:flex; gap:.6rem 1.35rem; flex-wrap:wrap; }
+.vk-foot-office address { overflow-wrap:anywhere; line-height:1.55; }

@@ -279,7 +279,7 @@ function ContactContent({ requested }) {
                 </button>
                 <div className="vk-contact-note">
                   <p>{c.responseNotice}</p>
-                  <Link to="/privacy" target="_blank" rel="noopener noreferrer">{t.privacyPolicy.title}</Link>
+                  <Link to="/privacy?section=kvkk" target="_blank" rel="noopener noreferrer">{t.documents[1].title}</Link>
                 </div>
               </form>
             )}

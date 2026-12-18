@@ -9,6 +9,174 @@ const services = {
 }
 
 const copy = {
+  es: {
+    "label": "Proyectos",
+    "intro": "Descubra cómo resolvemos cada encargo.",
+    "back": "Volver a los proyectos",
+    "next": "Siguiente proyecto",
+    "quote": "Pedir presupuesto para un proyecto similar",
+    "brief": "Necesidad",
+    "approach": "Solución",
+    "deliverable": "Entregables",
+    "more": "Ver todos los proyectos",
+    "less": "Ver menos",
+    "items": {
+      "cafe": {
+        "title": "Interior de una cafetería de barrio",
+        "brief": "Quienes recogen el café por la mañana y quienes se sientan deben compartir una entrada estrecha.",
+        "approach": "Situamos la barra a lo largo de la pared, con la caja junto a la entrada y la recogida al fondo. Un banco bajo la ventana y mesas pequeñas que se pueden juntar dejan libre el paso.",
+        "deliverable": "Plano de mobiliario, dibujos de la barra y propuesta de iluminación.",
+        "message": "Hola, quisiera un presupuesto para el diseño y la distribución de mesas de mi cafetería."
+      },
+      "bath": {
+        "title": "Reforma de baño",
+        "brief": "En un baño pequeño hace falta ampliar la ducha y guardar las toallas y los artículos de limpieza.",
+        "approach": "Aprovechamos el desagüe para una ducha con mampara de vidrio junto a la pared. Añadimos cajones bajo el lavabo y estantes estrechos detrás de la puerta.",
+        "deliverable": "Plano acotado, despiece de azulejos y lista de materiales.",
+        "message": "Hola, quiero renovar el baño. ¿Podemos hablar de una visita y del presupuesto?"
+      },
+      "villa": {
+        "title": "Villa con jardín",
+        "brief": "El salón y la cocina deben abrirse al jardín sin quedar a la vista desde la calle.",
+        "approach": "Agrupamos entrada, escalera y almacén junto a la calle. La cocina y el salón comparten terraza y un alero protege del sol de verano.",
+        "deliverable": "Plano de implantación, plantas y bocetos de fachada.",
+        "message": "Hola, quisiera diseñar una villa con jardín en mi parcela. ¿Me enviarían un presupuesto?"
+      },
+      "land": {
+        "title": "Permuta de suelo por viviendas",
+        "brief": "El propietario quiere comparar las viviendas que le ofrecen varios constructores a cambio de una parte del terreno.",
+        "approach": "Dibujamos una planta preliminar según la forma de la parcela y la normativa. Para cada propuesta comparamos superficie útil, altura y orientación de las viviendas asignadas al propietario.",
+        "deliverable": "Planta preliminar y cuadro de reparto por propuesta.",
+        "message": "Hola, me gustaría estudiar la posibilidad de recibir viviendas a cambio de mi terreno."
+      },
+      "site": {
+        "title": "Coordinación de obra",
+        "brief": "Los equipos de electricidad, fontanería y acabados deben avanzar sin esperas innecesarias en un edificio residencial.",
+        "approach": "Ordenamos las tareas por vivienda y asignamos lugar y fecha a cada equipo. Antes de cerrar las paredes registramos las revisiones de cables y tuberías y comunicamos los pendientes.",
+        "deliverable": "Calendario semanal, informe fotográfico y lista de tareas pendientes.",
+        "message": "Hola, necesito un presupuesto para planificar y coordinar los equipos de obra."
+      },
+      "rental": {
+        "title": "Búsqueda de inquilinos",
+        "brief": "El propietario necesita fijar un alquiler razonable y apenas tiene tiempo para organizar visitas.",
+        "approach": "Comparamos pisos cercanos por superficie, planta y antigüedad. El anuncio indica alquiler, gastos de comunidad y fecha de entrada. Agrupamos las visitas según la disponibilidad del propietario.",
+        "deliverable": "Comparativa de alquileres, borrador del anuncio y calendario de visitas.",
+        "message": "Hola, quisiera ayuda para encontrar inquilinos para mi piso."
+      }
+    }
+  },
+  zh: {
+    "label": "项目案例",
+    "intro": "了解我们如何应对不同项目需求。",
+    "back": "返回项目列表",
+    "next": "下一个项目",
+    "quote": "获取同类项目报价",
+    "brief": "需求",
+    "approach": "方案",
+    "deliverable": "交付内容",
+    "more": "查看全部项目",
+    "less": "收起",
+    "items": {
+      "cafe": {
+        "title": "社区咖啡馆室内设计",
+        "brief": "早上外带和堂食的客人需要顺畅通过同一个狭窄入口。",
+        "approach": "沿墙布置吧台，收银台靠近入口，取餐点设在另一端。窗下安排固定长椅，配上可拼接小桌，留出通道。",
+        "deliverable": "家具布置图、吧台图纸及照明建议。",
+        "message": "您好，我想了解咖啡馆室内设计和座位布局的报价。"
+      },
+      "bath": {
+        "title": "浴室翻新",
+        "brief": "小浴室需要扩大淋浴区，同时收纳毛巾和清洁用品。",
+        "approach": "根据现有排水口设置沿墙玻璃淋浴间，在洗手盆下安装抽屉柜，门后增加窄架。",
+        "deliverable": "带尺寸的布置图、瓷砖排版图和材料清单。",
+        "message": "您好，想翻新浴室，可以聊聊上门勘察与费用吗？"
+      },
+      "villa": {
+        "title": "花园别墅设计",
+        "brief": "客厅与厨房通向花园，同时避免从街道看见室内。",
+        "approach": "把入口、楼梯和储物间集中在临街一侧。客厅与厨房共用露台，花园一侧增加挑檐遮挡夏日阳光。",
+        "deliverable": "总平面图、各层平面图及外立面草图。",
+        "message": "您好，我打算在自己的地块上建花园别墅，请提供设计报价。"
+      },
+      "land": {
+        "title": "以土地置换新房",
+        "brief": "业主希望比较不同开发商以部分土地权益换取新房的方案。",
+        "approach": "根据地块形状与规划要求绘制初步平面图，逐一比较各方案分配给业主的房屋使用面积、楼层和朝向。",
+        "deliverable": "初步平面图和各方案房屋分配对照表。",
+        "message": "您好，我想了解用土地置换新房的可行性。"
+      },
+      "site": {
+        "title": "施工现场协调",
+        "brief": "住宅楼的电气、管道和精装团队需要衔接作业，避免互相等待。",
+        "approach": "逐户安排工序和团队进场时间，封墙前记录电线与管道检查结果，向责任团队反馈待办项。",
+        "deliverable": "周进度计划、现场照片报告和待办清单。",
+        "message": "您好，我想咨询施工进度规划和现场协调的费用。"
+      },
+      "rental": {
+        "title": "寻找租户",
+        "brief": "业主需要确定合理租金，但能配合带看的时间有限。",
+        "approach": "按面积、楼层和楼龄对比周边公寓。房源说明中明确租金、物业费和入住日期，再根据业主时间集中安排带看。",
+        "deliverable": "租金对照表、房源文案和带看时间表。",
+        "message": "您好，希望能为我的公寓寻找合适的租户。"
+      }
+    }
+  },
+  ja: {
+    "label": "プロジェクト",
+    "intro": "ご要望に合わせたご提案をご覧ください。",
+    "back": "事例一覧に戻る",
+    "next": "次の事例",
+    "quote": "同様の工事の見積もりを依頼",
+    "brief": "ご要望",
+    "approach": "ご提案",
+    "deliverable": "お渡しするもの",
+    "more": "すべての事例を見る",
+    "less": "閉じる",
+    "items": {
+      "cafe": {
+        "title": "街角のカフェの内装設計",
+        "brief": "朝のテイクアウトと店内のお客様が、狭い入口ですれ違えるようにします。",
+        "approach": "壁沿いのカウンターは入口側にレジ、奥に商品のお渡し口を配置。窓辺の造り付けベンチと組み合わせ自在の小さなテーブルで通路を確保します。",
+        "deliverable": "家具配置図、カウンター図面、照明プラン。",
+        "message": "カフェの内装と客席配置の見積もりをお願いします。"
+      },
+      "bath": {
+        "title": "浴室の改装",
+        "brief": "狭い浴室でもシャワーを広く取り、タオルや洗剤の収納を確保します。",
+        "approach": "既存の排水位置に合わせ、壁際にガラスで仕切ったシャワーを設置。洗面台下には引き出し、扉の裏には薄型の棚を設けます。",
+        "deliverable": "寸法入り平面図、タイル割付図、材料リスト。",
+        "message": "浴室の改装について、現地調査と費用を相談したいです。"
+      },
+      "villa": {
+        "title": "庭のある邸宅",
+        "brief": "リビングとキッチンを庭に開きながら、通りからの視線を遮ります。",
+        "approach": "玄関、階段、収納を道路側にまとめ、リビングとキッチンを同じテラスへつなげます。庭側には夏の日差しを遮る軒を設けます。",
+        "deliverable": "配置図、各階の平面図、外観スケッチ。",
+        "message": "所有地に庭付きの家を設計したいです。見積もりをお願いします。"
+      },
+      "land": {
+        "title": "土地の等価交換",
+        "brief": "土地の一部と引き換えに受け取る住戸を、建設会社ごとに比較したいというご相談です。",
+        "approach": "敷地形状と法規に合わせて平面図のたたき台を作り、所有者に割り当てられる住戸の専有面積、階数、方角を各社の案で比較します。",
+        "deliverable": "概略平面図と各提案の住戸配分比較表。",
+        "message": "土地の等価交換で住戸を受け取る方法を相談したいです。"
+      },
+      "site": {
+        "title": "現場管理",
+        "brief": "集合住宅の電気・給排水・仕上げ工事で待ち時間を減らします。",
+        "approach": "住戸ごとに作業順と担当日時を決めます。壁を閉じる前に配線や配管の確認結果を記録し、残工事を担当者に共有します。",
+        "deliverable": "週間工程表、写真付きの進捗報告、残工事一覧。",
+        "message": "工程管理と現場の調整業務の見積もりをお願いします。"
+      },
+      "rental": {
+        "title": "入居者募集",
+        "brief": "適切な賃料を決めたい一方で、内見に対応できる時間が限られています。",
+        "approach": "近隣の物件を面積、階数、築年数で比較。募集内容に賃料、管理費、入居可能日を明記し、所有者のご都合に合わせて内見をまとめます。",
+        "deliverable": "賃料比較表、募集広告の原稿、内見日程表。",
+        "message": "所有する物件の入居者募集をお願いしたいです。"
+      }
+    }
+  },
   tr: {
     label: 'Örnek çalışma',
     intro: 'Çalışmalar ve görseller örnek amaçlıdır.',

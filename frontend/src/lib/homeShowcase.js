@@ -52,6 +52,8 @@ export function isListingPlatform(partner) {
 
 // Confirmed public contact channels for the Gürpınar office. The initial
 // settings and a freshly seeded database can both contain demo contacts.
+const officeAddress = 'Gürpınar Mahallesi, Tevfik Fikret Caddesi, Violet Sitesi, C Blok No: 20C, Beylikdüzü / İstanbul'
+const officeMap = 'https://www.google.com/maps/search/?api=1&query=Varl%C4%B1%20Kent%20G%C3%BCrp%C4%B1nar&query_place_id=ChIJZ9vYy0ZftRQR76JEZiSTvF0'
 const officeLine = '905331664910'
 const hours = { weekdays: '09:00 – 19:00', saturday: '10:00 – 18:00', sunday: '10:00 – 18:00' }
 
@@ -74,9 +76,9 @@ export function homeContacts(settings) {
     phone: '+' + phone.replace(/^90(\d{3})(\d{3})(\d{2})(\d{2})$/, '90 $1 $2 $3 $4'),
     tel: 'tel:+' + phone,
     wa: 'https://wa.me/' + contactNumber(saved.whatsapp),
-    email: /^[^\s@?#]+@[^\s@?#]+\.[^\s@?#]+$/.test(email) ? email : 'info@varlikent.com',
-    address: address && !/Nispetiye.*Levent/i.test(address) ? address : 'Gürpınar, Beylikdüzü · İstanbul',
-    map: /^https:\/\/\S+$/i.test(map) && !/Levent.*Be(?:s|ş|%C5%9F)ikta/i.test(map) ? map : null,
+    email: /^[^\s@?#]+@[^\s@?#]+\.[^\s@?#]+$/.test(email) && !/^info@varlikent\.com$/i.test(email) ? email : 'varlikent@gmail.com',
+    address: address && !/Nispetiye.*Levent|^Gürpınar,? Beylikdüzü/i.test(address) ? address : officeAddress,
+    map: /^https:\/\/\S+$/i.test(map) && !/Levent.*Be(?:s|ş|%C5%9F)ikta/i.test(map) ? map : (!address || /Nispetiye.*Levent|Gürpınar/i.test(address) ? officeMap : null),
     hours,
   }
 }

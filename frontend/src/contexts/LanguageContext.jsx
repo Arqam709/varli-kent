@@ -1,6 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react'
-import translations from '../locales/translations'
-import { SUPPORTED_LANGUAGES } from '../lib/localizedText'
+import translations, { visitorCodes as SUPPORTED_LANGUAGES } from '../locales/publicCatalog.js'
 
 const LanguageContext = createContext(null)
 
@@ -32,9 +31,7 @@ const DEFAULT_LANGUAGE = 'tr'
  * formatPrice()'s Intl locale, where the interface silently fell back to
  * English while claiming to be something else.
  *
- * SUPPORTED_LANGUAGES comes from src/lib/localizedText.js rather than being
- * listed again here: it is already the authority every localized read uses, and
- * its six codes are exactly the six keys in the translations catalogue.
+ * The interface language selector is independent from the older CMS schema.
  */
 const normalizeLanguage = (value) =>
   SUPPORTED_LANGUAGES.includes(value) ? value : DEFAULT_LANGUAGE
@@ -118,7 +115,7 @@ export const LanguageProvider = ({ children }) => {
   useEffect(() => {
     localStorage.setItem('vk_lang', language)
     document.documentElement.setAttribute('lang', language)
-    // Arabic and Urdu are right-to-left; the other four are not. Kept inline
+    // Arabic and Urdu are right-to-left; the other languages are not. Kept inline
     // rather than behind a constant: three contract tests assert this exact
     // expression as source text, because it is the one line protecting RTL.
     document.documentElement.setAttribute('dir', ['ar', 'ur'].includes(language) ? 'rtl' : 'ltr')
@@ -137,7 +134,7 @@ export const LanguageProvider = ({ children }) => {
     setLanguageState(normalizeLanguage(next))
   }
 
-  // `language` is always one of the six after normalization, so this cannot
+  // `language` is always a visitor language after normalization, so this cannot
   // miss; the fallback stays as the last line of defence if a catalogue entry
   // is ever removed without its code being removed from SUPPORTED_LANGUAGES.
   const t = translations[language] || translations.en

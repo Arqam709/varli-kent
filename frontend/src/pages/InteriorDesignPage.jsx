@@ -1,18 +1,19 @@
 import ServiceBrief from '../components/ServiceBrief'
 import { enquiryCopy } from '../lib/enquiry'
-import { chosenFinish, interiorGallery, interiorMessage } from '../lib/interiorStudio.js'
+import CustomFinish from '../components/CustomFinish'
+import { chosenFinish, interiorGallery, interiorMessage, moveStyleRail, studioPage } from '../lib/interiorStudio.js'
 import { serviceMeta } from '../lib/serviceMeta.js'
 import FinishPreview from '../components/FinishPreview'
 import HomeQuote from './HomeQuote'
 import './interiorDesign.css'
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../contexts/LanguageContext'
 import usePageContent from '../lib/usePageContent'
 import { sectionBackground } from '../lib/pageContentResolve'
 import { useSiteSettings } from '../contexts/SiteSettingsContext'
 import { C } from '../contexts/ThemeContext'
-import ShowroomCarousel from '../components/ShowroomCarousel'
+import WorkGallery from '../components/WorkGallery'
 import api from '../lib/api'
 import useSeo from '../lib/useSeo'
 
@@ -23,6 +24,8 @@ const DESIGN_STYLES = [
   { id: 'warm', bg: '#2a201a' },
   { id: 'coastal', bg: '#1a2228' },
   { id: 'classic', bg: '#221e18' },
+  ...['japandi', 'midcentury', 'industrial', 'mediterranean', 'neoclassical', 'bohemian']
+    .map(id => ({ id, bg: '#907961' })),
 ]
 
 const DEFAULT_WALL_FINISHES = [
@@ -115,10 +118,10 @@ const useStudioPalette = (pageKey, names) => {
   }
 }
 
-const SECTION_ORDER = ['styles', 'showroom', 'finishes', 'palette', 'services', 'cta']
+const SECTION_ORDER = ['showroom', 'styles', 'finishes', 'palette', 'services', 'cta']
 const DEFAULT_BANDS = {
-  styles: 'light',
-  showroom: 'dark',
+  showroom: 'light',
+  styles: 'dark',
   finishes: 'light',
   palette: 'dark',
   services: 'light',
@@ -126,8 +129,8 @@ const DEFAULT_BANDS = {
 }
 
 const SECTION_BG = {
-  styles: C.softWhite,
-  showroom: C.charcoal,
+  showroom: C.softWhite,
+  styles: C.charcoal,
   finishes: C.softWhite,
   palette: C.charcoal,
   services: C.softWhite,
@@ -137,7 +140,8 @@ const CANONICAL_BG = { dark: C.charcoal, light: C.softWhite }
 
 export default function InteriorDesignPage() {
   const { t, language } = useLanguage()
-  const p = t.interiorPage
+  const p = useMemo(() => studioPage(t.interiorPage, language, 'interior'), [t.interiorPage, language])
+  const styleRail = useRef(null)
   const { get: cms, isSectionVisible, bandFor } = usePageContent('interior-design', SECTION_ORDER, DEFAULT_BANDS)
   const bg = (key) => sectionBackground(key, bandFor(key), DEFAULT_BANDS, SECTION_BG, CANONICAL_BG)
   const fg = (key) => (bandFor(key) === 'dark' ? C.textLight : C.charcoal)
@@ -164,7 +168,7 @@ export default function InteriorDesignPage() {
   const floor = chosenFinish(floorFinishes, floorChoice)
   const styleName = isSectionVisible('styles') && selectedStyle ? p.styles?.[selectedStyle]?.label : ''
   const finishes = isSectionVisible('finishes')
-  const draft = interiorMessage(p, enquiryCopy[language].message, styleName,
+  const draft = interiorMessage(p, (enquiryCopy[language] || enquiryCopy.en).message, styleName,
     finishes && wall.label, finishes && floor.label)
 
   const showroomEnabled = isSectionVisible('showroom') && settings?.showroomEnabled?.interior !== false
@@ -179,7 +183,10 @@ export default function InteriorDesignPage() {
   }, [showroomEnabled])
 
   const hasGallery = showroomEnabled && images.length > 0
-  const filteredImages = interiorGallery(images, styleName ? selectedStyle : '')
+  // Keep a complete portfolio visible for new style choices which have no
+  // tagged entries in the existing admin catalogue.
+  const matching = styleName && images.some(item => item.style === selectedStyle)
+  const filteredImages = matching ? interiorGallery(images, selectedStyle) : images
   const showBrief = isSectionVisible('cta') && (finishes || styleName)
   const requestButton = showBrief && (
     <button type="button" className="vi-button vi-primary" aria-haspopup="dialog"
@@ -211,41 +218,6 @@ export default function InteriorDesignPage() {
         </div>
       </section>
 
-      {isSectionVisible('styles') && (
-        <section id="design-styles" className="vi-band" data-tone={bandFor('styles')}
-          style={{ backgroundColor: bg('styles'), color: fg('styles') }}>
-          <div className="vi-wrap">
-            <div className="vi-heading">
-              <div>
-                <p className="vi-label">{cms('stylesLabel', p.stylesLabel)}</p>
-                <h2>{cms('stylesHeading', p.stylesHeading)}</h2>
-              </div>
-              {hasGallery && <p className="vi-hint">{cms('stylesFilterHint', p.stylesFilterHint)}</p>}
-            </div>
-            <div className="vi-styles">
-              {DESIGN_STYLES.map((style, i) => (
-                <button type="button" key={style.id} data-vi-style={style.id}
-                  aria-pressed={selectedStyle === style.id}
-                  onClick={() => setSelectedStyle(selectedStyle === style.id ? '' : style.id)}>
-                  <span className="vi-style-photo" data-part={i} aria-hidden="true" style={{ backgroundColor: style.bg }}>
-                    <img src="/images/interiorStyles.webp" loading="lazy" decoding="async" alt="" />
-                    <span className="vi-check">✓</span>
-                  </span>
-                  <span className="vi-style-name">{p.styles?.[style.id]?.label}</span>
-                  <span className="vi-materials">{p.styles?.[style.id]?.materials}</span>
-                </button>
-              ))}
-            </div>
-            <div className="vi-style-notes">
-              <small>{p.styleInspiration}</small>
-              {hasGallery && <a className="vi-text-link" href="#interior-portfolio">{p.viewProjects} <span aria-hidden="true">↓</span></a>}
-              {!hasGallery && finishes && <a className="vi-text-link" href="#interior-finishes">{p.finishesLabel} <span aria-hidden="true">↓</span></a>}
-              {!finishes && requestButton}
-            </div>
-          </div>
-        </section>
-      )}
-
       {hasGallery && (
         <section id="interior-portfolio" className="vi-band" data-tone={bandFor('showroom')}
           style={{ backgroundColor: bg('showroom'), color: fg('showroom') }}>
@@ -255,17 +227,65 @@ export default function InteriorDesignPage() {
                 <p className="vi-label">{cms('showroomLabel', p.showroomLabel)}</p>
                 <h2>{cms('showroomHeading', p.showroomHeading)}</h2>
               </div>
-              {styleName && <div className="vi-filter">
+              {matching && <div className="vi-filter">
                 <span aria-live="polite">{styleName}</span>
                 <button type="button" data-vi-clear="" className="vi-text-link" onClick={() => setSelectedStyle('')}>{p.allStyles} ×</button>
               </div>}
             </div>
             {filteredImages.length ? (
               <div className="vi-gallery" dir="ltr" data-total={filteredImages.length}>
-                <ShowroomCarousel key={selectedStyle || 'all'} images={filteredImages} loading={false}
-                  bgColor={bg('showroom')} dark={bandFor('showroom') === 'dark'} />
+                <WorkGallery service="interior" key={selectedStyle || 'all'} images={filteredImages} dark={bandFor('showroom') === 'dark'} />
               </div>
             ) : <p role="status">{p.noProjects}</p>}
+          </div>
+        </section>
+      )}
+
+      {isSectionVisible('styles') && (
+        <section id="design-styles" className="vi-band" data-tone={bandFor('styles')}
+          style={{ backgroundColor: bg('styles'), color: fg('styles') }}>
+          <div className="vi-wrap">
+            <div className="vi-heading">
+              <div>
+                <p className="vi-label">{cms('stylesLabel', p.stylesLabel)}</p>
+                <h2>{cms('stylesHeading', p.stylesHeading)}</h2>
+              </div>
+              <div className="vi-style-navigation">
+                <p className="vi-hint">{cms('stylesFilterHint', p.stylesFilterHint)}</p>
+                <div className="vi-style-arrows">
+                  {[-1, 1].map(step => (
+                    <button key={step} type="button" data-style-step={step}
+                      aria-label={step < 0 ? t.common.previous : t.common.next}
+                      aria-controls="vi-style-rail" onClick={() => moveStyleRail(styleRail.current, step)}>
+                      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d={step < 0 ? 'M20 12H4m7-7-7 7 7 7' : 'M4 12h16m-7-7 7 7-7 7'}
+                          stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="vi-styles" id="vi-style-rail" ref={styleRail}>
+              {DESIGN_STYLES.map((style, i) => (
+                <button type="button" key={style.id} data-vi-style={style.id}
+                  aria-pressed={selectedStyle === style.id}
+                  onClick={() => setSelectedStyle(selectedStyle === style.id ? '' : style.id)}>
+                  <span className="vi-style-photo" data-part={i} aria-hidden="true" style={{ backgroundColor: style.bg }}>
+                    <img src={i < 4 ? '/images/interiorStyles.webp' : '/images/styleMore.webp'} loading="lazy" decoding="async" alt="" />
+                    <span className="vi-check">✓</span>
+                  </span>
+                  <span className="vi-style-name">{p.styles?.[style.id]?.label}</span>
+                  <span className="vi-materials">{p.styles?.[style.id]?.materials}</span>
+                </button>
+              ))}
+            </div>
+            <div className="vi-style-notes">
+              <small aria-live="polite">{styleName ? p.selectedLabel + ' · ' + styleName : p.styleCount}</small>
+              {matching && <a className="vi-text-link" href="#interior-portfolio">{p.viewProjects} <span aria-hidden="true">↑</span></a>}
+              {finishes && <a className="vi-text-link" href="#interior-finishes">{p.finishesLabel} <span aria-hidden="true">↓</span></a>}
+              {!finishes && requestButton}
+            </div>
           </div>
         </section>
       )}
@@ -289,8 +309,8 @@ export default function InteriorDesignPage() {
                 <figcaption>{cms('previewLabel', p.previewLabel)}</figcaption>
               </figure>
               <div className="vi-controls">
-                <FinishOptions name="wall" label={p.wallLabel} items={wallFinishes} current={wall} select={setWallChoice} />
-                <FinishOptions name="floor" label={p.floorLabel} items={floorFinishes} current={floor} select={setFloorChoice} />
+                <FinishOptions customLabel={p.customLabel} name="wall" label={p.wallLabel} items={wallFinishes} current={wall} select={setWallChoice} />
+                <FinishOptions customLabel={p.customLabel} name="floor" label={p.floorLabel} items={floorFinishes} current={floor} select={setFloorChoice} />
                 <p className="vi-choice" aria-live="polite" aria-atomic="true">
                   <span>{p.selections}</span>
                   <strong>{[styleName, wall.label, floor.label].filter(Boolean).join(' · ')}</strong>
@@ -364,7 +384,7 @@ export default function InteriorDesignPage() {
   )
 }
 
-function FinishOptions({ name, label, items, current, select }) {
+function FinishOptions({ name, label, items, current, select, customLabel }) {
   return (
     <fieldset className="vi-options" data-finish={name}>
       <legend>{label}</legend>
@@ -377,6 +397,7 @@ function FinishOptions({ name, label, items, current, select }) {
           </button>
         ))}
       </div>
+      <CustomFinish label={customLabel} heading={label} current={current} select={select} />
     </fieldset>
   )
 }

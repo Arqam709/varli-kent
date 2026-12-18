@@ -145,3 +145,38 @@ html:has(.vpb-drawer[open]) { overflow: hidden; }
   .vpb-toolbar { gap: .55rem .35rem; }
   .vpb-tabs button { font-size: .875rem; }
 }
+
+/* Keep the sale/rental and inventory choices independent and equally visible. */
+.vpb-toolbar { gap: .8rem; }
+.vpb-toolbar > .vpb-tabs button { min-width: 0; padding-inline: .85rem; }
+.vpb-toolbar > .vpb-categories button[aria-pressed=true] {
+  background: #efe7d9; color: #554224; box-shadow: inset 0 0 0 1px #d9c7a9;
+}
+.vpb-toolbar > .vpb-categories button:hover { color: #524323; }
+.vpb-toolbar .vpb-count { flex: 1 1 6rem; }
+.vpb-hint { margin: .55rem 0 0; color: #60685b; font-size: .825rem; line-height: 1.4; }
+@media (max-width: 73rem) {
+  .vpb-toolbar > .vpb-tabs button { padding-inline: .68rem; }
+  .vpb-toolbar .vpb-views span { display: none; }
+  .vpb-toolbar .vpb-views button { min-width: 44px; }
+}
+@media (max-width: 63.999rem) {
+  .vpb-toolbar > .vpb-tabs:not(.vpb-views) { flex: 1 1 auto; }
+  .vpb-toolbar > .vpb-tabs:not(.vpb-views) button { flex: 1 1 auto; }
+  .vpb-toolbar > .vpb-categories { flex-basis: 48%; }
+  .vpb-toolbar .vpb-count { flex: 1 1 45%; }
+}
+@media (max-width: 49rem) {
+  .vpb-toolbar { gap: .58rem .32rem; }
+  .vpb-toolbar > .vpb-categories { width: 100%; min-width: 0; }
+  .vpb-toolbar > .vpb-tabs:not(.vpb-views) button {
+    padding: .5rem .32rem; font-size: clamp(.78rem, 3.5vw, .94rem); white-space: normal;
+  }
+  .vpb-toolbar .vpb-filter-trigger { padding-inline: .55rem; }
+  .vpb-toolbar .vpb-count { flex-basis: 4rem; }
+  .vpb-toolbar .vpb-views button { padding-inline: .45rem; }
+  .vpb-toolbar > .vpb-tabs { border-radius: 1.7rem; }
+}
+@supports not (gap: .5rem) {
+  .vpb-toolbar .vpb-categories { margin-inline-start: .6rem; }
+}

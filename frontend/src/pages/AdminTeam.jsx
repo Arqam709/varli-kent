@@ -1,5 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { editableText } from '../lib/localizedText'
+import { companyPeople, companyValues } from '../lib/companyProfiles.js'
+import { linkedWorkId, projectImageLink } from '../lib/memberLinks.js'
+import { useProfileProjects } from './useProfileProjects'
 import { nextOrder, orderInputValue } from '../lib/displayOrder'
 import { toast } from 'react-toastify'
 import api from '../lib/api'
@@ -96,10 +99,10 @@ const ImageUploadField = ({ label, hint, value, onChange, aspect = 'aspect-squar
 }
 
 // "Their Work" gallery — add several images at once, remove any of them.
-const WorkGalleryField = ({ images, onChange, p = {}, onBusy }) => {
+const WorkGalleryField = ({ images, onChange, p = {}, max = MAX_WORK_IMAGES, onBusy }) => {
   const [uploading, setUploading] = useState(false)
   const list = Array.isArray(images) ? images : []
-  const full = list.length >= MAX_WORK_IMAGES
+  const full = list.length >= max
 
   const handleFiles = async (e) => {
     const files = Array.from(e.target.files || [])
@@ -107,9 +110,9 @@ const WorkGalleryField = ({ images, onChange, p = {}, onBusy }) => {
 
     // The server caps the array too; stopping here means the admin is told
     // now rather than by a rejected save after uploading twenty files.
-    const room = MAX_WORK_IMAGES - list.length
+    const room = max - list.length
     if (room <= 0) {
-      toast.error((p.galleryFull || 'At most {n} images').replace('{n}', MAX_WORK_IMAGES))
+      toast.error((p.galleryFull || 'At most {n} images').replace('{n}', max))
       e.target.value = ''
       return
     }
@@ -164,7 +167,7 @@ const WorkGalleryField = ({ images, onChange, p = {}, onBusy }) => {
           </label>
         )}
       </div>
-      <p className="mt-1 text-[10px] text-slate-400">{list.length}/{MAX_WORK_IMAGES}</p>
+      <p className="mt-1 text-[10px] text-slate-400">{list.length}/{max}</p>
     </div>
   )
 }
@@ -191,12 +194,58 @@ const ConfirmModal = ({ message, onConfirm, onCancel, cancelLabel, confirmLabel 
   </div>
 )
 
+// A selection is a reference to an already published project. It shares
+// the API's existing 24-image budget with manually uploaded legacy media.
+function ProjectPicker({ images, onChange, busy }) {
+  const { language, t } = useLanguage()
+  const copy = companyValues(language)
+  const projects = useProfileProjects(true)
+  const selectable = projects.filter(projectImageLink)
+  const links = images.filter(linkedWorkId)
+  const orphans = links.filter(url => !selectable.some(work => work.slides.some(slide => slide._id === linkedWorkId(url))))
+  function toggle(project) {
+    const ids = new Set(project.slides.map(slide => slide._id))
+    const other = images.filter(url => !ids.has(linkedWorkId(url)))
+    if (other.length < images.length) onChange(other)
+    else if (other.length < MAX_WORK_IMAGES) onChange([...other, projectImageLink(project)])
+  }
+
+  return (
+    <details className="my-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
+      <summary className="cursor-pointer text-sm font-semibold text-slate-700">{copy.link} · {links.length}</summary>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        {selectable.map(project => {
+          const checked = project.slides.some(slide => links.some(url => linkedWorkId(url) === slide._id))
+          return (
+            <label key={project._id} className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white p-2 text-xs">
+              <input type="checkbox" disabled={busy || (!checked && images.length >= MAX_WORK_IMAGES)} checked={checked} onChange={() => toggle(project)} />
+              <img className="h-10 w-10 rounded object-cover" alt="" loading="lazy" src={project.slides.find(s => !s.video).url} />
+              <span className="min-w-0 break-words">{project.title}</span>
+            </label>
+          )
+        })}
+        {orphans.map((url, index) => (
+          <button type="button" className="break-words rounded bg-white p-2 text-xs text-slate-600" key={url}
+            onClick={() => onChange(images.filter(entry => entry !== url))}>
+            {copy.hidden} · {index + 1} ×
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-slate-500">{!selectable.length && (t.common?.noImagesYet || copy.hidden)} {images.length}/{MAX_WORK_IMAGES}</p>
+    </details>
+  )
+}
+
 const AdminTeam = () => {
   const { t, language } = useLanguage()
   const workLabels = teamWorkLabels(language)
+  const copy = companyValues(language)
   const p = t.adminPages?.team || {}
   const c = t.adminPages?.common || {}
   const [members, setMembers] = useState([])
+  const templates = companyPeople(language).filter(person =>
+    !members.some(m => (m.name || '').trim().toLocaleLowerCase('tr') === person.name.toLocaleLowerCase('tr'))
+  )
   const [loading, setLoading] = useState(true)
   const [modal, setModal] = useState(null)
   const [form, setForm] = useState(empty)
@@ -205,6 +254,7 @@ const AdminTeam = () => {
   const [uploading, setUploading] = useState(false)
   const [cropSession, setCropSession] = useState(null)
   const editorVersion = useRef(0)
+  const priorRole = useRef('')
   const busy = saving || uploading || Boolean(cropSession)
   useEffect(() => () => { editorVersion.current += 1 }, [])
   useEffect(() => {
@@ -254,7 +304,7 @@ const AdminTeam = () => {
 
   useEffect(() => { load() }, [])
 
-  const openCreate = () => { editorVersion.current += 1; setForm({ ...empty, order: nextOrder(members) }); setModal('create') }
+  const openCreate = () => { editorVersion.current += 1; priorRole.current = ''; setForm({ ...empty, order: nextOrder(members) }); setModal('create') }
   /*
    * Wave 12A2 — role and bio are stored localized, so the form shows the
    * admin their OWN source-language text rather than the raw object (which
@@ -263,7 +313,7 @@ const AdminTeam = () => {
    * Sending a plain string is also the signal that the field was edited; an
    * unchanged one is detected server-side and costs no translation quota.
    */
-  const openEdit = (m) => { editorVersion.current += 1; setForm({ name: m.name, role: editableText(m.role), bio: editableText(m.bio), photo: m.photo || '', secondaryPhoto: m.secondaryPhoto || '', longBio: editableText(m.longBio), workImages: m.workImages || [], workSections: editableWorkSections(m.workSections), workFiles: (m.workFiles || []).map(file => ({ ...file, _id: file._id || newWorkId() })), photoCropUrl: m.photoCropUrl || '', secondaryPhotoCropUrl: m.secondaryPhotoCropUrl || '', order: m.order ?? 0, visible: m.visible ?? true }); setModal(m) }
+  const openEdit = (m) => { editorVersion.current += 1; priorRole.current = ''; setForm({ name: m.name, role: editableText(m.role), bio: editableText(m.bio), photo: m.photo || '', secondaryPhoto: m.secondaryPhoto || '', longBio: editableText(m.longBio), workImages: m.workImages || [], workSections: editableWorkSections(m.workSections), workFiles: (m.workFiles || []).map(file => ({ ...file, _id: file._id || newWorkId() })), photoCropUrl: m.photoCropUrl || '', secondaryPhotoCropUrl: m.secondaryPhotoCropUrl || '', order: m.order ?? 0, visible: m.visible ?? true }); setModal(m) }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -340,7 +390,9 @@ const AdminTeam = () => {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-[#202a36] truncate">{m.name}</p>
-                  <p className="text-xs text-[#4b6741] font-medium uppercase tracking-wide mt-0.5">{editableText(m.role)}</p>
+                  {editableText(m.role) !== 'Varlı Kent' && (
+                    <p className="text-xs text-[#4b6741] font-medium uppercase tracking-wide mt-0.5">{editableText(m.role)}</p>
+                  )}
                   {editableText(m.bio) && <p className="text-xs text-slate-500 mt-1 line-clamp-2">{editableText(m.bio)}</p>}
                   <div className="mt-3 flex items-center gap-2">
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${m.visible ? 'bg-green-100 text-green-700' : 'bg-slate-700 text-white'}`}>
@@ -375,13 +427,34 @@ const AdminTeam = () => {
               {/* A normal div owns flex scrolling; fieldset has special intrinsic sizing. */}
               <div data-testid="team-modal-body" className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
               <fieldset disabled={busy} className="min-w-0 space-y-4 px-6 py-5">
+              {modal === 'create' && !form.name && !form.role && !form.bio && templates.length > 0 && (
+                <label className={labelCls}>
+                  {copy.shortcuts}
+                  <select className={inputCls} value="" onChange={e => {
+                    const person = templates.find(template => template.name === e.target.value)
+                    if (person) setForm(current => ({ ...current, ...person, role: person.role || 'Varlı Kent' }))
+                  }}>
+                    <option value="">—</option>
+                    {templates.map(person => <option key={person.name}>{person.name}</option>)}
+                  </select>
+                </label>
+              )}
               <div>
                 <label className={labelCls}>{p.fullName || 'Full Name'}</label>
                 <input className={inputCls} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. Ahmet Yilmaz" />
               </div>
               <div>
                 <label className={labelCls}>{p.roleTitle || 'Title / Role'}</label>
-                <input className={inputCls} value={form.role} onChange={e => setForm(f => ({ ...f, role: e.target.value }))} placeholder="e.g. Senior Architect" />
+                <input className={inputCls} disabled={form.role === 'Varlı Kent'} value={form.role === 'Varlı Kent' ? '' : form.role} onChange={e => setForm(f => ({ ...f, role: e.target.value }))} />
+                <label className="mt-2 flex gap-2 text-xs text-slate-600">
+                  <input type="checkbox" checked={form.role === 'Varlı Kent'} onChange={e => {
+                    const hidden = e.target.checked
+                    if (hidden) priorRole.current = form.role
+                    const role = hidden ? 'Varlı Kent' : priorRole.current
+                    setForm(f => ({ ...f, role }))
+                  }} />
+                  {copy.noRole}
+                </label>
               </div>
               <div>
                 <label className={labelCls}>{p.bio || 'Bio'}</label>
@@ -435,11 +508,16 @@ const AdminTeam = () => {
                 </div>
 
                 <div className="mt-4">
+                  <ProjectPicker images={form.workImages} busy={busy} onChange={workImages => setForm(f => ({ ...f, workImages }))} />
                   <TeamWorkEditor sections={form.workSections} files={form.workFiles} busy={busy}
                     onChange={workSections => setForm(f => ({ ...f, workSections: workSections.map((section, order) => ({ ...section, order })) }))}
                     onFilesChange={workFiles => setForm(f => ({ ...f, workFiles }))}
                     onUpload={uploadWorkFile} onCrop={(src, target) => setCropSession({ src, target })} />
-                  {form.workImages.length > 0 && <WorkGalleryField images={form.workImages} onChange={imgs => setForm(f => ({ ...f, workImages: imgs }))} p={p} onBusy={setUploading} />}
+                  {form.workImages.some(url => !linkedWorkId(url)) && (
+                    <WorkGalleryField images={form.workImages.filter(url => !linkedWorkId(url))}
+                      onChange={imgs => setForm(f => ({ ...f, workImages: [...imgs, ...f.workImages.filter(linkedWorkId)] }))}
+                      max={MAX_WORK_IMAGES - form.workImages.filter(linkedWorkId).length} p={p} onBusy={setUploading} />
+                  )}
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">

@@ -1,7 +1,7 @@
 // The two solid surfaces take their colours directly from the studio palette.
 export default function FinishPreview({ wall, floor }) {
   return (
-    <svg viewBox="0 0 760 480" width="100%" height="auto" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="0 0 760 480" width="100%" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="vki-light" x2="1" y2=".24">
           <stop stopColor="#352615" stopOpacity=".16" />

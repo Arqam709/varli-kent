@@ -27,7 +27,7 @@ export const localizedText = (value, language = DEFAULT_LANGUAGE, fallback = '')
 
   if (!value || typeof value !== 'object' || Array.isArray(value)) return fallback
 
-  const requested = SUPPORTED_LANGUAGES.includes(language) ? language : DEFAULT_LANGUAGE
+  const requested = (SUPPORTED_LANGUAGES.includes(language) || ['es', 'zh', 'ja'].includes(language)) ? language : DEFAULT_LANGUAGE
 
   if (isUsable(value[requested])) return value[requested]
   if (isUsable(value[DEFAULT_LANGUAGE])) return value[DEFAULT_LANGUAGE]

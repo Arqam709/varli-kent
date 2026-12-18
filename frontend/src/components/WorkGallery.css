@@ -1,0 +1,129 @@
+.vwg { --gap:clamp(1rem,1.8vw,1.6rem); --accent:var(--vi-accent,#40593a); min-width:0; }
+.vwg[data-dark=true] { --accent:#e5c887; }
+.vwg button,.vwg-modal button {
+  cursor:pointer; appearance:none; border:0; background:none; font:inherit; padding:0;
+  color:inherit; text-align:start; overflow-wrap:anywhere;
+}
+.vwg button:focus-visible,.vwg-modal button:focus-visible { outline:3px solid #c9a35a; outline-offset:2px; }
+.vwg-rail {
+  position:relative; display:flex; overflow:auto hidden; scroll-snap-type:x mandatory;
+  scrollbar-width:none; padding:4px; margin:-4px; overscroll-behavior-x:contain;
+}
+.vwg-rail::-webkit-scrollbar,.vwg-thumbs::-webkit-scrollbar { display:none; }
+.vwg .vwg-card {
+  display:flex; flex-direction:column; min-width:0; scroll-snap-align:start;
+  flex:0 0 calc((100% - 2 * var(--gap)) / 3);
+}
+.vwg .vwg-card:not(:last-child) { margin-inline-end:var(--gap); }
+.vwg .vwg-card:only-child { flex-basis:min(100%,38rem); }
+.vwg-cover { display:block; width:100%; overflow:hidden; position:relative; background:#aba59338; border-radius:.38rem; }
+.vwg-cover::before { content:""; display:block; padding-top:70%; }
+.vwg-cover img,.vwg-cover video,.vwg-thumbs img {
+  position:absolute; top:0; left:0; display:block; width:100%; height:100%; object-fit:cover; max-width:none;
+}
+.vwg-number,.vwg-play {
+  position:absolute; top:.85rem; left:.85rem; padding:.35rem .6rem; border-radius:.22rem;
+  background:#1b241ebf; color:#fff; font-size:.78rem; font-weight:550; letter-spacing:.06em; line-height:1.1;
+}
+.vwg-play { left:auto; right:.85rem; }
+.vwg-name {
+  width:100%; margin:1.12rem 0 .45rem; font:500 clamp(1.12rem,1.5vw,1.4rem)/1.26 Cinzel,serif;
+  display:flex; justify-content:space-between; gap:.6rem; align-items:baseline;
+}
+/* Line icons keep their shape in every script even without symbol fonts. */
+.vwg-name > span:last-child,.vwg-next span,.vwg-arrow > span {
+  color:var(--accent); display:inline-block; flex:none; position:relative; width:1rem; height:1rem; font-size:0;
+}
+.vwg .vwg-arrow > span,.vwg-modal .vwg-arrow > span { color:inherit; }
+.vwg-name > span:last-child::before,.vwg-next span::before,.vwg-arrow > span::before,
+.vwg-name > span:last-child::after,.vwg-next span::after,.vwg-arrow > span::after {
+  content:""; position:absolute; top:50%; right:0; width:100%; border-top:1.5px solid;
+}
+.vwg-name > span:last-child::after,.vwg-next span::after,.vwg-arrow > span::after {
+  height:.6rem; width:.6rem; border-right:1.5px solid; transform:translate(-.1rem,-45%) rotate(45deg);
+}
+.vwg-name > span:last-child { transform:rotate(-45deg); margin-inline-start:.5rem; }
+.vwg-next span { margin-inline-start:.4rem; }
+.vwg-tools .vwg-arrow:not(:last-child) span,.vwg-images .vwg-arrow:first-child span,.vwg-pager .vwg-arrow span { transform:rotate(180deg); }
+.vwg[dir=rtl] .vwg-name > span:last-child { transform:rotate(-135deg); }
+.vwg[dir=rtl] .vwg-arrow span,.vwg-modal[dir=rtl] .vwg-arrow span,.vwg-modal[dir=rtl] .vwg-next span { transform:rotate(180deg); }
+.vwg[dir=rtl] .vwg-tools .vwg-arrow:not(:last-child) span,.vwg-modal[dir=rtl] .vwg-images .vwg-arrow:first-child span,.vwg-modal[dir=rtl] .vwg-pager .vwg-arrow span { transform:none; }
+.vwg-caption { font-size:1rem; line-height:1.5; opacity:.8; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; }
+.vwg-tools,.vwg-images,.vwg-thumbs,.vwg-pager { display:flex; align-items:center; }
+.vwg-tools > * + *,.vwg-images > * + * { margin-inline-start:.65rem; }
+.vwg-thumbs > button + button { margin-inline-start:.46rem; }
+.vwg-tools { margin-top:1.6rem; }
+.vwg-tools[hidden] { display:none; }
+.vwg-index,.vwg-images > span { font-size:.87rem; font-variant-numeric:tabular-nums; letter-spacing:.05em; white-space:nowrap; }
+.vwg-line { flex:1; height:1px; background:#b89a6059; margin:0 .7rem; }
+.vwg-line > span { display:block; height:2px; background:#bc9958; transition:width .3s; }
+.vwg .vwg-arrow,.vwg-modal .vwg-arrow,.vwg-modal .vwg-x {
+  display:inline-flex; justify-content:center; align-items:center; border:1px solid #b197638a; border-radius:50%;
+  width:44px; height:44px; flex-shrink:0; font:400 1.35rem/1 system-ui,sans-serif; color:inherit;
+}
+dialog.vwg-modal {
+  z-index:10020; box-sizing:border-box; border:0; background:#f8f6f1; color:#1c2720;
+  padding:0; margin:auto; width:min(90vw,72rem); max-width:none; max-height:90vh; max-height:90dvh;
+  border-radius:.65rem; overflow:auto; overscroll-behavior:contain; text-align:start;
+  box-shadow:0 2rem 6rem #0004; --accent:#40593a;
+}
+.vwg-modal[dir=rtl] .vwg-x { left:1rem; right:auto; }
+.vwg-modal .vwg-x { font-size:0; }
+.vwg-modal .vwg-x::before,.vwg-modal .vwg-x::after { content:""; width:1rem; height:1.5px; background:currentColor; position:absolute; transform:rotate(45deg); }
+.vwg-modal .vwg-x::after { transform:rotate(-45deg); }
+.vwg-modal::backdrop { background:#0e120ed1; }
+.vwg-frame { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(19rem,1fr); position:relative; }
+.vwg-modal .vwg-x { position:absolute; z-index:2; top:1rem; right:1rem; background:#fff; color:#26392e; }
+.vwg-view { display:flex; flex-direction:column; background:#151a16; color:#fff; min-width:0; }
+.vwg-photo {
+  min-height:21rem; height:min(55vh,36rem); position:relative; overflow:hidden;
+  display:flex; align-items:center; justify-content:center; touch-action:pan-y pinch-zoom; margin:auto 0;
+}
+.vwg-photo > img,.vwg-photo > video { display:block; width:100%; height:100%; object-fit:contain; max-width:none; }
+.vwg-images { padding:.8rem 1.15rem; direction:inherit; }
+.vwg-thumbs { min-width:0; flex:1; overflow:auto hidden; scrollbar-width:none; padding:.25rem; }
+.vwg-modal .vwg-thumbs button {
+  overflow:hidden; position:relative; border-radius:.25rem; width:3.7rem; height:2.8rem;
+  flex-shrink:0; text-align:center; line-height:1; opacity:.66;
+}
+.vwg-thumbs button[aria-pressed=true] { opacity:1; outline:2px solid #e2c186; outline-offset:1px; }
+.vwg-copy { padding:clamp(2rem,3.5vw,3.1rem); padding-top:5rem; display:flex; flex-direction:column; overflow-wrap:anywhere; }
+.vwg-copy small { text-transform:uppercase; letter-spacing:.14em; color:#536b46; font-size:.8rem; font-weight:650; }
+.vwg-copy h2 { color:inherit; font:500 clamp(1.6rem,2.4vw,2.6rem)/1.2 Cinzel,serif; letter-spacing:-.02em; margin:.95rem 0; }
+.vwg-copy p { line-height:1.56; font-size:1.04rem; white-space:pre-line; margin:1rem 0; }
+.vwg-copy p:first-of-type { color:#486042; font-weight:550; }
+.vwg-copy > div[aria-live] { padding-bottom:1rem; }
+.vwg-pager { justify-content:space-between; border-top:1px solid #b79e6c66; margin-top:auto; padding-top:1.2rem; }
+.vwg-modal .vwg-next { display:flex; align-items:center; min-height:44px; color:var(--accent); }
+@media (hover:hover) {
+  .vwg .vwg-arrow:hover,.vwg-modal .vwg-arrow:hover,.vwg-modal .vwg-x:hover { color:#fff; background:#435f3c; border-color:#435f3c; }
+  .vwg .vwg-card:hover .vwg-name { color:var(--accent); }
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .vwg-cover img { transition:transform .42s ease; }
+  .vwg-card:hover .vwg-cover img { transform:scale(1.045); }
+}
+@media (max-width:950px) {
+  .vwg .vwg-card { flex-basis:calc((100% - var(--gap)) / 2); }
+}
+@media (max-width:790px) {
+  .vwg-frame { grid-template-columns:minmax(0,1fr); }
+  .vwg-copy { padding:1.45rem; }
+  .vwg-photo { height:min(52vw,42vh); min-height:13rem; }
+  .vwg-images { padding:.6rem; }
+  .vwg-images > * + * { margin-inline-start:.45rem; }
+  .vwg-modal .vwg-x { top:.65rem; right:.65rem; background:#16211cd1; border-color:#fff5; color:#fff; }
+  .vwg-pager { padding-top:.75rem; }
+  .vwg-copy > div[aria-live] { padding-bottom:0; }
+  .vwg-modal .vwg-thumbs button { width:2.85rem; height:2.6rem; }
+}
+@media (max-width:580px) {
+  .vwg .vwg-card { flex-basis:100%; }
+  .vwg-cover::before { padding-top:66%; }
+  .vwg-tools { margin-top:1.05rem; }
+  dialog.vwg-modal { width:94vw; }
+}
+@media (prefers-reduced-motion:reduce) { .vwg-line > span { transition:none; } }
+.vwg-images[hidden] { display:none; }
+
+.vwg[data-service=architecture] .vwg-cover::before { padding-top:94%; }

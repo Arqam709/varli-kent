@@ -1,12 +1,14 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../contexts/LanguageContext'
 import { useSiteSettings } from '../contexts/SiteSettingsContext'
 import { C } from '../contexts/ThemeContext'
-import ServiceBrief from '../components/ServiceBrief'
-import ShowroomCarousel from '../components/ShowroomCarousel'
+import HomeQuote from './HomeQuote'
+import { architectureMetrics, buildingGuide } from '../lib/architectureBuild.js'
+import { plotBrief, plotMessage } from '../lib/serviceBrief.js'
+import { installHomeMotion } from '../lib/homeMotion.js'
+import WorkGallery from '../components/WorkGallery'
 import api from '../lib/api'
-import { enquiryCopy } from '../lib/enquiry'
 import usePageContent from '../lib/usePageContent'
 import { sectionBackground } from '../lib/pageContentResolve'
 import { serviceMeta } from '../lib/serviceMeta.js'
@@ -67,6 +69,15 @@ export default function ArchitecturePage() {
   }, [showroomEnabled])
 
   const hasGallery = showroomEnabled && images.length > 0
+  const [draft, setDraft] = useState(null)
+  const brief = plotBrief(language)
+  const scope = buildingGuide(language).scope
+  const metrics = architectureMetrics(language, import.meta.env.VITE_ARCHITECTURE_NUMBERS, showSamples)
+  const withFigures = metrics.length > 0 && isSectionVisible('stats')
+  const figuresRef = useRef(null)
+  useEffect(() => {
+    if (withFigures) return installHomeMotion(figuresRef.current)
+  }, [withFigures, language])
 
   return (
     <div className="vk-service-page vi-page va-page" lang={language}>
@@ -103,28 +114,25 @@ export default function ArchitecturePage() {
               </div>
             </div>
             <div className="vi-gallery" dir="ltr" data-total={images.length}>
-              <ShowroomCarousel images={images} loading={false}
-                bgColor={bg('showroom')} dark={bandFor('showroom') === 'dark'} />
+              <WorkGallery service="architecture" images={images} dark={bandFor('showroom') === 'dark'} />
             </div>
           </div>
         </section>
       )}
 
-      {showSamples && isSectionVisible('stats') && (
-        <section className="vi-band va-stats" data-example="" data-tone={bandFor('stats')}
+      {withFigures && (
+        <section ref={figuresRef} lang={language} aria-label={t.accessibility?.statsSection}
+          className="vi-band va-stats" data-tone={bandFor('stats')}
           style={{ backgroundColor: bg('stats'), color: fg('stats') }}>
           <div className="vi-wrap">
-            <p className="vi-label">{(enquiryCopy[language] || enquiryCopy.en).sample}</p>
-            <dl>
-              {[
-                { number: '200+', label: p.stats.projects },
-                { number: '10+', label: p.stats.years },
-                { number: null, label: p.stats.awards },
-                { number: Intl.NumberFormat(language, { style: 'percent' }).format(0.97), label: p.stats.satisfaction },
-              ].filter(stat => stat.number != null).map(stat => (
-                <div key={stat.label}>
-                  <dt>{stat.label}</dt>
-                  <dd dir="auto">{stat.number}</dd>
+            <dl className="vk-figures">
+              {metrics.map(({ number, label, formatted, percent, unit }) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd dir="ltr" aria-label={formatted + (unit ? ' ' + unit : '')}>
+                    <span data-count={number} data-percent={percent ? 'true' : 'false'}>{formatted}</span>
+                    {unit && <small>{unit}</small>}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -145,8 +153,8 @@ export default function ArchitecturePage() {
                 <article key={svc.num}>
                   <span aria-hidden="true">{svc.num}</span>
                   <div>
-                    <h3>{cms(`service${i + 1}Title`, svc.title)}</h3>
-                    <p>{cms(`service${i + 1}Desc`, svc.desc)}</p>
+                    <h3>{cms(`service${i + 1}Title`, scope?.[i]?.[0] ?? svc.title)}</h3>
+                    <p>{cms(`service${i + 1}Desc`, scope?.[i]?.[1] ?? svc.desc)}</p>
                   </div>
                 </article>
               ))}
@@ -180,11 +188,30 @@ export default function ArchitecturePage() {
             <div>
               <h2>{cms('ctaHeading', p.ctaHeading)}</h2>
               <p>{cms('ctaBody', p.ctaBody)}</p>
-              <Link to="/contact?interest=architecture" className="vi-button vi-primary">
-                {cms('ctaBtn', p.ctaBtn)}<span aria-hidden="true">↗</span>
-              </Link>
             </div>
-            <ServiceBrief language={language} service="architecture" color={fg('cta')} />
+            <form className="va-plot" data-intro={brief.intro} autoComplete="off"
+              onSubmit={event => {
+                event.preventDefault()
+                setDraft(plotMessage(event.currentTarget))
+              }}>
+              <fieldset>
+                <legend>{brief.title}</legend>
+                <p>{brief.hint}</p>
+                <div className="va-inputs">
+                  {brief.fields.map(({ name, label, placeholder, mode }) => (
+                    <label key={name}>
+                      <span>{label}</span>
+                      <input name={name} data-caption={label} placeholder={placeholder}
+                        type="text" inputMode={mode} maxLength={mode === 'text' ? 100 : 20} dir="auto" />
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <button type="submit" aria-haspopup="dialog" className="vi-button vi-primary">
+                {cms('ctaBtn', p.ctaBtn)}<span aria-hidden="true">↗</span>
+              </button>
+            </form>
+            {draft && <HomeQuote requested="architecture" architectureMessage={draft} onClose={() => setDraft(null)} />}
           </div>
         </section>
       )}

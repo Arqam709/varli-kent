@@ -8,6 +8,108 @@ const targets = {
 }
 
 const copy = {
+  es: {
+    "selling": [
+      "Vender un inmueble",
+      "Hola, quiero vender mi propiedad. ¿Podemos hablar del proceso?"
+    ],
+    "buying": [
+      "Comprar un inmueble",
+      "Hola, busco una propiedad en venta. ¿Qué opciones me recomiendan?"
+    ],
+    "renting": [
+      "Alquilar un inmueble",
+      "Hola, busco un alquiler. ¿Podrían ayudarme según la zona y el presupuesto?"
+    ],
+    "valuation": [
+      "Precio de mercado",
+      "Hola, me gustaría saber por cuánto podría vender mi propiedad."
+    ],
+    "architectural": [
+      "Proyecto arquitectónico",
+      "Hola, quisiera un presupuesto para el diseño de mi edificio."
+    ],
+    "visualization": [
+      "Visualización 3D",
+      "Hola, quisiera un presupuesto para la visualización 3D de mi proyecto."
+    ],
+    "kitchen": [
+      "Reforma de cocina",
+      "Hola, me interesa reformar la cocina. ¿Podemos hablar del alcance y el coste?"
+    ],
+    "facade": [
+      "Diseño de fachadas",
+      "Hola, me gustaría recibir un presupuesto para diseñar la fachada del edificio."
+    ]
+  },
+  zh: {
+    "selling": [
+      "出售房产",
+      "您好，我想出售房产，能介绍一下流程吗？"
+    ],
+    "buying": [
+      "购买房产",
+      "您好，我想买房，可以推荐一些合适的房源吗？"
+    ],
+    "renting": [
+      "租赁房产",
+      "您好，能根据我希望的地段和预算推荐一些出租房源吗？"
+    ],
+    "valuation": [
+      "房产市场估价",
+      "您好，我想了解自己房产的大致售价。"
+    ],
+    "architectural": [
+      "建筑设计",
+      "您好，我想了解建筑设计报价。"
+    ],
+    "visualization": [
+      "3D 效果图",
+      "您好，我想了解项目 3D 效果图的制作费用。"
+    ],
+    "kitchen": [
+      "厨房翻新",
+      "您好，我想翻新厨房，能聊聊施工范围和费用吗？"
+    ],
+    "facade": [
+      "外立面设计",
+      "您好，我想咨询建筑外立面设计的报价。"
+    ]
+  },
+  ja: {
+    "selling": [
+      "物件の売却",
+      "物件の売却手順について相談したいです。"
+    ],
+    "buying": [
+      "物件の購入",
+      "購入を検討しています。条件に合う物件をご紹介ください。"
+    ],
+    "renting": [
+      "賃貸物件探し",
+      "希望のエリアと予算に合う賃貸物件について相談したいです。"
+    ],
+    "valuation": [
+      "売却価格の目安",
+      "所有する物件の売却相場を知りたいです。"
+    ],
+    "architectural": [
+      "建築設計",
+      "建築設計の見積もりをお願いします。"
+    ],
+    "visualization": [
+      "3Dパース",
+      "3Dパース制作の見積もりをお願いします。"
+    ],
+    "kitchen": [
+      "キッチンの改装",
+      "キッチン改装の内容と費用について相談したいです。"
+    ],
+    "facade": [
+      "外観デザイン",
+      "建物の外観デザインの見積もりをお願いします。"
+    ]
+  },
   tr: {
     selling: ['Gayrimenkul satışı', 'Merhaba, gayrimenkulümü satmak istiyorum. Satış sürecini görüşebilir miyiz?'],
     buying: ['Gayrimenkul alımı', 'Merhaba, satın almak için gayrimenkul arıyorum. Uygun seçenekleri görüşebilir miyiz?'],

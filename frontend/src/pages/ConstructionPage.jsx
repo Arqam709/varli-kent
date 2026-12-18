@@ -1,11 +1,10 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import ConstructionClipViewer from '../components/three/ConstructionClipViewer'
-import ShowroomCarousel from '../components/ShowroomCarousel'
+import { buildingGuide, constructionLayers } from '../lib/architectureBuild.js'
 import ServiceBrief from '../components/ServiceBrief'
 import HomeQuote from './HomeQuote'
 import api from '../lib/api'
-import { enquiryCopy } from '../lib/enquiry'
 import { useLanguage } from '../contexts/LanguageContext'
 import usePageContent from '../lib/usePageContent'
 import { sectionBackground } from '../lib/pageContentResolve'
@@ -16,13 +15,69 @@ import { serviceMeta } from '../lib/serviceMeta.js'
 import './interiorDesign.css'
 import './construction.css'
 
-const showSamples = import.meta.env.DEV || import.meta.env.VITE_VERCEL_ENV === 'preview'
+const layers = constructionLayers()
 
-// Progress of the sample project shown until a featured project exists. The
-// phase names beside these figures are constructionPage.phases, in this order.
-const SAMPLE_PHASE_PROGRESS = [100, 100, 78, 55, 30, 0]
+function ConstructionDiagram({ guide, heading, label, description, viewerTitle }) {
+  const [step, select] = useState(2)
+  const stages = guide.steps
+  const last = stages.length - 1
+  const number = i => String(i + 1).padStart(2, '0')
+  return (
+    <div className="vi-wrap vc-split">
+      <div>
+        <p className="vi-label">{label}</p>
+        <h2>{heading}</h2>
+        <p className="vc-desc">{description}</p>
+        <ol className="vc-steps" aria-label={heading}>
+          {stages.map(([title], i) => (
+            <li key={i}>
+              <button type="button" data-vc-step={i} onClick={() => select(i)} aria-pressed={step === i}>
+                <span aria-hidden="true">{number(i)}</span><span>{title}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div>
+        <figure className="vc-diagram">
+          <b aria-hidden="true" dir="ltr">{number(step)} / {number(last)}</b>
+          <svg viewBox="0 0 512 320" aria-hidden="true" fill="none" strokeLinejoin="round" strokeWidth="1.1">
+            {layers.map(({ from, to, faces }, i) => (
+              <g key={i} data-vc-from={from} data-vc-to={to}
+                display={from <= step && step <= to ? 'inline' : 'none'}>
+                {faces.map((face, n) => <path key={n} {...face} />)}
+              </g>
+            ))}
+          </svg>
+          <figcaption aria-live="polite" aria-atomic="true">
+            {stages.map(([title, text], i) => (
+              <div key={i} data-vc-caption={i} hidden={step !== i}>
+                <strong>{title}</strong>
+                <span>{text}</span>
+              </div>
+            ))}
+          </figcaption>
+          <div className="vc-controls" dir="ltr">
+            <button type="button" disabled={step === 0} aria-label={stages[Math.max(0, step-1)][0]}
+              onClick={() => select(step-1)}>←</button>
+            <input type="range" min="0" max={last} step="1" value={step} aria-label={heading}
+              aria-valuetext={stages[step][0]} onChange={event => select(Number(event.target.value))} />
+            <button type="button" disabled={step === last} aria-label={stages[Math.min(last, step+1)][0]}
+              onClick={() => select(step+1)}>→</button>
+          </div>
+        </figure>
+        <details className="vc-webgl">
+          <summary>{viewerTitle}</summary>
+          <div className="vc-model" dir="ltr">
+            <ConstructionClipViewer height="clamp(23rem, 31vw, 30rem)" />
+          </div>
+        </details>
+      </div>
+    </div>
+  )
+}
 
-const SECTION_ORDER = ['viewer', 'services', 'process', 'seismic', 'showroom', 'cta']
+const SECTION_ORDER = ['viewer', 'showroom', 'services', 'process', 'seismic', 'cta']
 const DEFAULT_BANDS = {
   viewer: 'light',
   services: 'light',
@@ -60,46 +115,29 @@ export default function ConstructionPage() {
 
   const { settings } = useSiteSettings()
   const [project, setProject] = useState(null)
-  const [images, setImages] = useState([])
   const [showQuote, setShowQuote] = useState(false)
   const viewerEnabled = isSectionVisible('viewer')
-  const showroomEnabled = isSectionVisible('showroom') && settings?.showroomEnabled?.construction !== false
+  const trackEnabled = viewerEnabled && isSectionVisible('showroom') && settings?.showroomEnabled?.construction !== false
   const renewalEnabled = isSectionVisible('services') && isSectionVisible('cta')
 
   useEffect(() => {
-    if (loading || !viewerEnabled) return
+    if (loading || !trackEnabled) return
     const controller = new AbortController()
     const { signal } = controller
     api.get('/projects/featured', { signal })
       .then(({ data }) => { if (!signal.aborted) setProject(data?.project || null) })
       .catch(() => { if (!signal.aborted) setProject(null) })
     return () => controller.abort()
-  }, [loading, viewerEnabled])
-
-  useEffect(() => {
-    if (loading || !showroomEnabled) return
-    const controller = new AbortController()
-    const { signal } = controller
-    api.get('/showroom/construction', { signal })
-      .then(({ data }) => {
-        if (signal.aborted) return
-        setImages(Array.isArray(data?.images) ? data.images.filter(item => item?.visible !== false && typeof item?.url === 'string' && item.url.trim()) : [])
-      })
-      .catch(() => { if (!signal.aborted) setImages([]) })
-    return () => controller.abort()
-  }, [loading, showroomEnabled])
+  }, [loading, trackEnabled])
 
   const { services, processSteps, seismicItems } = p
-
-  // Never fill gaps in a real project's timeline with demonstration data.
-  const sample = showSamples && !project
-  const phases = Array.isArray(project?.phases) ? project.phases : []
-  const activePhases = sample
-    ? p.phases.map((label, i) => ({ label, pct: SAMPLE_PHASE_PROGRESS[i] ?? 0 }))
-    : phases.filter(phase => phase?.label && Number.isFinite(phase.pct) && phase.pct >= 0 && phase.pct <= 100)
+  const guide = buildingGuide(language)
+  // Keep the editor's optional progress card for a published project only.
+  // No construction gallery is fetched and no progress figures are invented.
+  const activePhases = Array.isArray(project?.phases)
+    ? project.phases.filter(phase => phase?.label && Number.isFinite(phase.pct) && phase.pct >= 0 && phase.pct <= 100)
         .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-  const projectName = project?.name || p.sampleProject.name
-  const projectCompletion = (sample || project?.completion) ? project?.completion || p.sampleProject.completion : null
+    : []
 
   return (
     <div className="vk-service-page vi-page" lang={language}>
@@ -127,33 +165,30 @@ export default function ConstructionPage() {
       {viewerEnabled && (
         <div id="progress" className="vi-band vc-viewer" data-tone={bandFor('viewer')}
           style={{ backgroundColor: bg('viewer'), color: fg('viewer') }}>
-          <div className="vi-wrap vc-split">
-            <div>
-              <p className="vi-label">{cms('viewerLabel', p.viewerLabel)}</p>
-              <h2>{cms('viewerHeading', p.viewerHeading)}</h2>
-              <p className="vc-desc">{cms('viewerDesc', p.viewerDesc)}</p>
-            </div>
-            <div className="vc-model" dir="ltr">
-              <ConstructionClipViewer height="clamp(23rem, 31vw, 30rem)" />
-            </div>
-          </div>
+          <ConstructionDiagram guide={guide} viewerTitle={p.viewer.viewModel}
+            label={cms('viewerLabel', p.viewerLabel)}
+            heading={cms('viewerHeading', p.viewerHeading)}
+            description={cms('viewerDesc', guide.intro)} />
 
-          {activePhases.length > 0 && (project?.name || sample) && (
-            <section className="vi-wrap vc-split vc-track">
-              <div>
-                <p className="vi-label">{sample ? (enquiryCopy[language] || enquiryCopy.en).sample : cms('progressLabel', p.progressLabel)}</p>
-                <h2>{projectName}</h2>
-                {projectCompletion && <p className="vc-desc">{cms('completionLabel', p.completionLabel)} {projectCompletion}</p>}
+          {trackEnabled && activePhases.length > 0 && project?.name && (
+            <section className="vi-band vc-track" data-tone={bandFor('showroom')}
+              style={{ backgroundColor: bg('showroom'), color: fg('showroom') }}>
+              <div className="vi-wrap vc-split">
+                <div>
+                  <p className="vi-label">{cms('showroomLabel', cms('progressLabel', p.progressLabel))}</p>
+                  <h2>{cms('showroomHeading', project.name)}</h2>
+                  {project.completion && <p className="vc-desc">{cms('completionLabel', p.completionLabel)} {project.completion}</p>}
+                </div>
+                <ul className="vc-phases">
+                  {activePhases.map((phase, i) => (
+                    <li key={phase._id || i}>
+                      <span>{phase.label}</span>
+                      <bdi dir="ltr">{phase.pct}%</bdi>
+                      <div aria-hidden="true"><span style={{ width: phase.pct + '%' }} /></div>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <ul className="vc-phases">
-                {activePhases.map((phase, i) => (
-                  <li key={phase._id || i}>
-                    <span>{phase.label}</span>
-                    <bdi dir="ltr">{phase.pct}%</bdi>
-                    <div aria-hidden="true"><span style={{ width: phase.pct + '%' }} /></div>
-                  </li>
-                ))}
-              </ul>
             </section>
           )}
         </div>
@@ -225,24 +260,6 @@ export default function ConstructionPage() {
                 </li>
               ))}
             </ul>
-          </div>
-        </section>
-      )}
-
-      {showroomEnabled && images.length > 0 && (
-        <section className="vi-band" data-tone={bandFor('showroom')}
-          style={{ backgroundColor: bg('showroom'), color: fg('showroom') }}>
-          <div className="vi-wrap">
-            <div className="vi-heading">
-              <div>
-                <p className="vi-label">{cms('showroomLabel', p.showroomLabel)}</p>
-                <h2>{cms('showroomHeading', p.showroomHeading)}</h2>
-              </div>
-            </div>
-            <div className="vi-gallery" dir="ltr" data-total={images.length}>
-              <ShowroomCarousel images={images} loading={false}
-                bgColor={bg('showroom')} dark={bandFor('showroom') === 'dark'} />
-            </div>
           </div>
         </section>
       )}

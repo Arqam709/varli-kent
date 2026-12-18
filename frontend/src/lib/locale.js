@@ -16,6 +16,9 @@ export const APP_LOCALES = {
   de: 'de-DE',
   ru: 'ru-RU',
   ur: 'ur-PK',
+  es: 'es-ES',
+  ja: 'ja-JP',
+  zh: 'zh-CN',
 }
 
 /** The Intl locale for an interface language, English for anything unknown. */

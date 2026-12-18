@@ -1,15 +1,18 @@
 import { useState, useEffect, useRef } from 'react'
-import { Link } from 'react-router-dom'
 // eslint-disable-next-line no-unused-vars -- motion is used in JSX member expressions.
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { useLanguage } from '../contexts/LanguageContext'
-import { localizedText } from '../lib/localizedText'
+import { editableText, localizedText } from '../lib/localizedText.js'
 import usePageContent from '../lib/usePageContent'
 import api from '../lib/api'
 import { C } from '../contexts/ThemeContext'
 import useSeo from '../lib/useSeo'
 import TeamWorkPortfolio, { TeamWorkImageDialog } from '../components/TeamWorkPortfolio'
 import { teamWorkView } from '../lib/teamWork'
+import { memberInitials, companyValues } from '../lib/companyProfiles.js'
+import { linkedWorkId, selectedProjects, profileField } from '../lib/memberLinks.js'
+import { useProfileProjects } from './useProfileProjects'
+import { WorkDialog } from '../components/WorkGallery.jsx'
 import './companyPages.css'
 
 const GoldDivider = () => (
@@ -21,28 +24,42 @@ const fadeUp = {
   visible: (i = 0) => ({ opacity: 1, y: 0, transition: { duration: 0.65, delay: i * 0.09, ease: [0.22, 1, 0.36, 1] } }),
 }
 
-/*
- * Rich profile detail, transplanted from the donor's TeamPage.
- *
- * Donor structure kept as-is: portrait on the left, About / Their Work tabs
- * on the right, the Work tab appearing only when the member actually has
- * gallery images. Colours come from CURRENT's theme constants instead of the
- * donor's literals, and every localized value resolves through
- * localizedText() rather than the donor's own inline resolver.
- */
+// The team API requires a non-empty title even for a name-only card.
+const hideTitle = member => editableText(member.role).trim() === 'Varlı Kent'
+
+function Portrait({ member, original, image }) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <div className="vk-person-image">
+      <span aria-hidden="true" dir="ltr">{memberInitials(member.name)}</span>
+      {image && !failed && (
+        <img key={image} src={image} loading="lazy" alt=""
+          onError={e => {
+            if (original && e.currentTarget.getAttribute('src') !== original) e.currentTarget.src = original
+            else setFailed(true)
+          }} />
+      )}
+    </div>
+  )
+}
+
 function MemberModal({ member, onClose, t, language }) {
   const [tab, setTab] = useState('about')
+  const [workIndex, setWorkIndex] = useState(null)
   const [activeItem, setActiveItem] = useState(null)
   const closeButton = useRef(null)
   const reduceMotion = useReducedMotion()
   const loc = (value) => localizedText(value, language)
 
-  const workImages = Array.isArray(member.workImages) ? member.workImages : []
+  const allImages = Array.isArray(member.workImages) ? member.workImages : []
+  const workImages = allImages.filter(url => !linkedWorkId(url))
+  const published = useProfileProjects(allImages.some(linkedWorkId))
+  const linked = selectedProjects(allImages, published)
   const { sections, files } = teamWorkView(member, language)
   const hasWork = workImages.length > 0 || sections.length > 0 || files.length > 0
 
-  const role = loc(member.role)
-  const bio = loc(member.bio)
+  const role = profileField(member, 'role', language)
+  const bio = profileField(member, 'bio', language)
   const longBio = loc(member.longBio)
 
   // The secondary photo is the profile portrait when one exists, otherwise
@@ -67,7 +84,7 @@ function MemberModal({ member, onClose, t, language }) {
 
   function handleProfileKey(e) {
     // The portfolio viewer takes care of its own Escape and Tab keys.
-    if (activeItem || e.defaultPrevented) return
+    if (activeItem || workIndex !== null || e.defaultPrevented) return
     if (e.key === 'Escape') return onClose()
     if (e.key !== 'Tab') return
     const controls = Array.from(e.currentTarget.querySelectorAll('button:enabled, a[href], [tabindex="0"]'))
@@ -84,9 +101,9 @@ function MemberModal({ member, onClose, t, language }) {
   return (
     <motion.div
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-8"
+      className="vk-person-modal fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-8"
       style={{ background: 'rgba(10,10,9,0.88)' }}
-      onClick={onClose}
+      onClick={e => { if (e.target === e.currentTarget) onClose() }}
       onKeyDown={handleProfileKey}
       role="dialog"
       aria-modal="true"
@@ -115,22 +132,14 @@ function MemberModal({ member, onClose, t, language }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="vk-team-portrait shrink-0 lg:w-2/5" style={{ backgroundColor: C.charcoal }}>
-          {image ? (
-            <img key={image} src={image} onError={e => { if (e.currentTarget.getAttribute('src') !== originalImage) e.currentTarget.src = originalImage; else e.currentTarget.style.display = 'none' }} alt={member.name} className="h-full max-h-[40vh] w-full object-cover lg:max-h-[88vh]" />
-          ) : (
-            <div className="flex h-full items-center justify-center">
-              <span style={{ fontFamily: 'Cinzel, serif', fontSize: '4rem', color: 'rgba(201,163,90,0.25)', fontWeight: 700 }}>
-                {member.name?.[0]?.toUpperCase() || 'V'}
-              </span>
-            </div>
-          )}
+          <Portrait member={member} original={originalImage} image={image} />
         </div>
 
         <div className="min-h-0 min-w-0 flex-none p-5 sm:p-9 lg:flex-1 lg:overflow-y-auto [overflow-wrap:anywhere]">
           <div>
             <h3 style={{ fontFamily: 'Cinzel, serif', color: C.marble }} className="text-2xl font-semibold">{member.name}</h3>
             {role && (
-              <p className="mt-1 text-xs font-semibold uppercase tracking-[0.22em]" style={{ color: C.gold }}>{role}</p>
+              <p className="mt-1 text-sm font-semibold tracking-wide" style={{ color: C.gold }}>{role}</p>
             )}
           </div>
 
@@ -159,14 +168,33 @@ function MemberModal({ member, onClose, t, language }) {
 
           <div className="mt-6">
             {tab === 'about' || !hasWork ? (
-              <p className="whitespace-pre-line text-sm leading-relaxed" style={{ color: 'rgba(246,243,237,0.72)' }}>
-                {longBio || bio || (t.teamPage?.noBio || 'No additional information yet.')}
-              </p>
+              <>
+                {(longBio || bio || (!hasWork && !linked.length && !hideTitle(member))) && (
+                  <p className="whitespace-pre-line text-sm leading-relaxed" style={{ color: 'rgba(246,243,237,0.8)' }}>
+                    {longBio || bio || t.teamPage?.noBio}
+                  </p>
+                )}
+                {linked.length > 0 && (
+                  <>
+                    <h4 className="vk-person-work-label">{companyValues(language).selected}</h4>
+                    <div className="vk-person-projects">
+                      {linked.map((project, i) => (
+                        <button key={project._id} type="button" aria-haspopup="dialog" onClick={() => setWorkIndex(i)}>
+                          <span className="vk-person-cover">
+                            <img src={project.slides.find(slide => !slide.video)?.url} alt="" loading="lazy" />
+                          </span>
+                          <span>{project.title}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </>
             ) : (
               <TeamWorkPortfolio sections={sections} files={files} onOpen={setActiveItem}>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {workImages.map((url, i) => (
-                  <div key={url || i} className="overflow-hidden rounded-lg" style={{ aspectRatio: '1', backgroundColor: C.charcoal }}>
+                  <button type="button" key={url || i} onClick={() => setActiveItem({ url, title: member.name })} className="overflow-hidden rounded-lg" style={{ aspectRatio: '1', backgroundColor: C.charcoal }}>
                     <img
                       src={url}
                       alt={`${member.name} — ${i + 1}`}
@@ -176,7 +204,7 @@ function MemberModal({ member, onClose, t, language }) {
                       // a broken frame in the grid.
                       onError={(e) => { e.currentTarget.style.display = 'none' }}
                     />
-                  </div>
+                  </button>
                 ))}
               </div>
               </TeamWorkPortfolio>
@@ -184,6 +212,9 @@ function MemberModal({ member, onClose, t, language }) {
           </div>
         </div>
       </motion.div>
+      {workIndex !== null && linked[workIndex] && (
+        <WorkDialog list={linked} index={workIndex} onClose={() => setWorkIndex(null)} />
+      )}
       {activeItem && <TeamWorkImageDialog item={activeItem} onClose={() => setActiveItem(null)} />}
     </motion.div>
   )
@@ -271,25 +302,9 @@ export default function TeamPage() {
                 style={{ borderColor: C.gold, borderTopColor: 'transparent' }} />
             </div>
           ) : members.length === 0 ? (
-            <div className="vk-company-split vk-team-intro">
-              <div>
-                <p className="vk-company-label">{t.contactPage.label}</p>
-                <p className="vk-team-invitation">{cms('emptyText', t.teamPage.empty)}</p>
-                <div className="vk-company-actions">
-                  <Link to="/contact" className="vk-company-primary">{t.contactPage.formHeading}</Link>
-                  <Link to="/about" className="vk-company-link">{t.about.label} <span aria-hidden="true">↗</span></Link>
-                </div>
-              </div>
-              <div className="vk-company-visual">
-                <img src="/images/architectureHero.webp" alt="" loading="lazy" />
-              </div>
-            </div>
+            <p className="vk-team-invitation vk-team-intro">{cms('emptyText', t.teamPage.empty)}</p>
           ) : (
-            <div className={`grid gap-6 sm:gap-8 ${
-              members.length === 1 ? 'max-w-sm mx-auto' :
-              members.length === 2 ? 'sm:grid-cols-2 max-w-2xl mx-auto' :
-              'sm:grid-cols-2 lg:grid-cols-3'
-            }`}>
+            <div className="vk-person-grid" data-count={members.length}>
               {members.map((m, i) => (
                 <motion.button
                   key={m._id}
@@ -298,91 +313,21 @@ export default function TeamPage() {
                   initial={initial}
                   whileInView="visible"
                   viewport={{ once: true }}
-                  custom={i % 3}
+                  custom={i % 4}
                   onClick={() => setSelected(m)}
                   aria-label={`${m.name} — ${t.teamPage?.viewProfile || 'View Profile'}`}
-                  className="group relative block w-full overflow-hidden text-start cursor-pointer"
-                  style={{
-                    borderRadius: '1.25rem',
-                    border: '1px solid rgba(201,163,90,0.12)',
-                    backgroundColor: C.darkGrey,
-                    boxShadow: '0 8px 28px rgba(0,0,0,0.12)',
-                  }}
+                  aria-haspopup="dialog"
+                  aria-description={profileField(m, 'bio', language, loc(m.bio)) || undefined}
+                  className="vk-person-card"
                 >
-                  {/* Photo */}
-                  <div className="relative overflow-hidden" style={{ aspectRatio: '3/4' }}>
-                    {m.photo ? (
-                      <img
-                        src={m.photoCropUrl || m.photo}
-                        onError={e => { if (e.currentTarget.getAttribute('src') !== m.photo) e.currentTarget.src = m.photo }}
-                        loading="lazy"
-                        alt={m.name}
-                        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                      />
-                    ) : (
-                      <div
-                        className="flex h-full w-full items-center justify-center"
-                        style={{ backgroundColor: '#252522' }}
-                      >
-                        <span style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(3rem, 8vw, 5rem)', color: 'rgba(201,163,90,0.25)', fontWeight: 700 }}>
-                          {m.name?.[0]?.toUpperCase() || 'V'}
-                        </span>
-                      </div>
-                    )}
-
-                    {/* Dark gradient overlay — always visible at bottom */}
-                    <div
-                      className="absolute inset-x-0 bottom-0"
-                      style={{
-                        height: '55%',
-                        background: 'linear-gradient(to top, rgba(30,30,28,0.98) 0%, rgba(30,30,28,0.6) 50%, transparent 100%)',
-                      }}
-                    />
-
-                    {/* Name + role pinned to bottom of photo */}
-                    <div className="absolute inset-x-0 bottom-0 px-6 pb-6">
-                      <div className="flex items-end justify-between gap-2">
-                        <div className="min-w-0">
-                          <p style={{ fontFamily: 'Cinzel, serif', color: C.marble, fontSize: 'clamp(0.95rem, 2vw, 1.1rem)', fontWeight: 600, lineHeight: 1.2 }}>
-                            {m.name}
-                          </p>
-                          <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.22em]" style={{ color: C.gold }}>
-                            {loc(m.role)}
-                          </p>
-                        </div>
-                        {/* Gold accent line */}
-                        <div style={{ width: 28, height: 1, backgroundColor: C.gold, opacity: 0.5, flexShrink: 0 }} />
-                      </div>
-                    </div>
-
-
-                    {/* View-profile affordance, as the donor card has. */}
-                    <div
-                      className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100"
-                      style={{ background: 'rgba(10,10,9,0.35)' }}
-                    >
-                      <span className="rounded-full px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wider" style={{ background: C.gold, color: C.goldText }}>
-                        {t.teamPage?.viewProfile || 'View Profile'}
-                      </span>
-                    </div>
-                    {/* Gold border reveal on hover */}
-                    <div
-                      className="absolute inset-0 pointer-events-none transition-opacity duration-500 opacity-0 group-hover:opacity-100"
-                      style={{ border: '1px solid rgba(201,163,90,0.35)', borderRadius: '1.25rem' }}
-                    />
-                  </div>
-
-                  {/* Bio section — only if bio exists */}
-                  {loc(m.bio) && (
-                    <div
-                      className="px-6 py-5"
-                      style={{ borderTop: '1px solid rgba(201,163,90,0.1)' }}
-                    >
-                      <p className="text-xs leading-relaxed" style={{ color: 'rgba(246,243,237,0.75)' }}>
-                        {loc(m.bio)}
-                      </p>
-                    </div>
-                  )}
+                  <Portrait member={m} image={m.photoCropUrl || m.photo} original={m.photo} />
+                  <span className="vk-person-caption">
+                    <span>
+                      <b dir="auto">{m.name}</b>
+                      {!hideTitle(m) && <small>{profileField(m, 'role', language, loc(m.role))}</small>}
+                    </span>
+                    <span className="vk-person-more" aria-hidden="true">↗</span>
+                  </span>
                 </motion.button>
               ))}
             </div>
@@ -411,11 +356,6 @@ export default function TeamPage() {
         <p className="mt-3 text-sm" style={{ fontFamily: 'Cinzel, serif', color: 'rgba(246,243,237,0.78)' }}>
           {['architecture', 'construction', 'realestate'].map(key => t.services?.items?.[key]?.label).filter(Boolean).join(' · ')}
         </p>
-        {!loading && members.length > 0 && (
-          <Link to="/contact" className="mt-6 inline-flex min-h-11 items-center rounded-full px-7 font-semibold transition-opacity hover:opacity-90" style={{ backgroundColor: C.gold, color: C.goldText }}>
-            {t.cta.heading}
-          </Link>
-        )}
       </section>
 
     </div>
