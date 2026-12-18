@@ -17,7 +17,8 @@ const AboutPage = lazy(() => import('./pages/AboutPage'))
 const TeamPage = lazy(() => import('./pages/TeamPage'))
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'))
 const ContactPage = lazy(() => import('./pages/ContactPage'))
-const LoginPage = lazy(() => import('./pages/LoginPage'))
+const LoginPage = lazy(() => import('./pages/LoginRoute'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const RegisterPage = lazy(() => import('./pages/RegisterPage'))
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
 const ResetPassword = lazy(() => import('./pages/ResetPassword'))
@@ -125,7 +126,7 @@ const App = ({ ready }) => (
           <Route path="/agent/messages" element={<ProtectedRoute requiredRole="agent"><AgentMessages /></ProtectedRoute>} />
           <Route path="/agent/messages/:id" element={<ProtectedRoute requiredRole="agent"><AgentMessages /></ProtectedRoute>} />
           <Route path="/agent/profile" element={<ProtectedRoute requiredRole="agent"><AgentProfile /></ProtectedRoute>} />
-          <Route path="*" element={<PublicLayout><HomePage /></PublicLayout>} />
+          <Route path="*" element={<PublicLayout dark><NotFoundPage /></PublicLayout>} />
           </Routes>
         </Suspense>
       </ErrorBoundary>

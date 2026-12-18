@@ -102,7 +102,10 @@ test('admin round trip preserves standalone/main image, zero, false, agent, feat
   await save(page).click()
   await expect(editor(page)).toHaveCount(0)
   const payload = state.calls.find(c => c.method === 'PUT').data
-  assert.equal(payload.mainImage, images[1]); assert.deepEqual(payload.images, images)
+  // A legacy listing can point to a cover in the middle of the gallery.
+  // Saving normalises the cover to first, without losing any other image.
+  assert.equal(payload.mainImage, images[1])
+  assert.deepEqual(payload.images, [images[1], images[0]])
   assert.equal(payload.agent, 'agent-1'); assert.equal(payload.featured, true)
   assert.equal(payload.floor, 0); assert.equal(payload.netSqm, 0); assert.equal(payload.sauna, false)
   for (const field of ['location', 'jacuzzi', 'nearbyTransport']) assert.equal(Object.hasOwn(payload, field), false)
@@ -277,15 +280,19 @@ test('partial uploads survive failure; main-image removal falls back; pending sa
   ])
   await expect(editor(page).locator('img.h-20')).toHaveCount(3)
   await expect(save(page)).toBeEnabled()
-  const thumbnail = editor(page).locator('img.h-20').nth(1).locator('..')
-  await thumbnail.hover(); await thumbnail.getByRole('button').click()
+  const cover = editor(page).locator('img.h-20').first()
+  await expect(cover).toHaveAttribute('src', images[1])
+  const thumbnail = cover.locator('..')
+  await thumbnail.hover()
+  await thumbnail.getByRole('button', { name: translations.en.adminPages.common.removeImage, exact: true }).click()
   state.saveDelay = 400
   await save(page).click()
   await expect(editor(page).getByRole('button', { name: 'Cancel', exact: true })).toBeDisabled()
   await page.keyboard.press('Escape'); await expect(editor(page)).toBeVisible()
   await expect(editor(page)).toHaveCount(0)
   const payload = state.calls.filter(c => c.method === 'PUT').at(-1).data
-  assert.equal(payload.mainImage, images[0]); assert.equal(payload.images.length, 2)
+  assert.equal(payload.mainImage, images[0])
+  assert.deepEqual(payload.images, [images[0], image('#aa5555')])
 })
 
 test('stale agent success cannot replace the newest list', async t => {

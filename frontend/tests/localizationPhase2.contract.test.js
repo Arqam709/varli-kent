@@ -130,7 +130,7 @@ test('1. PropertyDetailsPage uses translation lookups for every static label', a
   }
   for (const reused of ['t.nav.home', 't.nav.properties', 't.propertyCard.forSale', 't.propertyCard.forRent',
     't.propertyCard.istanbul', 't.settingsPage.roleAgent', 't.contactPage.formHeading', 't.contactPage.namePlaceholder',
-    't.forgotPasswordPage.emailLabel', 't.contactPage.messagePlaceholder', 't.contactPage.sending', 't.contactPage.sendBtn']) {
+    't.contactPage.emailLabel', 't.contactPage.phoneLabel', 't.contactPage.messageLabel', 't.contactPage.sending', 't.contactPage.sendBtn']) {
     assert.ok(source.includes(reused), reused)
   }
   // Phase 2 translated these labels; Phase 3 localized the enum VALUES beside
@@ -193,12 +193,14 @@ test('4. contact labels and office hours resolve in Turkish', () => {
   assert.equal(tr.messageLabel, 'Mesaj')
 })
 
-test('4. ContactPage reads those keys and keeps its submission unchanged', async () => {
+test('4. ContactPage translates the form and checks delivery on the existing contact endpoint', async () => {
   const source = await read('pages/ContactPage.jsx')
   for (const key of ['viewOnMaps', 'officeHours', 'weekdays', 'saturday', 'sunday', 'closed', 'responseNotice', 'messageSent', 'messageFailed', 'nameLabel', 'messageLabel', 'emailPlaceholder']) {
     assert.match(source, new RegExp(`\\bc\\.${key}\\b`), `c.${key}`)
   }
-  assert.match(source, /await api\.post\('\/contact', form\)/, 'submission untouched')
+  assert.match(source, /await api\.post\('\/contact', payload\)/)
+  assert.match(source, /interestType: selection\.value/)
+  assert.match(source, /if \(result\?\.success !== true\) throw new Error\(\)\s*setSubmitted\(true\)/)
 })
 
 // ── 5. Reset password ──────────────────────────────────────────────────────
@@ -358,8 +360,8 @@ test('13. placeholders survive in every language', () => {
 test('14. every reused key the touched pages now read exists in all six languages', () => {
   const reused = [
     'nav.home', 'nav.properties', 'propertyCard.forSale', 'propertyCard.forRent', 'propertyCard.istanbul',
-    'settingsPage.roleAgent', 'contactPage.formHeading', 'contactPage.namePlaceholder', 'forgotPasswordPage.emailLabel',
-    'contactPage.messagePlaceholder', 'contactPage.sending', 'contactPage.sendBtn', 'propertyDetails.askingPrice',
+    'settingsPage.roleAgent', 'contactPage.formHeading', 'contactPage.namePlaceholder', 'contactPage.emailLabel', 'contactPage.phoneLabel',
+    'contactPage.messageLabel', 'contactPage.sending', 'contactPage.sendBtn', 'propertyDetails.askingPrice',
     'featured.heading', 'common.previous', 'common.next', 'nav.services', 'process.label', 'trust.label',
     'projects.heading', 'forgotPasswordPage.heroTitle', 'cta.label',
     ...['realestate', 'architecture', 'construction', 'renovation', 'interior'].map((k) => `services.items.${k}.label`),

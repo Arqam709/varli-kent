@@ -113,7 +113,7 @@ test('complete success: says how many languages were translated, and shows no re
     saveReply: { success: true, fields: {}, sections: {}, translation: { fields: { heroCtaPrimary: fieldReport(FIVE) } } },
   })
 
-  await expect(heroCtaPrimary(page)).toHaveValue('Explore Our Services')
+  await expect(heroCtaPrimary(page)).toHaveValue(translations.en.constructionPage.ctaPrimary)
   await heroCtaPrimary(page).fill('Discover Our Services')
   await save(page)
 
@@ -255,7 +255,7 @@ for (const language of ['tr', 'ar']) {
     await expect(box).toContainText(m.saveIssueMissing.replace('{languages}', names.of('ur')))
     assert.doesNotMatch(await bodyText(page), OLD_CLAIM)
     // Whole words: Turkish for Urdu is "Urduca".
-    for (const english of [/translation failed/, /Some translations need attention/, /German/, /Urdu/]) {
+    for (const english of [/translation failed/, /Some translations need attention/, /\bGerman\b/, /\bUrdu\b/]) {
       assert.doesNotMatch(await box.innerText(), english, `${language}: shown in English`)
     }
 

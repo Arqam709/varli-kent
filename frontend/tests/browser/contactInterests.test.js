@@ -13,6 +13,7 @@ import assert from 'node:assert/strict'
 import { chromium, expect } from '@playwright/test'
 import { createServer } from 'vite'
 import { PAGE_CONTENT_KEYS, PAGE_CONTENT_REGISTRY } from '../../src/lib/pageContentRegistry.js'
+import { catalogueText } from '../../src/lib/pageContentCatalogue.js'
 import {
   DEFAULT_CONTACT_INTERESTS,
   deriveContactInterestId,
@@ -376,7 +377,7 @@ test('interest changes never touch the page editor, whose Save Changes still sav
   assert.equal(state.pageContentSaves.length, 0)
 
   const heading = page.locator('textarea').nth(1)
-  await expect(heading).toHaveValue(PAGE_CONTENT_REGISTRY.contact.hero.fields[1].default)
+  await expect(heading).toHaveValue(catalogueText('contact', 'heroHeading', 'en'))
   await heading.fill('Contact Us Today')
 
   const interestCalls = state.calls.filter((call) => call.path.startsWith('/contact/interests')).length
@@ -496,8 +497,8 @@ test('Turkish admin: Page Content chrome, tabs, sections and field captions are 
   await expect(page.getByText('Hizmet 1 — başlık', { exact: true })).toBeVisible()
   await expect(page.getByText('Service 1 — title', { exact: true })).toHaveCount(0)
   // The box holds the site's CONTENT, in the language it was written — not a translation.
-  const service1Default = PAGE_CONTENT_REGISTRY.architecture.sections.find((s) => s.key === 'services').fields
-    .find((f) => f.key === 'service1Title').default
+  const service1Default = catalogueText('architecture', 'service1Title', 'en')
+  assert.notEqual(service1Default, catalogueText('architecture', 'service1Title', 'tr'))
   const values = await page.locator('textarea').evaluateAll((els) => els.map((el) => el.value))
   assert.ok(values.includes(service1Default), 'the interface language changed the content being edited')
 
@@ -514,7 +515,7 @@ test('Turkish admin: Page Content chrome, tabs, sections and field captions are 
   for (const english of PAGE_CONTENT_REGISTRY.contact.hero.fields.map((f) => f.label)) {
     await expect(page.getByText(english, { exact: true }), english).toHaveCount(0)
   }
-  await expect(page.locator('textarea').nth(1)).toHaveValue('Contact VarliKent')
+  await expect(page.locator('textarea').nth(1)).toHaveValue(catalogueText('contact', 'heroHeading', 'en'))
 
   // Editing shows the Turkish save bar.
   await page.locator('textarea').nth(1).fill('İletişim')

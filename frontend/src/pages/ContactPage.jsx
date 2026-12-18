@@ -95,9 +95,21 @@ function ContactContent({ requested }) {
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!selection || loading) return
+    const payload = { interestType: selection.value }
+    for (const name of ['name', 'email', 'phone', 'message']) {
+      payload[name] = form[name].trim()
+      if (!payload[name]) {
+        const field = e.currentTarget.elements.namedItem(name)
+        field.value = ''
+        setForm(previous => ({ ...previous, [name]: '' }))
+        field.reportValidity()
+        return
+      }
+    }
     setLoading(true)
     try {
-      await api.post('/contact', form)
+      const { data: result } = await api.post('/contact', payload)
+      if (result?.success !== true) throw new Error()
       setSubmitted(true)
       toast.success(c.messageSent)
     } catch {
@@ -243,7 +255,7 @@ function ContactContent({ requested }) {
               <form onSubmit={handleSubmit} aria-busy={loading} aria-label={c.formHeading} className="rounded-2xl p-5 sm:p-8 space-y-5" style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
                 <div>
                   <label className="block mb-2 text-xs font-semibold uppercase tracking-widest text-slate-400" htmlFor="interestType">{cms('interestLabel', c.interestLabel || 'I am interested in')}</label>
-                  <select id="interestType" name="interestType" value={form.interestType} onChange={handleChange} className={selectCls}>
+                  <select id="interestType" name="interestType" value={form.interestType} onChange={handleChange} className={selectCls} disabled={loading}>
                     {interests.map((interest) => (
                       <option key={interest.id} value={interest.value}>{contactInterestLabel(interest, language)}</option>
                     ))}
@@ -251,24 +263,24 @@ function ContactContent({ requested }) {
                 </div>
                 <div>
                   <label className="block mb-2 text-xs font-semibold uppercase tracking-widest text-slate-400" htmlFor="name">{c.nameLabel}</label>
-                  <input id="name" autoComplete="name" name="name" type="text" value={form.name} onChange={handleChange}
+                  <input id="name" autoComplete="name" name="name" type="text" value={form.name} onChange={handleChange} disabled={loading}
                     placeholder={c.namePlaceholder || 'Your full name'} className={inputCls} required />
                 </div>
                 <div className="grid gap-5 md:grid-cols-2">
                   <div>
                     <label className="block mb-2 text-xs font-semibold uppercase tracking-widest text-slate-400" htmlFor="email">{c.emailLabel || 'Email'}</label>
-                    <input id="email" autoComplete="email" dir="ltr" name="email" type="email" value={form.email} onChange={handleChange}
+                    <input id="email" autoComplete="email" dir="ltr" name="email" type="email" value={form.email} onChange={handleChange} disabled={loading}
                       placeholder={c.emailPlaceholder} className={inputCls} required />
                   </div>
                   <div>
                     <label className="block mb-2 text-xs font-semibold uppercase tracking-widest text-slate-400" htmlFor="phone">{c.phoneLabel || 'Phone'}</label>
-                    <input id="phone" autoComplete="tel" dir="ltr" name="phone" type="tel" value={form.phone} onChange={handleChange}
+                    <input id="phone" autoComplete="tel" dir="ltr" name="phone" type="tel" pattern=".*\p{Nd}.*" value={form.phone} onChange={handleChange} disabled={loading}
                       placeholder="+90 5xx xxx xxxx" className={inputCls} required />
                   </div>
                 </div>
                 <div>
                   <label className="block mb-2 text-xs font-semibold uppercase tracking-widest text-slate-400" htmlFor="message">{c.messageLabel}</label>
-                  <textarea id="message" name="message" rows={isQuote ? 4 : 6} value={form.message} onChange={handleChange}
+                  <textarea id="message" name="message" rows={isQuote ? 4 : 6} value={form.message} onChange={handleChange} disabled={loading}
                     placeholder={isQuote ? copy.hint : c.messagePlaceholder} className={inputCls} required />
                 </div>
                 <div className="vk-contact-note">

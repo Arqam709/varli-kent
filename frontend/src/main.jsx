@@ -1,7 +1,5 @@
 import React, { useState } from 'react'
 import ReactDOM from 'react-dom/client'
-import { GoogleOAuthProvider } from '@react-oauth/google'
-import { MsalProvider } from '@azure/msal-react'
 
 import App from './App.jsx'
 import './index.css'
@@ -12,14 +10,6 @@ import { FavouritesProvider } from './contexts/FavouritesContext.jsx'
 import { LanguageProvider } from './contexts/LanguageContext.jsx'
 import { ChatProvider } from './contexts/ChatContext.jsx'
 import LoadingScreen from './components/LoadingScreen.jsx'
-
-import { msalInstance } from './lib/msal.js'
-
-const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
-
-if (!googleClientId) {
-  console.error('Missing VITE_GOOGLE_CLIENT_ID in frontend .env')
-}
 
 function Root() {
   const [ready, setReady] = useState(false)
@@ -35,26 +25,18 @@ function Root() {
   )
 }
 
-msalInstance.initialize().then(() => {
-  ReactDOM.createRoot(document.getElementById('root')).render(
-    <React.StrictMode>
-      <MsalProvider instance={msalInstance}>
-        <GoogleOAuthProvider clientId={googleClientId}>
-          <LanguageProvider>
-            <AuthProvider>
-              {/* Inside AuthProvider because the socket needs the JWT to
-                  connect and must close when logout clears it. */}
-              <RealtimeProvider>
-                <FavouritesProvider>
-                  <ChatProvider>
-                    <Root />
-                  </ChatProvider>
-                </FavouritesProvider>
-              </RealtimeProvider>
-            </AuthProvider>
-          </LanguageProvider>
-        </GoogleOAuthProvider>
-      </MsalProvider>
-    </React.StrictMode>
-  )
-})
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <LanguageProvider>
+      <AuthProvider>
+        <RealtimeProvider>
+          <FavouritesProvider>
+            <ChatProvider>
+              <Root />
+            </ChatProvider>
+          </FavouritesProvider>
+        </RealtimeProvider>
+      </AuthProvider>
+    </LanguageProvider>
+  </React.StrictMode>
+)

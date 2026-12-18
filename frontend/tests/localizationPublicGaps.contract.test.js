@@ -278,7 +278,7 @@ test('4. the site-wide default title and description follow the language, and st
   // The static shell and the first visit to the Turkish homepage agree.
   const indexHtml = await readFile(join(here, '..', 'index.html'), 'utf8')
   const staticTitle = indexHtml.match(/<title>([^<]+)<\/title>/)[1].replace(/&amp;/g, '&')
-  assert.equal(staticTitle, translations.tr.seo.home + ' | VarliKent')
+  assert.equal(staticTitle, translations.tr.seo.home + ' | Varlı Kent')
   assert.ok(indexHtml.includes('<html lang="tr"'))
   assert.ok(indexHtml.includes('property="og:locale" content="tr_TR"'))
   for (const key of ['description', 'og:description', 'twitter:description']) {
@@ -298,7 +298,7 @@ test('4. the site-wide default title and description follow the language, and st
   assert.equal(jpeg.readUInt16BE(0), 0xffd8)
 
   const hook = await read('lib/useSeo.js')
-  assert.match(hook, /title \? `\$\{title\} \| VarliKent` : site\.title/)
+  assert.match(hook, /title \? `\$\{title\} \| Varlı Kent` : site\.title/)
   assert.match(hook, /description \|\| site\.description/)
   assert.match(hook, /document\.title = site\.title/, 'leaving a page restores the localized default')
   assert.match(hook, /\[title, description, image, path, type, jsonLd, language, noindex\]/)
@@ -453,7 +453,7 @@ test('7. the helper that passes a server sentence through is used by the agent p
 
 test('7. the public property message form reports failure from the catalogue', async () => {
   const source = await read('pages/PropertyDetailsPage.jsx')
-  assert.match(source, /await api\.post\('\/contact', \{[\s\S]*?\}\)\s*toast\.success\(pd\.messageSent\)[\s\S]*?\} catch \{\s*toast\.error\(pd\.messageFailed\)/)
+  assert.match(source, /await api\.post\('\/contact', \{[\s\S]*?\}\)\s*if \(result\?\.success !== true\) throw new Error\(\)\s*toast\.success\(pd\.messageSent\)[\s\S]*?\} catch \{\s*toast\.error\(pd\.messageFailed\)/)
   for (const lang of LANGS) assert.ok(isText(get(lang, 'propertyDetails.messageFailed')), lang)
   for (const lang of OTHERS) assert.notEqual(get(lang, 'propertyDetails.messageFailed'), get('en', 'propertyDetails.messageFailed'), lang)
 })

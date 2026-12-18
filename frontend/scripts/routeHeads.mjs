@@ -1,32 +1,30 @@
 // Share the same client bundle and CMS across public pages. Provide a useful
 // first response to link previews that read HTML without running React.
 import { renewalCopy } from '../src/lib/renewalCopy.js'
-import translations from '../src/locales/translations.js'
+import translations from '../src/locales/publicCatalog.js'
+import { businessIdentity } from '../src/lib/businessIdentity.js'
+import { firstView, escape } from './firstView.mjs'
 import { SITE_URL, serviceMeta } from '../src/lib/serviceMeta.js'
 
 const renewalSlug = 'kentsel-donusum-kat-karsiligi'
 const services = [renewalSlug, 'architecture', 'interior-design', 'construction', 'renovation']
 const routes = [...services, 'properties', 'about', 'team', 'contact', 'privacy']
-const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
-  .replaceAll('>', '&gt;').replaceAll('"', '&quot;')
-
 export function routeHead(html, slug) {
   const key = slug === 'interior-design' ? 'interior' : slug
   const tr = translations.tr
   const renewal = slug === renewalSlug ? renewalCopy('tr') : null
-  const title = escape((renewal?.title || tr.seo[key]) + ' | VarliKent')
+  const title = escape((renewal?.title || tr.seo[key]) + ' | Varlı Kent')
   const description = escape(renewal?.description || tr.seoDescriptions[key])
   const url = SITE_URL + '/' + slug
   const values = {
     description, 'og:url': url, 'og:title': title, 'og:description': description,
     'twitter:title': title, 'twitter:description': description,
   }
+  let cover
   if (services.includes(slug)) {
     const page = renewal || tr[key + 'Page']
     const { image, jsonLd } = serviceMeta(slug, page.h1, page.subtitle || page.intro)
-    const cover = new URL(image).pathname
-    html = html.replace('</head>', () =>
-      '<link rel="preload" as="image" type="image/webp" fetchpriority="high" href="' + cover + '" />\n  </head>')
+    cover = new URL(image).pathname
     values['og:image'] = values['twitter:image'] = image
     values['og:image:type'] = 'image/webp'
     // The home JPEG's width and height do not apply to a service cover.
@@ -37,7 +35,7 @@ export function routeHead(html, slug) {
     html = html.replace('</head>', () =>
       '<script type="application/ld+json" id="vk-page-jsonld">' + data + '</script>\n  </head>')
   }
-  return html
+  return firstView(html, key, cover)
     .replace(/<title>[^<]*<\/title>/, () => '<title>' + title + '</title>')
     .replace(/<link rel="canonical" href="[^"]*"/, () => '<link rel="canonical" href="' + url + '"')
     .replace(/(<meta (?:name|property)="([^"]+)" content=")[^"]*"/g,
@@ -54,12 +52,28 @@ export const publicPageHeads = {
     handler(_, bundle) {
       const index = bundle['index.html']
       if (!index) this.error('Public page metadata requires the built index.html')
-      for (const slug of routes) {
-        this.emitFile({
-          type: 'asset', fileName: 'pages/' + slug + '.html',
-          source: routeHead(String(index.source), slug),
-        })
-      }
+      const template = String(index.source).replace(
+        /(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/,
+        (_, open, json, close) => {
+          const office = { ...JSON.parse(json), legalName: businessIdentity.title }
+          return open + JSON.stringify(office).replaceAll('<', '\\u003c') + close
+        },
+      )
+      index.source = firstView(template, 'home', '/images/homeHero.webp')
+      const emit = (fileName, source) => this.emitFile({ type: 'asset', fileName, source })
+      for (const slug of routes) emit('pages/' + slug + '.html', routeHead(template, slug))
+
+      // Direct listing requests must not declare the homepage as canonical.
+      // The client supplies the listing metadata after the API returns.
+      const shell = template
+        .replace(/<link rel="canonical"[^>]*>/g, '')
+        .replace(/<meta (?:name|property)="(?:og:[^"]+|twitter:[^"]+|description)"[^>]*>/g, '')
+        .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
+        .replace(/<title>[^<]*<\/title>/, '<title>Varlı Kent</title>')
+      emit('pages/listing.html', shell)
+      const privateShell = shell.replace('content="index, follow"', 'content="noindex, nofollow"')
+      emit('pages/account.html', privateShell)
+      emit('404.html', firstView(privateShell.replace('<title>Varlı Kent', '<title>Sayfa bulunamadı | Varlı Kent'), 'missing'))
     },
   },
 }

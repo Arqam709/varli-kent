@@ -1806,7 +1806,7 @@ const translations = {
       construction: "Construction and Urban Renewal in Beylikdüzü",
       renovation: "Home and Business Renovations in Beylikdüzü",
       interior: "Interior Design in Beylikdüzü and Büyükçekmece",
-      siteTitle: "VarliKent — Architecture, Construction & Real Estate Istanbul",
+      siteTitle: "Varlı Kent — Architecture, Construction & Real Estate Istanbul",
     },
     enums: {
       propertyType: {
@@ -2409,7 +2409,7 @@ resetPasswordPage: {
     renovationPage: {
       label: "Varlı Kent · Tadilat",
       h1: 'Tadilat ve Renovasyon',
-      subtitle: "Mutfak ve banyo yenilemeden komple ev ve iş yeri tadilatına kadar işleri kalem kalem planlıyoruz.",
+      subtitle: "Gürpınar’daki ekibimizle Beylikdüzü ve Büyükçekmece’de mutfak ve banyo yenilemeden anahtar teslim tadilata kadar her işi kalem kalem planlıyoruz.",
       ctaPrimary: "Teklif İste",
       ctaSecondary: "Malzemeleri Dene",
       transformLabel: "Örnek uygulama",
@@ -2506,7 +2506,7 @@ resetPasswordPage: {
     constructionPage: {
       label: "Varlı Kent · Beylikdüzü",
       h1: 'İnşaat',
-      subtitle: "Yeni yapı, kentsel dönüşüm ve kat karşılığı projelerde arsa incelemesinden şantiye takibine kadar birlikte ilerliyoruz.",
+      subtitle: "Beylikdüzü ve Büyükçekmece’de arsanızı inceliyor, temel hazırlığından ince işlere kadar yapım aşamalarını planlıyor ve şantiyeyi takip ediyoruz.",
       ctaPrimary: 'Teklif İste',
       ctaSecondary: "Yapım Aşamaları",
       scroll: 'Kaydır',
@@ -3740,14 +3740,14 @@ resetPasswordPage: {
       propertyDetails: "Mülk Detayları",
       propertyTitle: "{title} — {district}, İstanbul",
       about: "Hakkımızda · İstanbul · Beylikdüzü",
-      team: "Beylikdüzü Mimarlık, İnşaat ve Gayrimenkul Ekibi",
+      team: "Mimarlık, İnşaat ve Gayrimenkul Ekibimiz",
       contact: "İletişim ve Teklif · İstanbul · Beylikdüzü",
       privacy: "Gizlilik Politikası",
       architecture: "Beylikdüzü’nde Mimarlık ve Ruhsat Projeleri",
-      construction: "Beylikdüzü’nde İnşaat ve Kentsel Dönüşüm",
+      construction: "Bina İnşaatı ve Şantiye Takibi",
       renovation: "Beylikdüzü’nde Tadilat ve Renovasyon",
-      interior: "Beylikdüzü ve Büyükçekmece’de İç Mimarlık",
-      siteTitle: "VarliKent — İstanbul’da Mimarlık, İnşaat ve Gayrimenkul",
+      interior: "İç Mimarlık ve 3D Tasarım · Beylikdüzü",
+      siteTitle: "Varlı Kent — İstanbul’da Mimarlık, İnşaat ve Gayrimenkul",
     },
     enums: {
       propertyType: {
@@ -3782,18 +3782,18 @@ resetPasswordPage: {
     },
     seoDescriptions: {
       site: "Varlı Kent, İstanbul’un Beylikdüzü ve Büyükçekmece ilçelerinde mimarlık, iç mimarlık, tadilat, inşaat ve gayrimenkul danışmanlığı sunuyor.",
-      home: "İstanbul Beylikdüzü ve Büyükçekmece’de mimarlık, iç mimarlık, renovasyon, inşaat ve gayrimenkul hizmetleri. Projeleri inceleyin, işiniz için teklif isteyin.",
-      properties: "Beylikdüzü, Büyükçekmece ve İstanbul genelinde satılık ve kiralık konut, iş yeri ve arsa ilanlarını haritada inceleyin. Fiyat ve metrekareye göre filtreleyin.",
-      propertyDetails: "Mülk detaylarını Varlikent’te görüntüleyin.",
+      home: "Beylikdüzü ve Büyükçekmece’de mimarlık, iç mimarlık, tadilat, inşaat ve gayrimenkul hizmetleri sunuyoruz. Projelerimizi inceleyin ve teklif isteyin.",
+      properties: "Satılık ve kiralık konut, iş yeri ve arsaları fiyat ve metrekareye göre filtreleyin. Beylikdüzü ve Büyükçekmece’deki ilanları haritada karşılaştırın.",
+      propertyDetails: "İlan bilgilerini ve fotoğrafları inceleyin, sorularınızı Varlı Kent’e iletin.",
       propertySummary: "{listing}: {title} — {district}, İstanbul. {beds} yatak odası, {baths} banyo, {sqm} m².",
-      about: "Beylikdüzü’ndeki ofisimizde mimarlık, iç mimarlık, tadilat, inşaat ve gayrimenkul ekiplerinin İstanbul’daki projelerde nasıl çalıştığını öğrenin.",
-      team: "Beylikdüzü ve Büyükçekmece’de arsanızı inceleyen, projenizi tasarlayan, şantiyeyi takip eden ve gayrimenkul danışmanlığı sunan ekibimizle tanışın.",
-      contact: "Beylikdüzü Gürpınar’daki ofisimize telefon, WhatsApp veya iletişim formuyla ulaşın. Projeniz için teklif isteyin ya da gayrimenkul talebinizi iletin.",
+      about: "Varlı Kent’i ve İstanbul’daki çalışma biçimimizi tanıyın. Tasarım, uygulama ve gayrimenkul ekibimizin bir projede nasıl birlikte çalıştığını öğrenin.",
+      team: "Projenizin çiziminden şantiye takibine, tadilattan satış ve kiralamaya kadar farklı aşamalarda birlikte çalışacağınız ekiple tanışın.",
+      contact: "Gürpınar’daki ofisimizin adresine ve çalışma saatlerine bakın. Proje ve gayrimenkul talepleriniz için telefon, WhatsApp veya form üzerinden bize ulaşın.",
       privacy: "Varlı Kent’in iletişim formları, üyelik ve gayrimenkul hizmetleri kapsamında hangi kişisel verileri işlediğini ve bunları nasıl kullandığını öğrenin.",
-      architecture: "Beylikdüzü ve Büyükçekmece’de arsanızın imar koşullarını, kat planlarını ve cephe seçeneklerini değerlendirin. Mimari ruhsat projesi için teklif alın.",
-      construction: "Beylikdüzü ve Büyükçekmece’de yeni bina, kentsel dönüşüm ve kat karşılığı inşaat seçeneklerini inceleyin. Arsanız veya binanız için ön görüşme isteyin.",
-      renovation: "Beylikdüzü ve Büyükçekmece’de mutfak, banyo ve anahtar teslim ev veya iş yeri tadilatı için malzemeleri karşılaştırın, ekibimizden teklif alın.",
-      interior: "Gürpınar’daki iç mimarlık ekibimizle Beylikdüzü ve Büyükçekmece’de ev, ofis ve mağaza tasarımı, malzeme seçimi ve 3D görselleştirme için teklif alın.",
+      architecture: "Arsanızda nasıl bir bina yapılabilir? Beylikdüzü veya Büyükçekmece’deki parselinizi paylaşın, imar koşullarını ve yerleşim seçeneklerini birlikte inceleyelim.",
+      construction: "Beylikdüzü ve Büyükçekmece’de bina inşaatı için temel, taşıyıcı sistem, çatı ve ince iş aşamalarını inceleyin. Şantiye takibi ve uygulama için teklif alın.",
+      renovation: "Mutfağınız veya banyonuz için malzemeleri karşılaştırın. Beylikdüzü ve Büyükçekmece’de ev ve iş yeri tadilatı için teklif isteyin.",
+      interior: "Evinizin, mağazanızın veya ofisinizin yeni düzenini 3D görsellerle inceleyin. Gürpınar’daki iç mimarlık ekibimizle malzeme ve renk seçeneklerini görüşün.",
     },
     price: {
       onRequest: "Fiyat sorunuz",
@@ -7457,7 +7457,7 @@ resetPasswordPage: {
       construction: "Neubau und Stadterneuerung in Beylikdüzü",
       renovation: "Renovierung in Beylikdüzü für Haus und Büro",
       interior: "Innenarchitektur in Beylikdüzü und Büyükçekmece",
-      siteTitle: "VarliKent — Architektur, Bau & Immobilien in Istanbul",
+      siteTitle: "Varlı Kent — Architektur, Bau & Immobilien in Istanbul",
     },
     enums: {
       propertyType: {
@@ -9225,7 +9225,7 @@ resetPasswordPage: {
       construction: "Строительство и реновация в Бейликдюзю",
       renovation: "Ремонт квартир и офисов в Бейликдюзю",
       interior: "Дизайн интерьера в Бейликдюзю и Бююкчекмедже",
-      siteTitle: "VarliKent — архитектура, строительство и недвижимость в Стамбуле",
+      siteTitle: "Varlı Kent — архитектура, строительство и недвижимость в Стамбуле",
     },
     enums: {
       propertyType: {
@@ -10993,7 +10993,7 @@ resetPasswordPage: {
       construction: "بیلیک دوزو میں تعمیرات اور شہری تجدید",
       renovation: "بیلیک دوزو میں گھر اور دکان کی تزئین و آرائش",
       interior: "بیلیک دوزو اور بویوک چیکمجہ میں اندرونی ڈیزائن",
-      siteTitle: "VarliKent — استنبول میں آرکیٹیکچر، تعمیرات اور جائیداد",
+      siteTitle: "Varlı Kent — استنبول میں آرکیٹیکچر، تعمیرات اور جائیداد",
     },
     enums: {
       propertyType: {

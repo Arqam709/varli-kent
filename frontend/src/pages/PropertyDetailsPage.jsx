@@ -12,6 +12,7 @@ import { localizedText } from '../lib/localizedText'
 import { propertyTypeLabel, listingTypeLabel, propertyStatusLabel, propertyForDisplay } from '../lib/enumLabels'
 import { SinglePropertyMap, isPubliclyMappable, isApproximateLocation } from '../components/PropertyMapView'
 import useSeo from '../lib/useSeo'
+import { SITE_URL } from '../lib/serviceMeta.js'
 import { buildPropertyJsonLd } from '../lib/propertyJsonLd'
 import { C } from '../contexts/ThemeContext'
 
@@ -121,13 +122,13 @@ const PropertyDetailsPage = () => {
   const [record, setProperty] = useState(null)
   const [similar, setSimilar] = useState([])
   const [loading, setLoading] = useState(true)
+  const [missingId, setMissingId] = useState(null)
   const [activeImg, setActiveImg] = useState(0)
   const { t, language } = useLanguage()
   const property = useMemo(() => propertyForDisplay(record, language), [record, language])
   // New namespace introduced by Wave 9c; this page had no translated strings
   // before, so only the location block below reads from it.
   const pd = t.propertyDetails || {}
-  const [contactForm, setContactForm] = useState({ name: '', email: '', message: '' })
   const [sending, setSending] = useState(false)
   const { isFavourite, toggleFavourite } = useFavourites()
 
@@ -157,7 +158,7 @@ const PropertyDetailsPage = () => {
   const propertyJsonLd = useMemo(() => buildPropertyJsonLd(seoProperty, id), [seoProperty, id])
 
   useSeo({
-    title: property
+    title: seoProperty
       ? t.seo.propertyTitle.replace('{district}', () => property.district).replace('{title}', () => property.title)
       : t.seo.propertyDetails,
     /*
@@ -184,11 +185,13 @@ const PropertyDetailsPage = () => {
     // an in-flight request never publishes structured data. See
     // lib/propertyJsonLd.js for what it does and does not claim.
     jsonLd: propertyJsonLd,
+    noindex: missingId === id,
   })
 
   useEffect(() => {
     let active = true
     setLoading(true)
+    setMissingId(null)
     setProperty(null)
     setSimilar([])
     api.get(`/properties/${id}`)
@@ -204,8 +207,11 @@ const PropertyDetailsPage = () => {
             .catch(() => {})
         }
       })
-      .catch(() => {
-        if (active) setProperty(null)
+      .catch(error => {
+        if (!active) return
+        setProperty(null)
+        // A temporary outage must not remove an otherwise valid listing.
+        if ([404, 410].includes(error.response?.status)) setMissingId(id)
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -218,18 +224,32 @@ const PropertyDetailsPage = () => {
 
   const handleContact = async (e) => {
     e.preventDefault()
-    if (!contactForm.name || !contactForm.email || !contactForm.message) return
+    if (sending || !property?._id) return
+    const form = e.currentTarget
+    const fields = new FormData(form)
+    const values = {}
+    for (const name of ['name', 'email', 'phone', 'message']) {
+      values[name] = String(fields.get(name) || '').trim()
+      if (!values[name]) {
+        const field = form.elements.namedItem(name)
+        field.value = ''
+        field.reportValidity()
+        return
+      }
+    }
+    const listingUrl = `${SITE_URL}/properties/${encodeURIComponent(property._id)}`
     setSending(true)
     try {
-      await api.post('/contact', {
-        name: contactForm.name,
-        email: contactForm.email,
-        phone: 'N/A',
+      const { data: result } = await api.post('/contact', {
+        name: values.name,
+        email: values.email,
+        phone: values.phone,
         interestType: property?.listingType === 'Rent' ? 'Renting' : 'Buying',
-        message: `Re: ${property?.title} — ${contactForm.message}`,
+        message: `${property.title}\n${listingUrl}\n\n${values.message}`,
       })
+      if (result?.success !== true) throw new Error()
       toast.success(pd.messageSent)
-      setContactForm({ name: '', email: '', message: '' })
+      form.reset()
     } catch {
       toast.error(pd.messageFailed)
     } finally {
@@ -660,12 +680,18 @@ const PropertyDetailsPage = () => {
               {/* Quick Contact Form */}
               <hr className="my-5 border-slate-100" />
               <h3 className="mb-4 text-sm font-semibold text-slate-700">{t.contactPage.formHeading}</h3>
-              <form onSubmit={handleContact} className="space-y-3">
-                <input type="text" placeholder={t.contactPage.namePlaceholder} value={contactForm.name} onChange={e => setContactForm(p => ({...p, name: e.target.value}))}
+              <form key={property._id} onSubmit={handleContact} className="space-y-3" aria-busy={sending} aria-label={t.contactPage.formHeading}>
+                <input type="text" name="name" autoComplete="name" aria-label={t.contactPage.nameLabel}
+                  placeholder={t.contactPage.namePlaceholder} disabled={sending}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#4b6741]" required />
-                <input type="email" placeholder={t.forgotPasswordPage.emailLabel} value={contactForm.email} onChange={e => setContactForm(p => ({...p, email: e.target.value}))}
+                <input type="email" name="email" dir="ltr" autoComplete="email" aria-label={t.contactPage.emailLabel}
+                  placeholder={t.contactPage.emailLabel} disabled={sending}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#4b6741]" required />
-                <textarea rows={3} placeholder={t.contactPage.messagePlaceholder} value={contactForm.message} onChange={e => setContactForm(p => ({...p, message: e.target.value}))}
+                <input type="tel" name="phone" dir="ltr" autoComplete="tel" pattern=".*\p{Nd}.*" aria-label={t.contactPage.phoneLabel}
+                  placeholder={t.contactPage.phoneLabel} disabled={sending}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#4b6741]" required />
+                <textarea rows={3} name="message" aria-label={t.contactPage.messageLabel}
+                  placeholder={pd.whatsappMessage.replace('{title}', () => property.title)} disabled={sending}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#4b6741]" required />
                 <DataNotice purpose="property" />
                 <button type="submit" disabled={sending}

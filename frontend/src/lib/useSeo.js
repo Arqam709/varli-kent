@@ -3,7 +3,7 @@ import { SITE_URL } from './serviceMeta.js'
 import translations from '../locales/publicCatalog.js'
 
 // Keep the legacy English fallback for callers with an unknown language.
-const DEFAULT_TITLE = 'VarliKent — Architecture, Construction & Real Estate Istanbul'
+const DEFAULT_TITLE = 'Varlı Kent — Architecture, Construction & Real Estate Istanbul'
 const DEFAULT_DESC = "Varlı Kent offers architecture, interior design, renovation, construction and real estate services in Beylikdüzü and Büyükçekmece, Istanbul."
 const locales = { tr: 'tr_TR', en: 'en_US', de: 'de_DE', ar: 'ar_SA', ru: 'ru_RU', ur: 'ur_PK', es: 'es_ES', zh: 'zh_CN', ja: 'ja_JP' }
 const DEFAULT_IMAGE = 'https://www.varlikent.com/og-image.jpg'
@@ -93,7 +93,7 @@ export const setJsonLd = (data, targetDocument = document) => {
 const useSeo = ({ title, description, image, path, type = 'website', jsonLd, language, noindex = false } = {}) => {
   useEffect(() => {
     const site = siteMeta(language)
-    const t = title ? `${title} | VarliKent` : site.title
+    const t = title ? `${title} | Varlı Kent` : site.title
     const d = description || site.description
     const img = image || DEFAULT_IMAGE
 
@@ -113,6 +113,7 @@ const useSeo = ({ title, description, image, path, type = 'website', jsonLd, lan
     }
     setMeta('og:type', type, 'property')
     if (path) setMeta('og:url', `${SITE_URL}${path}`, 'property')
+    else document.querySelector('meta[property="og:url"]')?.remove()
 
     setMeta('twitter:card', 'summary_large_image')
     setMeta('twitter:title', t)
@@ -120,6 +121,7 @@ const useSeo = ({ title, description, image, path, type = 'website', jsonLd, lan
     setMeta('twitter:image', img)
 
     if (path) setCanonical(path)
+    else document.querySelector('link[rel="canonical"]')?.remove()
 
     setJsonLd(jsonLd)
 

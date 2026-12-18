@@ -8,7 +8,7 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { env } from 'node:process'
-import translations from '../../src/locales/translations.js'
+import translations from '../../src/locales/publicCatalog.js'
 
 let server, browser, base
 const screenshots = join(tmpdir(), 'varlikent-batch4-visuals')
@@ -43,12 +43,14 @@ before(async () => {
         let source = await readFile(id, 'utf8')
         if (mutation === 'remove-admin-usage' && id.endsWith('AdminLayout.jsx')) source = source.replace('vk-scroll-gold min-h-0 flex-1 space-y-5', 'min-h-0 flex-1 space-y-5')
         if (id.endsWith('Navbar.jsx')) {
-          if (mutation === 'remove-desktop-reset') source = source.replace('    setMoreLangOpen(false)', '')
-          if (mutation === 'remove-mobile-reset') source = source.replace('    setMobileMoreLangOpen(false)', '')
-          if (mutation === 'restore-fixed-accent') source = source.replaceAll('bg-[var(--vk-green-brand)]', 'bg-[#4b6741]')
+          if (mutation === 'remove-desktop-reset') source = source.replace('useEffect(() => { setOpen(false) }, [location.key])', '')
+          if (mutation === 'remove-mobile-reset') source = source.replace('onClose={() => setMobileServicesOpen(false)}', '')
           if (mutation === 'drop-agent-portal') source = source.replaceAll('portal && (', "portal && portal.to !== '/agent/dashboard' && (")
         }
         return source
+      }
+      if (mutation === 'restore-fixed-accent' && id.endsWith('/navbar.css')) {
+        return (await readFile(id, 'utf8')).replaceAll('var(--vk-green-brand)', '#4b6741')
       }
       if (!id.replaceAll('\\', '/').endsWith('/src/index.css')) return
       let css = await readFile(id, 'utf8')
@@ -93,7 +95,10 @@ async function setup(t, { admin = false, role = 'owner', permissions = [], width
     return route.continue()
   })
   await page.goto(`${base}/__batch4.html${admin ? '?admin' : ''}`)
-  await expect(page.locator(admin ? 'aside nav' : 'nav[aria-label="Main navigation"]')).toBeVisible()
+  // A second navigation landmark exists inside the closed native drawer.
+  await expect(admin ? page.locator('aside nav') : page.getByRole('navigation', {
+    name: translations[language].accessibility.mainNavigation, exact: true,
+  })).toBeVisible()
   if (user) await expect(admin ? page.getByText(user.name, { exact: true }).first() : page.getByRole('button', { name: /Batch/ })).toBeVisible()
   return page
 }
@@ -146,42 +151,54 @@ test('restricted admin keeps permission gates and omits empty groups', async t =
 
 test('desktop language panel closes on router navigation', async t => {
   const page = await setup(t)
-  const toggle = page.getByRole('button', { name: 'More languages', exact: true })
+  const toggle = page.getByRole('button', { name: 'Language · EN', exact: true })
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.locator('#vk-nav-languages')).toBeVisible()
   await page.evaluate(() => window.batch4Navigate('/team'))
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('#vk-nav-languages')).toBeHidden()
 })
 
-test('mobile scroll, close, body unlock, and language panel reset survive navigation', async t => {
+test('mobile scroll, close, document unlock, and service disclosure reset survive navigation', async t => {
   const page = await setup(t, { width: 390, height: 600, role: null })
-  await page.getByRole('button', { name: 'Open navigation menu' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Navigation menu' })
-  await expect(dialog).toBeVisible()
-  const scroll = dialog.locator('div.overflow-y-auto')
-  await checkScrollbar(scroll)
-  await expect(page.locator('body')).toHaveCSS('overflow', 'hidden')
-  const toggle = dialog.locator('button[aria-expanded]')
+  const open = page.getByRole('button', { name: 'Open navigation menu' })
+  const drawer = page.getByRole('dialog', { name: 'Navigation menu' })
+  const html = page.locator('html')
+  await open.click()
+  await expect(drawer).toBeVisible()
+  await expect(drawer).toHaveCSS('overflow-y', 'auto')
+  await expect(drawer).toHaveCSS('overscroll-behavior-y', 'contain')
+  await expect(html).toHaveCSS('overflow', 'hidden')
+  const toggle = drawer.locator('[aria-controls="vk-drawer-services"]')
   await toggle.click()
-  await expect(dialog.getByRole('button', { name: 'UR', exact: true })).toBeVisible()
-  await dialog.locator('a[href="/team"]').click()
-  await expect(dialog).toHaveCount(0)
-  await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden')
-  await page.getByRole('button', { name: 'Open navigation menu' }).click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await expect(drawer.locator('a[href="/kentsel-donusum-kat-karsiligi"]')).toBeVisible()
+  await drawer.locator('a[href="/team"]').click()
+  await expect(drawer).toBeHidden()
+  await expect(html).not.toHaveCSS('overflow', 'hidden')
+  await open.click()
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-  await scroll.evaluate(el => { el.scrollTop = el.scrollHeight })
-  assert.ok(await scroll.evaluate(el => el.scrollTop > 0))
-  await expect(dialog.locator('a[href="/register"]')).toBeInViewport()
-  await expect.poll(() => dialog.boundingBox()).toMatchObject({ x: 0, width: 390 })
+  await expect(drawer.locator('#vk-drawer-services')).toBeHidden()
+  await drawer.evaluate(el => { el.scrollTop = el.scrollHeight })
+  assert.ok(await drawer.evaluate(el => el.scrollTop > 0))
+  await expect(drawer.locator('a[href="/register"]')).toBeInViewport()
+  await expect.poll(() => drawer.boundingBox()).toMatchObject({ x: 0, width: 390 })
   await page.screenshot({ path: join(screenshots, 'navbar-mobile-open.png') })
-  await dialog.getByRole('button', { name: 'Close menu' }).click()
-  await expect(dialog).toHaveCount(0)
-  await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden')
+  await drawer.getByRole('button', { name: 'Close menu' }).click()
+  await expect(drawer).toBeHidden()
+  await expect(html).not.toHaveCSS('overflow', 'hidden')
+  await expect(open).toBeFocused()
+  await open.click()
+  await page.keyboard.press('Escape')
+  await expect(drawer).toBeHidden()
+  await expect(html).not.toHaveCSS('overflow', 'hidden')
   await page.screenshot({ path: join(screenshots, 'navbar-mobile-closed.png') })
 })
 
 test('navbar and selection accents follow every existing theme without global scroll styling', async t => {
   const page = await setup(t)
+  await page.locator('[aria-controls="vk-nav-languages"]').click()
   const themes = ['default', 'forest', 'earth', 'navy', 'gold-white', 'sand-travertine', 'rosewood-blush', 'blush-ivory']
   for (const theme of themes) {
     await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme)
@@ -207,47 +224,57 @@ test('navbar and selection accents follow every existing theme without global sc
     assert.equal(values.bodyScrollbar, 'auto', 'public body keeps native scrollbar')
   }
   await page.getByRole('button', { name: 'Batch', exact: false }).click()
-  const favourite = page.locator('nav[aria-label="Main navigation"] a[href="/favourites"]')
+  const nav = page.getByRole('navigation', { name: 'Main navigation', exact: true })
+  const favourite = nav.locator('a[href="/favourites"]')
   await favourite.hover()
-  await expect(favourite).toHaveCSS('color', 'rgb(156, 87, 112)')
+  await expect(favourite).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.08)')
   await page.evaluate(() => window.batch4Navigate('/favourites'))
-  await expect(page.locator('nav[aria-label="Main navigation"]')).toHaveCSS('backdrop-filter', 'blur(14px) saturate(1.4)')
+  await expect(nav).toHaveCSS('backdrop-filter', 'blur(14px) saturate(1.4)')
   await page.screenshot({ path: join(screenshots, 'navbar-desktop.png') })
 })
 
-test('six languages remain selectable on desktop and mobile, including Arabic/Urdu RTL', async t => {
+test('eight visitor languages remain selectable on desktop and mobile, including Arabic RTL', async t => {
   const page = await setup(t, { role: null })
-  // Screen-reader names follow the active language (Localization Phase 2), so
-  // each control is looked up in whichever language the page is showing NOW.
   let current = 'en'
-  const a11y = () => translations[current].accessibility
+  const expected = ['tr', 'en', 'de', 'ar', 'es', 'ru', 'zh', 'ja']
   for (const width of [1440, 390]) {
+    const desktop = width === 1440
     await page.setViewportSize({ width, height: 700 })
-    if (width === 390) await page.getByRole('button', { name: a11y().openMenu }).click()
-    for (const code of ['en', 'tr', 'ar', 'de', 'ru', 'ur']) {
-      if (width === 1440) {
-        if (['de', 'ru', 'ur'].includes(code)) {
-          await page.getByRole('button', { name: a11y().moreLanguages, exact: true }).click()
-          await page.getByRole('button', { name: code.toUpperCase(), exact: true }).click()
-        } else await page.getByRole('button', { name: a11y().switchLanguage.replace('{language}', code.toUpperCase()), exact: true }).click()
-      } else {
-        const dialog = page.getByRole('dialog')
-        if (['de', 'ru', 'ur'].includes(code)) await dialog.locator('button[aria-expanded]').click()
-        const languageButton = dialog.getByRole('button', { name: code.toUpperCase(), exact: true })
-        // The more toggle may display the previously selected language; the option is last.
-        await languageButton.last().click()
+    if (!desktop) await page.getByRole('button', { name: translations[current].accessibility.openMenu }).click()
+    const options = page.locator(desktop ? '#vk-nav-languages' : '.vk-drawer-languages')
+    for (const code of expected) {
+      const t = translations[current]
+      if (desktop) {
+        await page.getByRole('button', { name: t.nav.language + ' · ' + current.toUpperCase(), exact: true }).click()
       }
+      await expect(options.getByRole('button')).toHaveCount(expected.length)
+      const name = t.accessibility.switchLanguage.replace('{language}', code.toUpperCase())
+      await options.getByRole('button', { name, exact: true }).click()
       await expect(page.locator('html')).toHaveAttribute('lang', code)
-      await expect(page.locator('html')).toHaveAttribute('dir', ['ar', 'ur'].includes(code) ? 'rtl' : 'ltr')
+      await expect(page.locator('html')).toHaveAttribute('dir', code === 'ar' ? 'rtl' : 'ltr')
+      await expect(options.locator('button[aria-pressed=true] span')).toHaveAttribute('lang', code)
+      if (desktop) await expect(options).toBeHidden()
+      else await expect(options).toBeVisible()
+      await expect.poll(() => page.evaluate(() => localStorage.getItem('vk_lang'))).toEqual(code)
       current = code
     }
-    if (width === 390) {
-      await checkScrollbar(page.getByRole('dialog').locator('div.overflow-y-auto'))
-      await expect(page.getByRole('dialog').getByRole('button', { name: 'DE', exact: true })).toHaveCount(0)
-      await expect.poll(() => page.getByRole('dialog').boundingBox()).toMatchObject({ x: 0, width: 390 })
-      await page.screenshot({ path: join(screenshots, 'navbar-urdu.png') })
-    }
   }
+})
+
+test('legacy Urdu preferences retain RTL and can switch to a supported visitor language', async t => {
+  const page = await setup(t, { role: null, width: 390, height: 700, language: 'ur' })
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ur')
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+  await page.getByRole('button', { name: translations.ur.accessibility.openMenu }).click()
+  const drawer = page.getByRole('dialog')
+  await expect.poll(() => drawer.boundingBox()).toMatchObject({ x: 0, width: 390 })
+  await expect(drawer.locator('span[lang="ur"]')).toHaveCount(0)
+  await page.screenshot({ path: join(screenshots, 'navbar-urdu.png') })
+  await drawer.getByRole('button', {
+    name: translations.ur.accessibility.switchLanguage.replace('{language}', 'TR'), exact: true,
+  }).click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'tr')
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr')
 })
 
 test('desktop and mobile keep admin, owner, agent and ordinary-user portal behavior', async t => {
@@ -255,7 +282,7 @@ test('desktop and mobile keep admin, owner, agent and ordinary-user portal behav
     const page = await setup(t, { role })
     const target = role === 'agent' ? '/agent/dashboard' : role === 'user' ? null : '/admin/dashboard'
     await page.getByRole('button', { name: 'Batch', exact: false }).click()
-    const nav = page.locator('nav[aria-label="Main navigation"]')
+    const nav = page.getByRole('navigation', { name: 'Main navigation', exact: true })
     await expect(nav.locator('a[href$="/dashboard"]')).toHaveCount(target ? 1 : 0)
     if (target) await expect(nav.locator(`a[href="${target}"]`)).toBeVisible()
     await expect(nav.locator('a[href="/favourites"]')).toBeVisible()
@@ -265,9 +292,11 @@ test('desktop and mobile keep admin, owner, agent and ordinary-user portal behav
     const dialog = page.getByRole('dialog')
     await expect(dialog.locator('a[href$="/dashboard"]')).toHaveCount(target ? 1 : 0)
     if (target) await expect(dialog.locator(`a[href="${target}"]`)).toBeVisible()
+    await expect(dialog.locator('a[href="/favourites"]')).toBeVisible()
+    await expect(dialog.locator('a[href="/settings"]')).toBeVisible()
     await dialog.getByRole('button', { name: 'Sign Out', exact: false }).click()
-    await expect(dialog).toHaveCount(0)
-    assert.equal(await page.evaluate(() => localStorage.getItem('varlikent_token')), null)
+    await expect(dialog).toBeHidden()
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('varlikent_token'))).toBeNull()
     await page.close()
   }
 })

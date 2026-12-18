@@ -18,13 +18,15 @@ import React from 'react'; import {createRoot} from 'react-dom/client'; import {
 import {LanguageProvider} from '/src/contexts/LanguageContext.jsx'; import {AuthProvider} from '/src/contexts/AuthContext.jsx'; import {ThemeProvider} from '/src/contexts/ThemeContext.jsx';
 import {FavouritesProvider} from '/src/contexts/FavouritesContext.jsx'; import {ChatProvider} from '/src/contexts/ChatContext.jsx';
 import AIChatbot from '/src/components/AIChatbot.jsx'; import PropertyDetailsPage from '/src/pages/PropertyDetailsPage.jsx'; import '/src/index.css';
+import {ToastContainer} from 'react-toastify';
+import ContactPage from '/src/pages/ContactPage.jsx';
 const e=React.createElement, q=new URLSearchParams(location.search), chat=q.get('mode')==='chat';
 function Detail(){const {id}=useParams();return e('p',null,'Detail route '+id)}
-function Nav(){window.batch8Navigate=useNavigate();return null}
+function Nav(){window.batch8Navigate=useNavigate();return e(ToastContainer)}
 const routes=chat
   ? e(Routes,null,e(Route,{path:'/properties',element:e('p',null,'Listings fixture')}),e(Route,{path:'/properties/:id',element:e(Detail)}))
-  : e(Routes,null,e(Route,{path:'/properties/:id',element:e(PropertyDetailsPage)}),e(Route,{path:'*',element:e('p',null,'Other route')}));
-createRoot(document.getElementById('root')).render(e(MemoryRouter,{initialEntries:[chat?'/properties':'/properties/'+q.get('id')]},e(LanguageProvider,null,e(AuthProvider,null,e(ThemeProvider,null,e(FavouritesProvider,null,e(ChatProvider,null,e(Nav),routes,chat?e(AIChatbot):null)))))));
+  : e(Routes,null,e(Route,{path:'/properties/:id',element:e(PropertyDetailsPage)}),e(Route,{path:'/contact',element:e(ContactPage)}),e(Route,{path:'*',element:e('p',null,'Other route')}));
+createRoot(document.getElementById('root')).render(e(MemoryRouter,{initialEntries:[chat?'/properties':q.get('mode')==='contact'?'/contact?interest=construction':'/properties/'+q.get('id')]},e(LanguageProvider,null,e(AuthProvider,null,e(ThemeProvider,null,e(FavouritesProvider,null,e(ChatProvider,null,e(Nav),routes,chat?e(AIChatbot):null)))))));
 </script></body></html>`
 
 before(async () => {
@@ -65,6 +67,7 @@ const PROPERTIES = {
   exact: listing('exact', 'Bosphorus View Flat', { location: { lat: 41.0082, lng: 28.9784, isApproximate: false } }),
   slow: listing('slow', 'Slow Listing'),
   fast: listing('fast', 'Fast Listing'),
+  rental: listing('rental', 'Seaside Flat', { listingType: 'Rent' }),
 }
 const CARD = (id, title) => ({ _id: id, title, district: 'Kadikoy', propertyType: 'Apartment', listingType: 'Sale', beds: 2, baths: 1, sqm: 95, priceLabel: '$250,000', mainImage: IMAGES[0], matchReason: '2 bedrooms in Kadikoy' })
 
@@ -103,6 +106,7 @@ async function setup(t, { mode = 'chat', id = '', language = 'en', theme = 'defa
     state.calls.push({ path, method, data })
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
     if (path === '/auth/me') return reply({ json: { user: actor } })
+    if (path === '/contact' && method === 'POST') return reply(state.contactReply || { status: 201, json: { success: true } })
     if (path === '/users/favourites' && method === 'GET') return reply({ json: { favourites: [] } })
     if (path.startsWith('/users/favourites/')) return reply({ json: { success: true } })
     if (path === '/chat' && method === 'POST') {
@@ -118,6 +122,7 @@ async function setup(t, { mode = 'chat', id = '', language = 'en', theme = 'defa
     if (path.startsWith('/properties/') && method === 'GET') {
       const pid = path.split('/')[2]
       if (state.delays[pid]) await wait(state.delays[pid])
+      if (pid === 'temporary') return reply({ status: 503, json: { message: 'Service unavailable' } })
       return PROPERTIES[pid] ? reply({ json: { property: PROPERTIES[pid] } }) : reply({ status: 404, json: { message: 'Not found' } })
     }
     if (path === '/properties' && method === 'GET') return reply({ json: { properties: [] } })
@@ -338,4 +343,75 @@ test('a slow earlier property response cannot overwrite a newer one', async (t) 
   await page.waitForTimeout(3200)
   await expect(page.getByRole('heading', { name: 'Fast Listing', level: 1 })).toBeVisible()
   await expect(page.getByText('Slow Listing')).toHaveCount(0)
+})
+
+for (const [id, interest, title] of [
+  ['approx', 'Buying', 'Private Garden Villa'],
+  ['rental', 'Renting', 'Seaside Flat'],
+  ['contact', 'Construction', null],
+]) {
+  test(`enquiry ${interest}: requires a phone, preserves failed submissions and confirms only API success`, async t => {
+    const { page, state, errors } = await setup(t, {
+      mode: title ? 'details' : 'contact', id, language: 'tr', loggedIn: false,
+      viewport: { width: 390, height: 844 },
+    })
+    if (!title) {
+      await expect(page.locator('#interestType')).toHaveValue(interest, { timeout: 45000 })
+    }
+    const c = translations.tr.contactPage
+    const messages = title ? translations.tr.propertyDetails : c
+    const form = page.getByRole('form', { name: c.formHeading })
+    const phone = form.getByLabel(c.phoneLabel)
+    const message = form.locator('[name="message"]')
+    const submit = form.locator('button[type="submit"]')
+    const calls = () => state.calls.filter(call => call.path === '/contact' && call.method === 'POST')
+    await expect(phone).toBeVisible({ timeout: 45000 })
+    await expect(phone).toHaveAttribute('autocomplete', 'tel')
+    await form.locator('[name="name"]').fill('  Ada Test  ')
+    await form.locator('[name="email"]').fill('ada@example.test')
+    await message.fill('  Bilgi istiyorum.  ')
+    await submit.click()
+    await expect(phone).toBeFocused()
+    assert.equal(calls().length, 0)
+    await phone.fill('  +90 555 000 00 00  ')
+    state.contactReply = { status: 200, json: { success: false } }
+    await submit.click()
+    await expect(page.getByText(messages.messageFailed, { exact: true })).toBeVisible()
+    assert.equal(calls().length, 1)
+    assert.deepEqual(calls()[0].data, {
+      name: 'Ada Test', email: 'ada@example.test', phone: '+90 555 000 00 00', interestType: interest,
+      message: title ? `${title}\nhttps://www.varlikent.com/properties/${id}\n\nBilgi istiyorum.` : 'Bilgi istiyorum.',
+    })
+    await expect(message).toHaveValue('  Bilgi istiyorum.  ')
+    await expect(phone).toHaveValue('  +90 555 000 00 00  ')
+    state.contactReply = { status: 201, json: { success: true } }
+    await submit.click()
+    await expect(page.getByText(messages.messageSent, { exact: true })).toBeVisible()
+    assert.equal(calls().length, 2)
+    if (title) {
+      await expect(message).toHaveValue('')
+      await expect(phone).toHaveValue('')
+    } else {
+      await expect(form).toHaveCount(0)
+    }
+    assert.deepEqual(errors, [])
+  })
+}
+
+
+test('unavailable listings clear structured data, noindex only on a permanent miss', async t => {
+  const { page } = await setup(t, { mode: 'details', id: 'approx' })
+  const robots = page.locator('meta[name=robots]')
+  const structured = page.locator('script#vk-page-jsonld')
+  await expect(structured).toHaveCount(1, { timeout: 60000 })
+  for (const [id, directive] of [['absent', 'noindex, nofollow'], ['temporary', 'index, follow']]) {
+    await page.evaluate(id => window.batch8Navigate('/properties/' + id), id)
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://www.varlikent.com/properties/' + id)
+    await expect(page.getByRole('heading', { name: translations.en.propertyDetails.notFound })).toBeVisible()
+    await expect(robots).toHaveAttribute('content', directive)
+    await expect(structured).toHaveCount(0)
+  }
+  await page.evaluate(() => window.batch8Navigate('/properties/approx'))
+  await expect(structured).toHaveCount(1)
+  await expect(robots).toHaveAttribute('content', 'index, follow')
 })

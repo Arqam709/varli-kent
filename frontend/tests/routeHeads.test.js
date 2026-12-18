@@ -8,26 +8,28 @@ import t, { visitorCodes } from '../src/locales/publicCatalog.js'
 
 const text = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8')
 const index = text('index.html').replace('/src/main.jsx', '/assets/app-example.js')
-const rules = JSON.parse(text('vercel.json')).rewrites
+const config = JSON.parse(text('vercel.json'))
+const rules = config.rewrites
+const bundle = { 'index.html': { source: index } }
 const pages = new Map()
 publicPageHeads.generateBundle.handler.call({
   emitFile: file => pages.set('/' + file.fileName, file.source),
-}, {}, { 'index.html': { source: index } })
+}, {}, bundle)
 
 test('public metadata matches the sitemap, including privacy, and preserves the app fallback', () => {
   const expected = ['/about', '/architecture', '/construction', '/contact', '/interior-design', '/kentsel-donusum-kat-karsiligi', '/privacy', '/properties', '/renovation', '/team']
   const urls = [...text('public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1])
   assert.deepEqual(urls.sort(), ['/', ...expected].map(path => SITE_URL + path))
-  assert.deepEqual(rules.slice(0, -1).map(rule => rule.source).sort(), expected)
-  assert.deepEqual(rules.at(-1), { source: '/(.*)', destination: '/' })
-  assert.equal(pages.size, expected.length)
-  for (const { source, destination } of rules.slice(0, -1)) {
+  const publicRules = rules.filter(rule => !['/pages/account.html', '/pages/listing.html'].includes(rule.destination))
+  assert.deepEqual(publicRules.map(rule => rule.source).sort(), expected)
+  assert.equal(pages.size, expected.length + 3)
+  for (const { source, destination } of publicRules) {
     assert.ok(text('src/App.jsx').includes('path="' + source + '"'))
     assert.ok(text('public/sitemap.xml').includes(SITE_URL + source + '</loc>'))
     const html = pages.get(destination)
     const key = source === '/interior-design' ? 'interior' : source.slice(1)
     const renewal = key === 'kentsel-donusum-kat-karsiligi' ? renewalCopy('tr') : null
-    const title = (renewal?.title || t.tr.seo[key]) + ' | VarliKent'
+    const title = (renewal?.title || t.tr.seo[key]) + ' | Varlı Kent'
     const description = renewal?.description || t.tr.seoDescriptions[key]
     assert.ok(html.includes('<title>' + title + '</title>'))
     assert.ok(html.includes('rel="canonical" href="' + SITE_URL + source + '"'))
@@ -36,7 +38,10 @@ test('public metadata matches the sitemap, including privacy, and preserves the 
       assert.ok(html.includes('"' + name + '" content="' + description + '"'))
     }
     for (const name of ['og:title', 'twitter:title']) assert.ok(html.includes('"' + name + '" content="' + title + '"'))
-    assert.equal(html.split('<body>')[1], index.split('<body>')[1])
+    assert.match(html, /<script [^>]*src="\/assets\/app-example.js"/)
+    assert.match(html, /<h1>[^<]+<\/h1>/)
+    assert.match(html, /<a href="\/contact">/)
+    assert.equal(html.includes('homeHero.webp'), false)
     assert.equal(html.match(/<title>/g).length, 1)
     assert.doesNotMatch(html, /hreflang|FAQPage|undefined/)
   }
@@ -89,4 +94,39 @@ test('the visitor catalogue uses the same location in About headings and metadat
   assert.equal(t.tr.aboutPage.heroLabel, 'İstanbul · Beylikdüzü')
   assert.ok(t.tr.seo.contact.endsWith(t.tr.aboutPage.heroLabel))
   assert.match(t.tr.seoDescriptions.contact, /Gürpınar/)
+})
+
+test('the first response is useful even before the app or its sign-in libraries load', () => {
+  const home = bundle['index.html'].source
+  assert.match(home, /<h1>Beş hizmet, tek çatı altında<\/h1>/)
+  assert.match(home, /fetchpriority="high" href="\/images\/homeHero.webp"/)
+  assert.match(home, /"legalName":"VARLI KENT İNŞAAT/)
+  const linked = [...home.matchAll(/<a href="(\/[^"]*)">/g)].map(m => m[1])
+  const sitemap = [...text('public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]).pathname)
+  assert.deepEqual(new Set(linked), new Set(sitemap))
+  assert.match(home, /tel:\+905331664910/)
+  assert.doesNotMatch(home, /undefined|noindex/)
+  // The build-time view is removed after boot. Never style the React hero with it.
+  assert.match(home, /<main id="vk-initial-html"/)
+  assert.doesNotMatch(home, /\.vk-first\b/)
+  assert.doesNotMatch(text('src/pages/HomePage.jsx'), /vk-initial-html/)
+  assert.doesNotMatch(text('src/main.jsx'), /msal|googleClientId|GoogleOAuthProvider/i)
+})
+
+test('every router destination works on direct visit, and unknown URLs use the 404 document', () => {
+  const routes = [...text('src/App.jsx').matchAll(/<Route path="([^"]+)"/g)].map(m => m[1])
+  for (const route of routes.filter(path => !['/', '*'].includes(path))) {
+    const rewrite = rules.find(rule => rule.source === route ||
+      (rule.source.endsWith('/:path*') && (route + '/').startsWith(rule.source.slice(0, -6))))
+    if (rewrite) assert.ok(pages.has(rewrite.destination), route)
+    else assert.ok(config.redirects.some(r => r.source === route && r.destination.startsWith('/properties?')), route)
+  }
+  assert.ok(!rules.some(r => r.source === '/(.*)'))
+  assert.match(pages.get('/404.html'), /<h1>Sayfa bulunamadı<\/h1>/)
+  for (const path of ['/404.html', '/pages/account.html', '/pages/listing.html']) {
+    const html = pages.get(path)
+    assert.doesNotMatch(html, /rel="canonical"|property="og:url"|#office|homeHero.webp/)
+    assert.match(html, /app-example.js/)
+    assert.equal(html.includes('noindex, nofollow'), path !== '/pages/listing.html')
+  }
 })

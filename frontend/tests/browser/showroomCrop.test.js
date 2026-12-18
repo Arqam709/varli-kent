@@ -2,6 +2,7 @@
 // node --test tests/browser/showroomCrop.test.js
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
+import { Buffer } from 'node:buffer'
 import { chromium, expect } from '@playwright/test'
 import { createServer } from 'vite'
 import { join } from 'node:path'
@@ -231,7 +232,8 @@ test('Team editor creates, reorders, crops, attaches documents, saves and reopen
   const { page, state } = await setup(t, { mode: 'team-admin' })
   await page.getByRole('button', { name: 'Add Member', exact: true }).click()
   await page.getByPlaceholder('e.g. Ahmet Yilmaz').fill('Ada')
-  await page.getByPlaceholder('e.g. Senior Architect').fill('Architect')
+  const roleLabel = page.locator('form').getByText(translations.en.adminPages.team.roleTitle, { exact: true })
+  await roleLabel.locator('..').getByRole('textbox').fill('Architect')
   await page.getByPlaceholder('https://…').first().fill(base + '/original.png')
   await page.getByRole('button', { name: 'Crop image', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Apply Crop', exact: true })).toBeEnabled()
@@ -339,7 +341,8 @@ test('Team Add/Edit modal scrolls every field above a stationary footer on deskt
     const geometry = await body.evaluate(el => {
       el.scrollTop = el.scrollHeight
       const b = el.getBoundingClientRect()
-      const last = el.querySelector('input[type=checkbox]').getBoundingClientRect()
+      // Role visibility and optional gallery choices also use checkboxes.
+      const last = Array.from(el.querySelectorAll('input[type=checkbox]')).at(-1).getBoundingClientRect()
       return { top: b.top, bottom: b.bottom, right: b.right, left: b.left, lastTop: last.top, lastBottom: last.bottom, clientWidth: el.clientWidth, scrollWidth: el.scrollWidth }
     })
     const after = { footer: await footer.boundingBox(), header: await header.boundingBox() }

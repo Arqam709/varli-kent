@@ -195,7 +195,7 @@ async function open(t, screen, { language = 'tr', resetReply, loginReply, regist
 // favourites) must report: its own translated tab title, the site description
 // in the visitor's language, and a request not to be indexed.
 async function expectAccountMetadata(page, lang, title) {
-  await expect.poll(() => page.title()).toBe(`${title} | VarliKent`)
+  await expect.poll(() => page.title()).toBe(`${title} | Varlı Kent`)
   assert.equal(await page.locator('meta[name="description"]').getAttribute('content'), translations[lang].seoDescriptions.site)
   assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow')
 }
@@ -235,7 +235,7 @@ test('property details renders its interface in Turkish, leaving raw enum values
     assert.ok(!body.includes(english), `"${english}" still shown in Turkish`)
   }
 
-  assert.equal(await page.title(), `${fill(tr.seo.propertyTitle, { title: 'Bosphorus Villa', district: 'Sarıyer' })} | VarliKent`)
+  assert.equal(await page.title(), `${fill(tr.seo.propertyTitle, { title: 'Bosphorus Villa', district: 'Sarıyer' })} | Varlı Kent`)
 
   // Outgoing links speak Turkish too.
   const mailto = await page.getByRole('link', { name: pd.emailAgent }).getAttribute('href')
@@ -245,11 +245,11 @@ test('property details renders its interface in Turkish, leaving raw enum values
 test('property details: the document title follows a language change without reloading', async (t) => {
   const { page } = await open(t, 'details')
   await expect(page.getByRole('heading', { name: translations.tr.propertyDetails.aboutTitle })).toBeVisible({ timeout: 45000 })
-  assert.match(await page.title(), /İstanbul \| VarliKent$/)
+  assert.match(await page.title(), /İstanbul \| Varlı Kent$/)
 
   for (const lang of ['de', 'ru', 'en']) {
     await page.click(`#set-${lang}`)
-    const expected = `${fill(translations[lang].seo.propertyTitle, { title: 'Bosphorus Villa', district: 'Sarıyer' })} | VarliKent`
+    const expected = `${fill(translations[lang].seo.propertyTitle, { title: 'Bosphorus Villa', district: 'Sarıyer' })} | Varlı Kent`
     await expect.poll(() => page.title()).toBe(expected)
     await expect(page.getByRole('heading', { name: translations[lang].propertyDetails.aboutTitle })).toBeVisible()
     // The status VALUE follows the language as well.
@@ -270,7 +270,7 @@ test('property details: not-found state is translated', async (t) => {
 
   await expect(page.getByRole('heading', { name: translations.tr.propertyDetails.notFound })).toBeVisible({ timeout: 45000 })
   await expect(page.getByRole('link', { name: translations.tr.propertyDetails.backToListings })).toBeVisible()
-  assert.equal(await page.title(), `${translations.tr.seo.propertyDetails} | VarliKent`)
+  assert.equal(await page.title(), `${translations.tr.seo.propertyDetails} | Varlı Kent`)
 })
 
 // ── Contact ──────────────────────────────────────────────────────────────
@@ -287,7 +287,7 @@ test('contact page: office hours, labels and title are Turkish', async (t) => {
   await expect(page.locator('a[href^="https://wa.me/"]')).toHaveAttribute('href', /^https:\/\/wa\.me\/905331664910\?text=/)
   await expect(page.locator('a[href*="Levent"], a[href*="905301234567"]')).toHaveCount(0)
   await expect(page.getByPlaceholder(c.emailPlaceholder)).toBeVisible()
-  assert.equal(await page.title(), `${translations.tr.seo.contact} | VarliKent`)
+  assert.equal(await page.title(), `${translations.tr.seo.contact} | Varlı Kent`)
 
   const body = await page.locator('body').innerText()
   for (const english of ['Office Hours', 'Monday – Friday', 'Saturday', 'Sunday', 'View on Maps', 'Full Name', 'within 24 hours']) {
@@ -413,7 +413,7 @@ for (const lang of LANGS) {
       }
     }
 
-    assert.equal(await page.title(), `${translations[lang].seo.construction} | VarliKent`)
+    assert.equal(await page.title(), `${translations[lang].seo.construction} | Varlı Kent`)
     assert.equal(await metaDescription(page), translations[lang].seoDescriptions.construction)
     assert.equal(await page.locator('meta[property="og:description"]').getAttribute('content'), translations[lang].seoDescriptions.construction)
   })
@@ -519,8 +519,9 @@ for (const lang of LANGS) {
 
     // A message that the server rejects is reported from the catalogue.
     await page.getByPlaceholder(tl.contactPage.namePlaceholder).fill('Fixture Visitor')
-    await page.getByPlaceholder(tl.forgotPasswordPage.emailLabel).fill('visitor@example.test')
-    await page.getByPlaceholder(tl.contactPage.messagePlaceholder).fill('Is this still available?')
+    await page.getByPlaceholder(tl.contactPage.emailLabel).fill('visitor@example.test')
+    await page.getByPlaceholder(tl.contactPage.phoneLabel).fill('+90 555 000 00 00')
+    await page.getByPlaceholder(tl.propertyDetails.whatsappMessage.replace('{title}', () => rental.title)).fill('Is this still available?')
     await page.getByRole('button', { name: tl.contactPage.sendBtn, exact: true }).click()
     await expect(page.getByText(tl.propertyDetails.messageFailed)).toBeVisible()
     assert.ok(!(await page.locator('body').innerText()).includes(SERVER_TEXT), 'the server message is not shown')
@@ -683,7 +684,7 @@ test('a page left for an account screen hands over its title and its robots tag'
   const { page } = await open(t, 'construction', { language: 'de' })
   await expect(page.getByRole('heading', { level: 1, name: translations.de.constructionPage.h1 })).toBeAttached({ timeout: 45000 })
   assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'index, follow')
-  assert.equal(await page.title(), `${translations.de.seo.construction} | VarliKent`)
+  assert.equal(await page.title(), `${translations.de.seo.construction} | Varlı Kent`)
 })
 
 // ── Studio palettes ──────────────────────────────────────────────────────
@@ -765,7 +766,7 @@ for (const lang of LANGS) {
     for (const item of [...translations[lang].testimonials.items, ...translations.en.testimonials.items]) {
       assert.ok(!text.includes(item.text), `${lang}: sample testimonial rendered`)
     }
-    assert.equal(await page.title(), `${translations[lang].seo.home} | VarliKent`)
+    assert.equal(await page.title(), `${translations[lang].seo.home} | Varlı Kent`)
     assert.equal(await metaDescription(page), translations[lang].seoDescriptions.home)
   })
 }
@@ -805,7 +806,7 @@ for (const lang of LANGS) {
       const local = aboutDefaults(lang)
       for (const string of aboutDefaults('en').filter((item, i) => item !== local[i])) assert.ok(!text.includes(string), `${lang}: English "${string}" is still rendered`)
     }
-    assert.equal(await page.title(), `${translations[lang].seo.about} | VarliKent`)
+    assert.equal(await page.title(), `${translations[lang].seo.about} | Varlı Kent`)
   })
 }
 

@@ -1,4 +1,5 @@
 {
+  "trailingSlash": false,
   "headers": [
     {
       "source": "/(.*)",
@@ -21,7 +22,9 @@
       ],
       "destination": "https://www.varlikent.com/:path*",
       "permanent": true
-    }
+    },
+    { "source": "/buy", "destination": "/properties?listingType=Sale", "permanent": false },
+    { "source": "/rent", "destination": "/properties?listingType=Rent", "permanent": false }
   ],
   "rewrites": [
     { "source": "/architecture", "destination": "/pages/architecture.html" },
@@ -34,9 +37,14 @@
     { "source": "/team", "destination": "/pages/team.html" },
     { "source": "/contact", "destination": "/pages/contact.html" },
     { "source": "/privacy", "destination": "/pages/privacy.html" },
-    {
-      "source": "/(.*)",
-      "destination": "/"
-    }
+    { "source": "/properties/:id", "destination": "/pages/listing.html" },
+    { "source": "/login", "destination": "/pages/account.html" },
+    { "source": "/register", "destination": "/pages/account.html" },
+    { "source": "/forgot-password", "destination": "/pages/account.html" },
+    { "source": "/reset-password", "destination": "/pages/account.html" },
+    { "source": "/settings", "destination": "/pages/account.html" },
+    { "source": "/favourites", "destination": "/pages/account.html" },
+    { "source": "/admin/:path*", "destination": "/pages/account.html" },
+    { "source": "/agent/:path*", "destination": "/pages/account.html" }
   ]
 }

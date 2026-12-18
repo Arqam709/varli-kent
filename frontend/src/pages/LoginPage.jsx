@@ -32,10 +32,12 @@ const LoginPage = () => {
 
 useEffect(() => {
   const completeMicrosoftLogin = async () => {
-    const isMicrosoftLoginPending =
-  sessionStorage.getItem('varlikent_microsoft_login_pending') === 'true'
-
-if (!isMicrosoftLoginPending) return
+    try {
+      if (sessionStorage.getItem('varlikent_microsoft_login_pending') !== 'true') return
+    } catch {
+      // Email sign-in still works if browser storage is unavailable.
+      return
+    }
 
     if (microsoftHandledRef.current) return
     if (inProgress !== InteractionStatus.None) return
@@ -149,7 +151,7 @@ const handleMicrosoftLogin = async () => {
       prompt: 'select_account',
     })
   } catch (error) {
-    sessionStorage.removeItem('varlikent_microsoft_login_pending')
+    try { sessionStorage.removeItem('varlikent_microsoft_login_pending') } catch { /* Storage blocked */ }
 
     toast.error(a[authErrorKey('microsoft', error)])
 
