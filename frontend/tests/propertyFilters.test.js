@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { propertyForDisplay } from '../src/lib/enumLabels.js'
 import assert from 'node:assert/strict'
 import {
   listingCategory, listingFee, listingFieldAllowed, listingInSelection, listingSearch, propertyFilterCopy,
@@ -58,4 +59,22 @@ test('requested language set provides localized tabs and correct headings', () =
   }
   assert.equal(titles.size,8)
   assert.equal(propertyFilterCopy('tr').heading,'Satılık ve kiralık ilanlar')
+})
+
+test('imported generic headings are localized without changing the server listing or custom editorial titles', () => {
+  const listing = Object.freeze({ propertyType:'Apartment', listingType:'Sale', rooms:'5+2',
+    title:'Apartment for Sale', address:'Pınartepe Neighborhood', description:'Original copy' })
+  const custom = { ...listing, title:'Pınartepe Bahçe Katı' }
+  assert.equal(propertyForDisplay(listing, 'tr').title, 'Pınartepe · 5+2 · Satılık Daire')
+  assert.equal(propertyForDisplay(listing, 'tr').address, 'Pınartepe Mahallesi')
+  for (const language of ['tr','en','de','es','ar','zh','ja','ru']) {
+    const result = propertyForDisplay(listing, language)
+    assert.match(result.title, /^Pınartepe · 5\+2 · .+/)
+    assert.equal(result.description, listing.description)
+    assert.equal(result.propertyType, 'Apartment')
+    assert.equal(result.listingType, 'Sale')
+    assert.equal(propertyForDisplay(custom, language), custom)
+  }
+  assert.equal(propertyForDisplay(null, 'en'),null)
+  assert.equal(listing.title, 'Apartment for Sale')
 })

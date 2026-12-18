@@ -1,6 +1,5 @@
-import { resolveCmsField } from './pageContentResolve.js'
 import { isUsable } from './localizedText.js'
-import { catalogueText } from './pageContentCatalogue.js'
+import { pageFieldPreview } from './pageContentCatalogue.js'
 
 /*
  * WHAT THE EDITOR SHOWS about a field's translations.
@@ -85,20 +84,15 @@ export const failureKind = (error) => (typeof error === 'string' && error ? FAIL
 const sameWording = (a, b) =>
   typeof a === 'string' && typeof b === 'string' && a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim()
 
-/**
- * Whether a field's source text is still the wording the site shipped with.
- *
- * Only then is the built-in translation known to be a translation of it. The
- * registry default is English, so a field stored in any other source language
- * is never treated as default — that cannot be shown, so it is not claimed. A
- * field that was never saved, or was emptied, shows the built-in text in every
- * language and counts as default.
- */
-export const sourceIsDefault = (def, field) => {
-  if (!field) return true
-  const source = field[field.sourceLang]
-  if (!isUsable(source)) return true
-  return field.sourceLang === 'en' && sameWording(source, def.default)
+// A legacy registry seed may no longer match the public English wording.
+// Compare what the page actually displays, including replacement of old
+// hero captions. Two-argument callers can still check a raw registry seed.
+export const sourceIsDefault = (def, field, pageKey, context) => {
+  if (!field || !isUsable(field[field.sourceLang])) return true
+  if (field.sourceLang !== 'en') return false
+  if (!pageKey) return sameWording(field.en, def.default)
+  const { text, builtIn } = pageFieldPreview(pageKey, def.key, 'en', field, context)
+  return sameWording(text, builtIn)
 }
 
 const BACKEND_TO_DISPLAY = { source: 'source', translated: 'current', manual: 'manual', unknown: 'existing', stale: 'stale' }
@@ -123,14 +117,16 @@ const BACKEND_TO_DISPLAY = { source: 'source', translated: 'current', manual: 'm
  *               automatic attempt failed
  *   retry       'allowed' | 'protected' | null — see RETRY_OPTIONS
  */
-export const describeFieldTranslations = ({ pageKey, def, field, states }) => {
+export const describeFieldTranslations = ({ pageKey, def, field, states, context }) => {
   const sourceLang = field?.sourceLang || 'en'
-  const isDefault = sourceIsDefault(def, field)
+  const isDefault = sourceIsDefault(def, field, pageKey, context)
 
   return TRANSLATION_STATUS_LANGUAGES.map((lang) => {
-    const builtIn = catalogueText(pageKey, def.key, lang)
-    const hasBuiltIn = isUsable(builtIn)
-    const stored = field ? isUsable(field[lang]) : false
+    const { text, builtIn, conditional, replaced } = pageFieldPreview(pageKey, def.key, lang, field, context)
+    // No translation is needed for an empty optional block. Once an
+    // editor supplies a source, an absent fallback really is missing.
+    const hasBuiltIn = isUsable(builtIn) || (conditional && isDefault)
+    const stored = isUsable(field?.[lang]) && !replaced
     // A field that is not stored has no backend states: its source is the
     // English default and nothing else exists.
     const backend = states?.[lang] || (lang === sourceLang ? 'source' : 'missing')
@@ -141,9 +137,8 @@ export const describeFieldTranslations = ({ pageKey, def, field, states }) => {
       else status = 'missing'
     }
 
-    // Exactly what the public page renders: stored slot, else built-in, else
-    // the source text.
-    const text = resolveCmsField(field, lang, hasBuiltIn ? builtIn : undefined) || (lang === sourceLang ? def.default : '') || ''
+    // Status reflects stored provenance. Origin describes the rendered
+    // text, which can replace a legacy caption even on an existing field.
     const origin = stored ? (lang === sourceLang ? 'source' : 'stored') : hasBuiltIn ? 'builtin' : 'source'
 
     const failure = failureKind(field?.meta?.langs?.[lang]?.error)

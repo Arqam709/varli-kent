@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useFavourites } from '../contexts/FavouritesContext'
 import { useLanguage } from '../contexts/LanguageContext'
-import { propertyTypeLabel } from '../lib/enumLabels'
+import { propertyTypeLabel, propertyForDisplay } from '../lib/enumLabels'
 import { formatPrice } from '../lib/formatPrice'
 import { listingCategory, listingFee, propertyFilterCopy } from '../lib/propertyFilters.js'
 import { C } from '../contexts/ThemeContext'
@@ -40,9 +40,10 @@ const ArrowIcon = () => (
   </svg>
 )
 
-const PropertyCard = ({ property, showFavourite = true }) => {
+const PropertyCard = ({ property: record, showFavourite = true }) => {
   const { isFavourite, toggleFavourite } = useFavourites()
   const { t, language } = useLanguage()
+  const property = propertyForDisplay(record, language)
   const copy = t.propertyCard || {}
   const fav = isFavourite(property._id)
   const candidates = [property.mainImage, ...(property.images || []), property.image].filter(Boolean)

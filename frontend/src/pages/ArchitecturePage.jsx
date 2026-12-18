@@ -16,7 +16,6 @@ import useSeo from '../lib/useSeo'
 import './interiorDesign.css'
 import './architecture.css'
 
-const showSamples = import.meta.env.DEV || import.meta.env.VITE_VERCEL_ENV === 'preview'
 
 const SECTION_ORDER = ['showroom', 'stats', 'services', 'process', 'cta']
 const DEFAULT_BANDS = {
@@ -72,7 +71,7 @@ export default function ArchitecturePage() {
   const [draft, setDraft] = useState(null)
   const brief = plotBrief(language)
   const scope = buildingGuide(language).scope
-  const metrics = architectureMetrics(language, import.meta.env.VITE_ARCHITECTURE_NUMBERS, showSamples)
+  const metrics = architectureMetrics(language, import.meta.env.VITE_ARCHITECTURE_NUMBERS, false)
   const withFigures = metrics.length > 0 && isSectionVisible('stats')
   const figuresRef = useRef(null)
   useEffect(() => {

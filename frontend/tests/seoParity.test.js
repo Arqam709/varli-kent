@@ -218,7 +218,7 @@ test('sitemap contains unique public www URLs and valid stable lastmod dates', a
   assert.ok(locations.every(location => location.startsWith('https://www.varlikent.com/')))
   assert.equal(lastmods.length, locations.length)
   assert.ok(lastmods.every(value => /^\d{4}-\d{2}-\d{2}$/.test(value)))
-  assert.ok(lastmods.every(value => value <= '2026-08-26'))
+  assert.ok(lastmods.every(value => !Number.isNaN(Date.parse(value)) && Date.parse(value) <= Date.now()))
   assert.doesNotMatch(sitemap, /localhost|onrender\.com|vercel\.app/i)
   assert.doesNotMatch(sitemap, /\/(admin|agent|settings|messages|login|register|forgot-password|reset-password|favourites)(?:<|\/)/i)
 })

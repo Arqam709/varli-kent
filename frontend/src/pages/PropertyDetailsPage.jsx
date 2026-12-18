@@ -7,7 +7,7 @@ import PropertyCard from '../components/PropertyCard'
 import { formatPrice } from '../lib/formatPrice'
 import { useLanguage } from '../contexts/LanguageContext'
 import { localizedText } from '../lib/localizedText'
-import { propertyTypeLabel, listingTypeLabel, propertyStatusLabel } from '../lib/enumLabels'
+import { propertyTypeLabel, listingTypeLabel, propertyStatusLabel, propertyForDisplay } from '../lib/enumLabels'
 import { SinglePropertyMap, isPubliclyMappable, isApproximateLocation } from '../components/PropertyMapView'
 import useSeo from '../lib/useSeo'
 import { buildPropertyJsonLd } from '../lib/propertyJsonLd'
@@ -116,11 +116,12 @@ const metaDescription = (value) => {
 
 const PropertyDetailsPage = () => {
   const { id } = useParams()
-  const [property, setProperty] = useState(null)
+  const [record, setProperty] = useState(null)
   const [similar, setSimilar] = useState([])
   const [loading, setLoading] = useState(true)
   const [activeImg, setActiveImg] = useState(0)
   const { t, language } = useLanguage()
+  const property = useMemo(() => propertyForDisplay(record, language), [record, language])
   // New namespace introduced by Wave 9c; this page had no translated strings
   // before, so only the location block below reads from it.
   const pd = t.propertyDetails || {}
@@ -368,7 +369,7 @@ const PropertyDetailsPage = () => {
                     {isVideoUrl(img) ? (
                       <video src={img} aria-label={pd.videoLabel.replace('{number}', i + 1).replace('{title}', () => property.title)} className="h-20 w-28 bg-black object-cover" muted playsInline preload="metadata" />
                     ) : (
-                      <img src={img} alt={`${property.title} — photo ${i + 1}`} className="h-20 w-28 object-cover" loading="lazy" />
+                      <img src={img} alt={`${property.title} — ${t.common.image} ${i + 1}`} className="h-20 w-28 object-cover" loading="lazy" />
                     )}
                   </button>
                 ))}
@@ -392,7 +393,7 @@ const PropertyDetailsPage = () => {
             {/* Description */}
             <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
               <h2 style={{ fontFamily: 'Cinzel, serif' }} className="text-2xl font-semibold text-[#202a36]">{pd.aboutTitle}</h2>
-              <p className="mt-4 leading-7 text-slate-600">{description || pd.defaultDescription}</p>
+              <p className="mt-4 whitespace-pre-line leading-7 text-slate-600">{description || pd.defaultDescription}</p>
 
               <div className="mt-8 grid grid-cols-2 gap-4 text-sm">
                 {[

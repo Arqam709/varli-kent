@@ -1,3 +1,4 @@
+import { companyValues } from '../lib/companyProfiles.js'
 import shared from './translations.js'
 import { extraLanguages } from './extraLanguages.js'
 import { siteDocuments } from '../lib/siteDocuments.js'
@@ -17,6 +18,10 @@ for (const [code, copy] of Object.entries(catalog)) {
       ...section, body: section.body.replace(/info@varlikent\.com/gi, 'varlikent@gmail.com'),
     })),
   }
-  catalog[code] = { ...copy, privacyPolicy, documents: siteDocuments(code, privacyPolicy) }
+  const { location, summary } = companyValues(code)
+  const aboutPage = visitorCodes.includes(code)
+    ? { ...copy.aboutPage, heroLabel: location, heroSubtext: summary }
+    : copy.aboutPage
+  catalog[code] = { ...copy, aboutPage, privacyPolicy, documents: siteDocuments(code, privacyPolicy) }
 }
 export default catalog

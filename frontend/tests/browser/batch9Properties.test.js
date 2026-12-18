@@ -8,7 +8,8 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
-import translations from '../../src/locales/translations.js'
+import translations from '../../src/locales/publicCatalog.js'
+import { propertyFilterCopy } from '../../src/lib/propertyFilters.js'
 
 let server, browser, base
 const screenshots = join(tmpdir(), 'varlikent-batch9-visuals')
@@ -202,7 +203,9 @@ for (const language of ['en', 'tr', 'ar', 'de', 'ru', 'ur']) {
     const { page, errors } = await setup(t, { language, theme })
     const pp = translations[language].propertiesPage, p = translations[language].adminPages.properties
     await expect(page.locator('html')).toHaveAttribute('dir', ['ar', 'ur'].includes(language) ? 'rtl' : 'ltr')
-    await expect(page.locator('aside [aria-controls]')).toHaveCount(23)
+    await expect(page.locator('aside [aria-controls]')).toHaveCount(24)
+    await expect(page.locator('button[aria-controls="desktop-fee-panel"]')).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.locator('button[aria-controls="desktop-heating-panel"]')).toBeVisible()
     for (const field of ['heating', 'parking']) await page.locator(`button[aria-controls="desktop-${field}-panel"]`).click()
     await expect(page.locator('button[aria-controls="desktop-heating-panel"]')).toHaveAttribute('aria-expanded', 'true')
     await expect(page.locator('button[aria-controls="desktop-parking-panel"]')).toHaveAttribute('aria-expanded', 'true')
@@ -232,13 +235,13 @@ test('all supported filter controls update requests; private maps, favourites an
   for (const button of await panel.locator('button[aria-controls]').all()) {
     if (await button.getAttribute('aria-expanded') === 'false') await button.click()
   }
-  await panel.getByRole('button', { name: 'For Rent', exact: true }).click()
+  await page.locator('.vpb-toolbar').getByRole('button', { name: 'For Rent', exact: true }).click()
   await panel.locator('#desktop-district').selectOption('Kadikoy')
   await panel.locator('#desktop-propertyType').selectOption('Villa')
   await panel.locator('#desktop-rooms-select').selectOption('2+1')
   await panel.locator('#desktop-baths-select').selectOption('2')
   const pp = translations.en.propertiesPage
-  for (const label of [pp.priceRange, pp.grossArea, pp.netArea, pp.openArea, pp.coefficient]) {
+  for (const label of [propertyFilterCopy('en').price, pp.grossArea, pp.netArea, pp.openArea, pp.coefficient]) {
     await panel.getByRole('spinbutton', { name: `${label} — ${pp.min}`, exact: true }).fill('0')
     await panel.getByRole('spinbutton', { name: `${label} — ${pp.max}`, exact: true }).fill('500')
   }
@@ -297,4 +300,38 @@ test('stale agent success cannot replace the newest list', async t => {
   await wait(650)
   await expect(agentSelect(page).locator('option[value="agent-2"]')).toHaveCount(1)
   await expect(agentSelect(page)).toHaveValue('agent-1')
+})
+
+test('category and dues filter visible results locally while the API keeps canonical repeated keys', async t => {
+  const { page, state, errors } = await setup(t, { query: '?heating=Central&heating=Floor+Heating' })
+  state.properties = [property('one', { description:'Aidat: 1.500 TL' }), property('two'), property('land', { propertyType:'Land' })]
+  await page.reload()
+  const tabs = page.locator('.vpb-categories')
+  const apiQueries = () => state.calls.filter(c => c.path === '/properties').map(c => new URLSearchParams(c.query))
+  await expect(page.getByText('Property land', { exact:true })).toBeVisible()
+  await tabs.getByRole('button', { name:'Homes' }).click()
+  await expect(page.getByText('Property land', { exact:true })).toHaveCount(0)
+  await page.locator('button[aria-controls="desktop-fee-panel"]').click()
+  await page.locator('#desktop-fee-panel input').last().fill('1500')
+  await expect(page.getByText('Property one', { exact:true })).toBeVisible()
+  await expect(page.getByText('Property two', { exact:true })).toHaveCount(0)
+  await expect.poll(() => new URL(page.url()).searchParams.get('maxFee')).toBe('1500')
+  await page.reload()
+  await expect(page.locator('#desktop-fee-panel input').last()).toHaveValue('1500')
+  await expect(page.locator('#desktop-heating-Central')).toBeChecked()
+  await expect(page.getByText('Property one', { exact:true })).toBeVisible()
+  await expect(page.getByText('Property two', { exact:true })).toHaveCount(0)
+  assert.deepEqual(apiQueries().at(-1).getAll('heating'), ['Central','Floor Heating'])
+  await tabs.getByRole('button', { name:'Land' }).click()
+  await expect(page.locator('#desktop-fee-panel, #desktop-heating-panel, #desktop-floor-panel')).toHaveCount(0)
+  await expect(page.getByText('Property land', { exact:true })).toBeVisible()
+  await expect(page.getByText('Property one', { exact:true })).toHaveCount(0)
+  assert.equal(new URL(page.url()).searchParams.toString(),'category=land')
+  await tabs.getByRole('button', { name:'Commercial' }).click()
+  await expect(page.locator('#desktop-basement-panel')).toHaveCount(1)
+  await expect(page.locator('#desktop-wellness-panel')).toHaveCount(0)
+  for (const query of apiQueries()) {
+    for (const key of ['minFee', 'maxFee', 'category']) assert.equal(query.has(key), false)
+  }
+  assert.deepEqual(errors, [])
 })

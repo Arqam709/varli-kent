@@ -3,6 +3,7 @@ import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import { Link } from 'react-router-dom'
 import 'leaflet/dist/leaflet.css'
 import L from 'leaflet'
+import { propertyForDisplay } from '../lib/enumLabels'
 import { formatPrice } from '../lib/formatPrice'
 import { useLanguage } from '../contexts/LanguageContext'
 
@@ -146,7 +147,7 @@ export default function PropertyMapView({ properties = [], labels = {} }) {
                       or Urdu, and Leaflet's popup sits outside the page's own
                       direction context. */}
                   <div className="text-sm" dir="auto">
-                    <p className="font-semibold text-[#202a36]">{p.title}</p>
+                    <p className="font-semibold text-[#202a36]">{propertyForDisplay(p, language).title}</p>
                     <p className="mt-0.5 text-xs text-slate-500">{p.district}</p>
                     <p className="mt-1 text-xs font-semibold text-[#d97706]">
                       {formatPrice(p.price, p.listingType, p.priceLabel, language)}

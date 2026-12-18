@@ -441,14 +441,22 @@ test('reset clears every filter, including the three new arrays', async () => {
   assert.ok(/setSearchParams\(\{\}\)/.test(reset), 'reset no longer clears the address bar')
 })
 
-test('one query string drives both the request and the address bar', async () => {
+test('the address bar extends the same server query with only category and monthly dues', async () => {
   const src = await propertiesPage()
 
   // Two separate serialisers would let the URL and the request disagree.
   assert.ok(/api\.get\(`\/properties\$\{queryString \? '\?' \+ queryString : ''\}`\)/.test(src),
     'the request no longer uses the shared query string')
-  assert.ok(/setSearchParams\(queryString, \{ replace: true \}\)/.test(src),
-    'the address bar no longer follows the shared query string')
+  assert.match(src, /setSearchParams\(browserQuery, \{ replace: true \}\)/)
+  const url = src.match(/const browserQuery = useMemo\(\(\) => \{([\s\S]+?)\n\s*\},/)
+  assert.ok(url, 'the browser-only fields must be derived from the API query')
+  const extend = new Function('queryString', 'category', 'minFee', 'maxFee', url[1])
+  const query = 'heating=Central&heating=Floor+Heating&floor=0&sauna=false&rooms=2%2B1'
+  assert.equal(extend(query, '', '', ''), query)
+  assert.equal(extend(query, 'homes', '0', '1500'), query + '&category=homes&minFee=0&maxFee=1500')
+  assert.equal(extend(query, 'land', '', ''), query + '&category=land')
+  const api = src.slice(src.indexOf('const queryString = useMemo'), src.indexOf('const browserQuery = useMemo'))
+  assert.doesNotMatch(api, /\b(category|minFee|maxFee)\b/, 'browser-only filters leaked into API requests')
 })
 
 /* ══════════════ WHAT WAS DELIBERATELY NOT COPIED ══════════════ */

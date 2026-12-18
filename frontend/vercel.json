@@ -32,6 +32,7 @@
     { "source": "/about", "destination": "/pages/about.html" },
     { "source": "/team", "destination": "/pages/team.html" },
     { "source": "/contact", "destination": "/pages/contact.html" },
+    { "source": "/privacy", "destination": "/pages/privacy.html" },
     {
       "source": "/(.*)",
       "destination": "/"

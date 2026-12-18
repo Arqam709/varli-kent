@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 import { chromium, expect } from '@playwright/test'
 import { createServer } from 'vite'
 import { readFile } from 'node:fs/promises'
-import translations from '../../src/locales/translations.js'
+import translations from '../../src/locales/publicCatalog.js'
 import { enquiryCopy } from '../../src/lib/enquiry.js'
 import { buildingGuide } from '../../src/lib/architectureBuild.js'
 import { serviceBrief } from '../../src/lib/serviceBrief.js'
@@ -790,7 +790,9 @@ for (const lang of LANGS) {
     }
     for (const string of aboutDefaults(lang)) assert.ok(text.includes(string), `${lang}: "${string}" is not rendered`)
     if (lang !== 'en') {
-      for (const string of aboutDefaults('en')) assert.ok(!text.includes(string), `${lang}: English "${string}" is still rendered`)
+      // Some place names (Istanbul · Beylikdüzü in German) are identical.
+      const local = aboutDefaults(lang)
+      for (const string of aboutDefaults('en').filter((item, i) => item !== local[i])) assert.ok(!text.includes(string), `${lang}: English "${string}" is still rendered`)
     }
     assert.equal(await page.title(), `${translations[lang].seo.about} | VarliKent`)
   })
@@ -846,7 +848,11 @@ for (const lang of LANGS) {
     const rendered = []
     for (const fields of [HERO_CONTENT, heroWithMeta]) {
       const { page } = await open(t, 'home', { language: lang, pageContent: { success: true, fields, sections: {} } })
-      await expect.poll(async () => (await bodyText(page)).includes(expected.label), { timeout: 60000 }).toBe(true)
+      // The fallback location may already be visible while the CMS request is pending.
+      await expect.poll(async () => {
+        const text = await bodyText(page)
+        return text.includes(expected.label) && text.includes(expected.button)
+      }, { timeout: 60000 }).toBe(true)
       const text = await bodyText(page)
       assert.ok(text.includes(expected.button), `${lang}: the hero button reads "${expected.button}"`)
       for (const leaked of ['a'.repeat(64), 'b'.repeat(64), 'sourceHash', 'errorAt', '[object Object]']) {

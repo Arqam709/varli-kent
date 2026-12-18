@@ -8,6 +8,7 @@ import api from '../lib/api'
 import { C } from '../contexts/ThemeContext'
 import useSeo from '../lib/useSeo'
 import TeamWorkPortfolio, { TeamWorkImageDialog } from '../components/TeamWorkPortfolio'
+import { studioPortfolioText } from '../lib/studioPortfolio.js'
 import { teamWorkView } from '../lib/teamWork'
 import { memberInitials, companyValues } from '../lib/companyProfiles.js'
 import { linkedWorkId, selectedProjects, profileField } from '../lib/memberLinks.js'
@@ -25,7 +26,7 @@ const fadeUp = {
 }
 
 // The team API requires a non-empty title even for a name-only card.
-const hideTitle = member => editableText(member.role).trim() === 'Varlı Kent'
+const hideTitle = member => !profileField(member, 'role', 'tr', editableText(member.role))
 
 function Portrait({ member, original, image }) {
   const [failed, setFailed] = useState(false)
@@ -60,7 +61,7 @@ function MemberModal({ member, onClose, t, language }) {
 
   const role = profileField(member, 'role', language)
   const bio = profileField(member, 'bio', language)
-  const longBio = loc(member.longBio)
+  const longBio = studioPortfolioText(member.longBio, language, loc(member.longBio))
 
   // The secondary photo is the profile portrait when one exists, otherwise
   // the card photo. Never a placeholder URL — a member with neither gets the
@@ -345,19 +346,6 @@ export default function TeamPage() {
           <MemberModal member={selectedMember} onClose={() => setSelected(null)} t={t} language={language} />
         )}
       </AnimatePresence>
-
-      <GoldDivider />
-
-      {/* ── Bottom CTA strip ── */}
-      <section className="py-16 px-6 text-center" style={{ backgroundColor: '#161614' }}>
-        <p style={{ color: 'rgba(246,243,237,0.74)', letterSpacing: '0.4em', fontSize: '0.6rem', textTransform: 'uppercase' }}>
-          Varlı Kent
-        </p>
-        <p className="mt-3 text-sm" style={{ fontFamily: 'Cinzel, serif', color: 'rgba(246,243,237,0.78)' }}>
-          {['architecture', 'construction', 'realestate'].map(key => t.services?.items?.[key]?.label).filter(Boolean).join(' · ')}
-        </p>
-      </section>
-
     </div>
   )
 }

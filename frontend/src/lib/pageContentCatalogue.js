@@ -1,24 +1,17 @@
-import translations from '../locales/translations.js'
+import translations from '../locales/publicCatalog.js'
+import { buildingGuide } from './architectureBuild.js'
+import { studioPage } from './interiorStudio.js'
+import { enquiryCopy, revisedCopy } from './enquiry.js'
+import { homeExamples } from './homeExamples.js'
+import { companyStats } from './aboutContent.js'
+import { homeUI } from './homeUI.js'
+import { isListingPlatform } from './homeShowcase.js'
+import { resolveCmsField } from './pageContentResolve.js'
+import { isUsable } from './localizedText.js'
 
-/*
- * PAGE CONTENT ↔ CATALOGUE — where each CMS text field's built-in wording lives.
- *
- * A public page reads a field as `cms('heroLabel', t.hero.label)`: the stored
- * value for the visitor's language if there is one, otherwise the catalogue
- * translation named in the second argument. That second argument is written
- * in each page component, so nothing else could know what a visitor falls back
- * to. This table states it once, as a path into translations.js:
- *
- *   home.heroLabel            → 'hero.label'
- *   architecture.service1Title → 'architecturePage.services.0.title'
- *
- * It exists for the Page Content editor, which shows the admin what visitors
- * of each language currently see. It changes nothing about how a page renders.
- *
- * It must stay in step with the pages. tests/pageContentTranslationStatus.test.js
- * re-reads every page's cms() calls and fails if a path here disagrees, or if a
- * registry text field has no entry.
- */
+// The registry describes the editable fields and their historical English
+// seeds. This map identifies each field's translation slot. Some pages now
+// derive their wording from a service guide or another published record.
 export const PAGE_CONTENT_CATALOGUE_PATHS = {
   home: {
     heroLabel: 'hero.label',
@@ -207,13 +200,78 @@ export const PAGE_CONTENT_CATALOGUE_PATHS = {
   },
 }
 
-/**
- * The built-in text for a field in a language, or '' when the catalogue has
- * none. Never throws: an unknown page, field or language is simply ''.
- */
-export const catalogueText = (pageKey, fieldKey, language) => {
-  const path = PAGE_CONTENT_CATALOGUE_PATHS[pageKey]?.[fieldKey]
-  if (!path) return ''
-  const value = path.split('.').reduce((node, key) => (node == null ? node : node[key]), translations[language])
-  return typeof value === 'string' ? value : ''
+// Apply exactly the replacements used after cms() in HomePage. A translated
+// or manually edited value other than the old captions passes through intact.
+function homeCaption(key, value, t, language) {
+  const copy = enquiryCopy[language] || enquiryCopy.en
+  switch (key) {
+    case 'heroHeading1': return revisedCopy(value, copy.heading[0], t.hero.heading1, 'Tasarlıyoruz, İnşa Ediyoruz')
+    case 'heroHeading2': return revisedCopy(value, copy.heading[1], t.hero.heading2)
+    case 'heroHeading3': return revisedCopy(value, copy.heading[2], t.hero.heading3)
+    case 'heroLabel': return revisedCopy(value, 'İstanbul · Beylikdüzü', t.hero.label)
+    case 'heroCtaPrimary': return revisedCopy(value, t.constructionPage.ctaPrimary, t.hero.ctaPrimary, 'Hizmetleri Keşfedin', 'Explore Services')
+    case 'ctaBrowse': return revisedCopy(value, t.constructionPage.ctaPrimary, t.cta.browse, 'Explore Services')
+    case 'trustHeading': return revisedCopy(value, '', t.trust.heading)
+    case 'trustBody': return revisedCopy(value, '', t.trust.body)
+    default: return value
+  }
 }
+
+// Optional data comes from public records, never from the editor's unsaved
+// form values. With no such record, avoid inventing a stat or project title.
+export function pageFieldPreview(page, key, language, field, context = {}) {
+  const t = translations[language]
+  const path = PAGE_CONTENT_CATALOGUE_PATHS[page]?.[key]
+  if (!t || typeof path !== 'string') {
+    return { text: resolveCmsField(field, language, '') || '', builtIn: '', conditional: false, replaced: false }
+  }
+
+  const [group, ...parts] = path.split('.')
+  let section = t[group]
+  if (page === 'renovation') section = studioPage(section, language, 'renovation')
+  if (page === 'interior-design') section = studioPage(section, language, 'interior')
+  let fallback = parts.reduce((node, part) => node?.[part], section)
+  let conditional = false
+  let bypass = false
+
+  if (page === 'architecture' && parts[0] === 'services') {
+    const column = parts[2] === 'title' ? 0 : 1
+    fallback = buildingGuide(language).scope?.[parts[1]]?.[column] ?? fallback
+  }
+  if (page === 'construction') {
+    if (key === 'viewerDesc') fallback = buildingGuide(language).intro
+    if (key === 'showroomLabel') fallback = resolveCmsField(context.fields?.progressLabel, language, section.progressLabel)
+    if (key === 'showroomHeading') {
+      conditional = true
+      fallback = context.project?.name || ''
+    }
+  }
+  if (page === 'home') {
+    if (key === 'projectsViewAll') fallback = homeExamples(language).more
+    if (key === 'trustHeading' || key === 'trustBody') {
+      conditional = true
+      fallback = ''
+    }
+    if (group === 'stats') {
+      conditional = true
+      const metrics = companyStats(context.about, language, t.aboutPage.stats)
+      fallback = metrics[Number(key.slice(-1)) - 1]?.label || ''
+    }
+    if (key === 'partnersLabel' && context.partners?.length) {
+      const platforms = context.partners.filter(isListingPlatform)
+      bypass = platforms.length === context.partners.length
+      if (bypass) fallback = t.homeExtras.platforms
+      else if (platforms.length) fallback = homeUI(language).partnersAndPlatforms
+    }
+  }
+
+  const format = value => page === 'home' ? homeCaption(key, value, t, language) : value
+  const builtIn = format(fallback) || ''
+  const saved = bypass ? fallback : resolveCmsField(field, language, fallback)
+  const text = format(saved) || ''
+  const replaced = isUsable(field?.[language]) && (bypass || text !== saved)
+  return { text, builtIn, conditional, replaced }
+}
+
+export const catalogueText = (page, key, language, context) =>
+  pageFieldPreview(page, key, language, undefined, context).builtIn

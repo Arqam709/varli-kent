@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { publicPageHeads } from '../scripts/routeHeads.mjs'
 import { SITE_URL, serviceMeta } from '../src/lib/serviceMeta.js'
-import t from '../src/locales/translations.js'
+import t, { visitorCodes } from '../src/locales/publicCatalog.js'
 
 const text = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8')
 const index = text('index.html').replace('/src/main.jsx', '/assets/app-example.js')
@@ -13,8 +13,10 @@ publicPageHeads.generateBundle.handler.call({
   emitFile: file => pages.set('/' + file.fileName, file.source),
 }, {}, { 'index.html': { source: index } })
 
-test('public metadata targets exactly eight existing routes and preserves the app fallback', () => {
-  const expected = ['/about', '/architecture', '/construction', '/contact', '/interior-design', '/properties', '/renovation', '/team']
+test('public metadata matches the sitemap, including privacy, and preserves the app fallback', () => {
+  const expected = ['/about', '/architecture', '/construction', '/contact', '/interior-design', '/privacy', '/properties', '/renovation', '/team']
+  const urls = [...text('public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1])
+  assert.deepEqual(urls.sort(), ['/', ...expected].map(path => SITE_URL + path))
   assert.deepEqual(rules.slice(0, -1).map(rule => rule.source).sort(), expected)
   assert.deepEqual(rules.at(-1), { source: '/(.*)', destination: '/' })
   assert.equal(pages.size, expected.length)
@@ -34,6 +36,7 @@ test('public metadata targets exactly eight existing routes and preserves the ap
     for (const name of ['og:title', 'twitter:title']) assert.ok(html.includes('"' + name + '" content="' + title + '"'))
     assert.equal(html.split('<body>')[1], index.split('<body>')[1])
     assert.equal(html.match(/<title>/g).length, 1)
+    assert.doesNotMatch(html, /hreflang|FAQPage|undefined/)
   }
 })
 
@@ -46,9 +49,40 @@ test('the four static covers match the runtime services, with localized CMS over
     assert.equal(jsonLd.description, 'Yeni açıklama')
     assert.equal(jsonLd.url, SITE_URL + '/' + slug)
     assert.equal(jsonLd.image, image)
+    const data = html.match(/<script type="application\/ld\+json" id="vk-page-jsonld">([^<]+)<\/script>/)
+    const page = t.tr[(slug === 'interior-design' ? 'interior' : slug) + 'Page']
+    const service = JSON.parse(data[1])
+    assert.deepEqual(service, serviceMeta(slug, page.h1, page.subtitle).jsonLd)
+    assert.equal(service.provider['@id'], SITE_URL + '/#office')
+    assert.deepEqual(service.areaServed, ['Beylikdüzü', 'Büyükçekmece', 'İstanbul'])
+    assert.equal(html.match(/id="vk-page-jsonld"/g).length, 1)
     assert.ok(html.includes('property="og:image" content="' + image + '"'))
     assert.ok(html.includes('name="twitter:image" content="' + image + '"'))
     assert.ok(!html.includes('og:image:width') && !html.includes('og:image:height'))
     assert.equal(readFileSync(new URL('../public' + new URL(image).pathname, import.meta.url)).toString('ascii', 8, 12), 'WEBP')
   }
+})
+
+test('public business metadata names the actual office without publishing example ratings', () => {
+  const office = JSON.parse(index.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1])
+  assert.equal(office['@type'], 'LocalBusiness')
+  assert.equal(office['@id'], SITE_URL + '/#office')
+  assert.equal(office.email, 'varlikent@gmail.com')
+  assert.equal(office.telephone, '+905331664910')
+  assert.equal(office.address.postalCode, '34528')
+  assert.match(office.address.streetAddress, /Gürpınar.*Tevfik Fikret.*Violet.*20C/)
+  assert.equal(office.address.addressLocality, 'Beylikdüzü')
+  assert.equal(office.address.addressRegion, 'İstanbul')
+  assert.doesNotMatch(index, /aggregateRating|reviewCount|hreflang/)
+})
+
+test('the visitor catalogue uses the same location in About headings and metadata', () => {
+  for (const code of visitorCodes) {
+    const { seo, seoDescriptions, aboutPage } = t[code]
+    assert.doesNotMatch([seo.about, seoDescriptions.about, aboutPage.heroLabel].join(' '), /Gürpınar|Гюрпынар|غوربينار/)
+    assert.doesNotMatch(seo.privacy, /Varl[ıi] ?Kent/i)
+  }
+  assert.equal(t.tr.aboutPage.heroLabel, 'İstanbul · Beylikdüzü')
+  assert.ok(t.tr.seo.contact.endsWith(t.tr.aboutPage.heroLabel))
+  assert.match(t.tr.seoDescriptions.contact, /Gürpınar/)
 })

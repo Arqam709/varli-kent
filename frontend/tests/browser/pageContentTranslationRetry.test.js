@@ -87,14 +87,14 @@ const INTERNAL = [/[0-9a-f]{64}/, /sourceHash/, /\bmeta\b/, /"from"/, /provider_
 const RETRY_PATH = /^\/page-content\/home\/fields\/([^/]+)\/translations\/([^/]+)\/retry$/
 
 const HERO = {
-  heroLabel: { en: 'Istanbul · Architecture · Construction · Real Estate', tr: 'İstanbul · Mimarlık · İnşaat · Gayrimenkul', ar: 'إسطنبول · معمار · إنشاء · عقارات', de: 'Istanbul · Architektur · Bau · Immobilien', ru: 'Стамбул · Архитектура · Строительство · Недвижимость', ur: 'استنبول · تعمیراتی ڈیزائن · تعمیرات · جائیداد' },
-  heroCtaPrimary: { en: 'Explore Services', tr: 'Hizmetleri Keşfedin', ar: 'استكشف الخدمات', de: 'Leistungen entdecken', ru: 'Изучить услуги', ur: 'خدمات دیکھیں' },
+  heroLabel: { en: 'Our Istanbul team', tr: 'İstanbul ekibimiz', ar: 'فريقنا في إسطنبول', de: 'Unser Team in Istanbul', ru: 'Наша команда в Стамбуле', ur: 'استنبول میں ہماری ٹیم' },
+  heroCtaPrimary: { en: 'Explore Services', tr: 'Çalışmalarımızı inceleyin', ar: 'شاهد مشاريعنا', de: 'Leistungen entdecken', ru: 'Изучить услуги', ur: 'خدمات دیکھیں' },
 }
-// The homepage as production holds it: English defaults with no metadata, and
+// A homepage using current public defaults: English defaults with no metadata, and
 // two hero fields with five hand-written translations each.
 const productionHome = () => {
   const fields = {}
-  for (const def of HOME_TEXT) fields[def.key] = { type: 'text', sourceLang: 'en', en: def.default, verified: false }
+  for (const def of HOME_TEXT) fields[def.key] = { type: 'text', sourceLang: 'en', en: catalogueText('home', def.key, 'en'), verified: false }
   fields.heroHeading1.en = 'We Design, Build\n'
   for (const [key, values] of Object.entries(HERO)) fields[key] = { type: 'text', sourceLang: 'en', ...values, verified: false }
   fields.heroImage = { type: 'image', url: '/images/hero-villa.jpg.png' }
@@ -437,17 +437,16 @@ test('Needs attention → Retry → Current: a language with nothing stored gets
 })
 
 test('Missing → Retry → Current', async (t) => {
-  // Every registered field has built-in text, so "Missing" cannot arise on the
-  // real site today. In THIS browser only, the secondary button's built-in
-  // text is taken away, which is what makes its languages Missing.
+  // Simulate a missing fallback for this one field. Exercise the same
+  // preview resolver and stored-language precedence as a real visitor.
   let patched = false
   const patchModule = {
     match: /\/src\/lib\/pageContentCatalogue\.js$/,
     transform: (code) => {
-      assert.ok(code.includes('export const catalogueText = '), 'the catalogue module changed shape')
+      const marker = 'const builtIn = format(fallback)'
+      assert.ok(code.includes(marker), 'the catalogue module changed shape')
       patched = true
-      return `${code.replace('export const catalogueText = ', 'const builtInText = ')}
-export const catalogueText = (pageKey, fieldKey, language) => (fieldKey === 'heroCtaSecondary' ? '' : builtInText(pageKey, fieldKey, language))\n`
+      return code.replace(marker, "if (key === 'heroCtaSecondary') fallback = ''\n  " + marker)
     },
   }
   const fields = productionHome()

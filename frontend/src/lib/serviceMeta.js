@@ -9,12 +9,13 @@ export function serviceMeta(slug, name, description) {
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'Service',
+      '@id': SITE_URL + '/' + slug + '#service',
       name,
       description,
       url: SITE_URL + '/' + slug,
       image,
-      provider: { '@type': 'Organization', name: 'Varlı Kent', url: SITE_URL + '/' },
-      areaServed: ['Beylikdüzü', 'Büyükçekmece'],
+      provider: { '@id': SITE_URL + '/#office', name: 'Varlı Kent', url: SITE_URL + '/' },
+      areaServed: ['Beylikdüzü', 'Büyükçekmece', 'İstanbul'],
     },
   }
 }

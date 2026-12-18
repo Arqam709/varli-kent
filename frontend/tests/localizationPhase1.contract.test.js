@@ -215,7 +215,7 @@ test('studioPalette in de/ru/ur kept the complete block: every English key is pr
 
 // ── 9. Dates follow the site's language, not the browser's ─────────────────
 test('localeFor maps every interface language, and unknown codes to English', () => {
-  assert.deepEqual(APP_LOCALES, { en: 'en-US', tr: 'tr-TR', ar: 'ar', de: 'de-DE', ru: 'ru-RU', ur: 'ur-PK' })
+  assert.deepEqual(APP_LOCALES, { en: 'en-US', tr: 'tr-TR', ar: 'ar', de: 'de-DE', ru: 'ru-RU', ur: 'ur-PK', es: 'es-ES', ja: 'ja-JP', zh: 'zh-CN' })
   for (const lang of LANGS) assert.equal(localeFor(lang), APP_LOCALES[lang])
   assert.equal(localeFor('xx'), 'en-US')
   assert.equal(localeFor(undefined), 'en-US')

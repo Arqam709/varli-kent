@@ -526,8 +526,8 @@ test('Phase C1: the editor reads the protected endpoint first and falls back to 
 
   // What is shown comes from what is stored — never from what is being typed.
   const derive = src.slice(src.indexOf('const translations = useMemo('), src.indexOf('const announceSave = '))
-  assert.match(derive, /describeFieldTranslations\(\{ pageKey, def, field: stored\.fields\[def\.key\], states: stored\.states\[def\.key\] \}\)/)
-  assert.match(derive, /\}, \[stored, pageKey\]\)/)
+  assert.match(derive, /describeFieldTranslations\(\{ pageKey, def, field: stored\.fields\[def\.key\], states: stored\.states\[def\.key\], context: \{ \.\.\.previewData, fields: stored\.fields \} \}\)/)
+  assert.match(derive, /\}, \[stored, pageKey, previewData\]\)/)
   assert.equal(/\bvalues\b/.test(derive), false)
 })
 

@@ -42,3 +42,24 @@ export const propertyTypeLabel = (value, language) => enumLabel('propertyType', 
 export const listingTypeLabel = (value, language) => enumLabel('listingType', value, language)
 export const propertyStatusLabel = (value, language) => enumLabel('propertyStatus', value, language)
 export const contactStatusLabel = (value, language) => enumLabel('contactStatus', value, language)
+
+// Some imported listings use the exact English system heading “Apartment
+// for Sale”. Only adapt this template. Preserve any custom editorial wording.
+export function propertyForDisplay(record, language) {
+  if (!record || !PROPERTY_TYPES.includes(record.propertyType) || !LISTING_TYPES.includes(record.listingType)) return record
+  const { title, propertyType, listingType, address, rooms } = record
+  if (typeof title !== 'string' || title.trim().toLowerCase() !== `${propertyType} for ${listingType}`.toLowerCase()) return record
+  const type = propertyTypeLabel(propertyType, language)
+  const deal = listingTypeLabel(listingType, language)
+  let label = type + ' ' + deal.charAt(0).toLowerCase() + deal.slice(1)
+  if (language === 'tr') label = deal + ' ' + type
+  if (language === 'zh' || language === 'ja') label = deal + type
+  const place = typeof address === 'string' && / Neighborhood$/i.test(address)
+    ? address.replace(/ Neighborhood$/i, '').trim()
+    : ''
+  return {
+    ...record,
+    title: [place, /^\d+(?:\.\d+)?\+\d+$/.test(rooms) && rooms, label].filter(Boolean).join(' · '),
+    address: place && language !== 'en' ? (language === 'tr' ? place + ' Mahallesi' : place) : address,
+  }
+}

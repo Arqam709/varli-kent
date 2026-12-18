@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import api from '../lib/api'
+import { isAboutDefault, isStatement, setStatement, statementFields } from '../lib/aboutContent.js'
 import AdminLayout from '../components/AdminLayout'
 import { useLanguage } from '../contexts/LanguageContext'
 import { localizedText } from '../lib/localizedText'
@@ -78,7 +79,7 @@ const emptyMember = { name: '', role: '', avatar: '', order: 0 }
 const emptyStat = { value: '', label: '', order: 0 }
 
 const AdminAbout = () => {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const p = t.adminPages?.about || {}
   const c = t.adminPages?.common || {}
   const [form, setForm] = useState(null)
@@ -102,10 +103,10 @@ const AdminAbout = () => {
         teamHeading: editable(a.teamHeading),
         stats: a.stats?.length
           ? a.stats.map(st => ({ ...st, label: editable(st.label) }))
-          : [{ value: '10+', label: 'Years Experience', order: 0 }],
+          : [],
         team: a.team?.length
           ? a.team.map(m => ({ ...m, role: editable(m.role) }))
-          : [emptyMember],
+          : [],
         contentBlocks: a.contentBlocks?.length
           ? a.contentBlocks.map(b => ({
               ...b,
@@ -153,6 +154,20 @@ const AdminAbout = () => {
     return { ...f, contentBlocks: blocks }
   })
 
+  const fields = statementFields(form?.contentBlocks, language)
+  const statementInput = ({ key, label, source, defaultText }) => (
+    <label className="block" key={key}>
+      <span className={labelCls}>{label}</span>
+      <textarea rows={key === 'priorities' ? 3 : 5} className={inputCls}
+        dir="auto" placeholder={defaultText} value={source}
+        onChange={event => {
+          const text = event.target.value
+          setForm(current => ({ ...current, contentBlocks: setStatement(current.contentBlocks, key, text, language) }))
+        }} />
+    </label>
+  )
+  const editableField = key => isAboutDefault(key, form[key]) ? '' : form[key]
+
   const handleSave = async (e) => {
     e.preventDefault()
     setSaving(true); setError(''); setSaved(false)
@@ -194,37 +209,42 @@ const AdminAbout = () => {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className={labelCls}>{p.labelAbove || 'Label (above heading)'}</label>
-              <input className={inputCls} value={form.heroLabel} onChange={e => set('heroLabel', e.target.value)} />
+              <input className={inputCls} placeholder={t.aboutPage.heroLabel} value={editableField('heroLabel')} onChange={e => set('heroLabel', e.target.value)} />
             </div>
             <div>
               <label className={labelCls}>{p.heading || 'Heading'}</label>
-              <input className={inputCls} value={form.heroHeading} onChange={e => set('heroHeading', e.target.value)} />
+              <input className={inputCls} placeholder={t.aboutPage.heroHeading} value={editableField('heroHeading')} onChange={e => set('heroHeading', e.target.value)} />
             </div>
           </div>
           <div>
             <label className={labelCls}>{p.subtext || 'Subtext'}</label>
-            <textarea className={inputCls} rows={2} value={form.heroSubtext} onChange={e => set('heroSubtext', e.target.value)} />
+            <textarea className={inputCls} rows={2} placeholder={t.aboutPage.heroSubtext} value={editableField('heroSubtext')} onChange={e => set('heroSubtext', e.target.value)} />
           </div>
         </Section>
 
-        <Section title={p.missionSection || 'Mission Section'}>
+        <Section title={fields[0].label + ' · ' + fields[1].label}>
+          {fields.slice(0, 2).map(statementInput)}
+        </Section>
+
+        <Section title={t.aboutPage.missionLabel}>
+          {statementInput(fields[2])}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className={labelCls}>{p.labelAbove || 'Label'}</label>
-              <input className={inputCls} value={form.missionLabel} onChange={e => set('missionLabel', e.target.value)} />
+              <input className={inputCls} placeholder={t.aboutPage.missionLabel} value={editableField('missionLabel')} onChange={e => set('missionLabel', e.target.value)} />
             </div>
             <div>
               <label className={labelCls}>{p.heading || 'Heading'}</label>
-              <input className={inputCls} value={form.missionHeading} onChange={e => set('missionHeading', e.target.value)} />
+              <input className={inputCls} placeholder={t.aboutPage.missionHeading} value={editableField('missionHeading')} onChange={e => set('missionHeading', e.target.value)} />
             </div>
           </div>
           <div>
             <label className={labelCls}>{p.paragraph1 || 'Paragraph 1'}</label>
-            <textarea className={inputCls} rows={3} value={form.missionParagraph1} onChange={e => set('missionParagraph1', e.target.value)} />
+            <textarea className={inputCls} rows={3} placeholder={t.aboutPage.missionParagraph1} value={editableField('missionParagraph1')} onChange={e => set('missionParagraph1', e.target.value)} />
           </div>
           <div>
             <label className={labelCls}>{p.paragraph2 || 'Paragraph 2'}</label>
-            <textarea className={inputCls} rows={3} value={form.missionParagraph2} onChange={e => set('missionParagraph2', e.target.value)} />
+            <textarea className={inputCls} rows={3} placeholder={t.aboutPage.missionParagraph2} value={editableField('missionParagraph2')} onChange={e => set('missionParagraph2', e.target.value)} />
           </div>
           <UploadField label={p.sectionImage || 'Section Image'} value={form.missionImage} onChange={v => set('missionImage', v)} />
         </Section>
@@ -232,7 +252,7 @@ const AdminAbout = () => {
         <Section title={p.additionalSections || 'Additional Content Sections'}>
           <p className="text-xs text-slate-400 -mt-2">{p.additionalSectionsHint || 'Add extra heading + paragraph blocks. Each can have an optional image (left or right). They auto-layout on the About page.'}</p>
           <div className="space-y-6">
-            {form.contentBlocks.map((block, bi) => (
+            {form.contentBlocks.map((block, bi) => isStatement(block) ? null : (
               <div key={bi} className="rounded-xl border border-slate-100 bg-slate-50 p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-widest text-slate-400">{p.sectionNum || 'Section'} {bi + 1}</span>
@@ -305,11 +325,11 @@ const AdminAbout = () => {
           <div className="grid gap-4 sm:grid-cols-2 mb-4">
             <div>
               <label className={labelCls}>{p.sectionLabel || 'Section Label'}</label>
-              <input className={inputCls} value={form.teamLabel} onChange={e => set('teamLabel', e.target.value)} />
+              <input className={inputCls} placeholder={t.aboutPage.teamLabel} value={editableField('teamLabel')} onChange={e => set('teamLabel', e.target.value)} />
             </div>
             <div>
               <label className={labelCls}>{p.sectionHeading || 'Section Heading'}</label>
-              <input className={inputCls} value={form.teamHeading} onChange={e => set('teamHeading', e.target.value)} />
+              <input className={inputCls} placeholder={t.aboutPage.teamHeading} value={editableField('teamHeading')} onChange={e => set('teamHeading', e.target.value)} />
             </div>
           </div>
           <div className="space-y-4">

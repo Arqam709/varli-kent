@@ -1,3 +1,4 @@
+import { galleryText } from './galleryCopy.js'
 import { editableText, localizedText } from './localizedText.js'
 
 // Gallery records are ordered individual media. Matching their original title
@@ -8,9 +9,9 @@ export function workProjects(images, language, fallbackTitle = '') {
   for (const item of Array.isArray(images) ? images : []) {
     if (item?.visible === false || typeof item?.url !== 'string' || !item.url.trim()) continue
     const source = editableText(item.title).trim().normalize('NFC')
-    const title = localizedText(item.title, language).trim()
-    const caption = localizedText(item.caption, language).trim()
-    const detailText = localizedText(item.detailText, language).trim()
+    const title = galleryText(item.title, language, localizedText(item.title, language)).trim()
+    const caption = galleryText(item.caption, language, localizedText(item.caption, language)).trim()
+    const detailText = galleryText(item.detailText, language, localizedText(item.detailText, language)).trim()
     const service = item.serviceType || item.service || ''
     const key = source ? JSON.stringify([service, source]) : Symbol()
     const slide = {

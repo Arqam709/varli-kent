@@ -7,6 +7,7 @@ import { editableText } from '../lib/localizedText'
 import { buildSavePayload, isEmptyPayload } from '../lib/pageContentResolve'
 import { pageContentFieldLabel, pageContentPageLabel, pageContentSectionTitle } from '../lib/pageContentAdminLabels'
 import { summarizeSaveReport, languageList } from '../lib/pageContentSaveReport'
+import { catalogueText } from '../lib/pageContentCatalogue.js'
 import { describeFieldTranslations } from '../lib/pageContentTranslationStatus'
 import { FieldTranslationStatus, PageTranslationSummary } from '../components/PageContentTranslationStatus'
 import { useLanguage } from '../contexts/LanguageContext'
@@ -239,6 +240,26 @@ const AdminPageContent = () => {
    * status display — the form's values and baseline never come from here.
    */
   const [stored, setStored] = useState(null)
+  // Resolve the few cross-page labels separately. These requests never
+  // block editing or overwrite form values, even when another page opens.
+  const [previewData, setPreviewData] = useState({})
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    const read = (path, key, select) => {
+      api.get(path, { signal }).then(({ data }) => {
+        if (!signal.aborted) setPreviewData(prev => ({ ...prev, [key]: select(data) }))
+      }).catch(() => {})
+    }
+    setPreviewData({})
+    if (pageKey === 'home') {
+      read('/about', 'about', data => data?.about)
+      read('/partners', 'partners', data => (data?.partners || []).filter(p => p?.visible !== false && p?.name))
+    } else if (pageKey === 'construction') {
+      read('/projects/featured', 'project', data => data?.project)
+    }
+    return () => controller.abort()
+  }, [pageKey])
   /*
    * The retries in flight, as "page|field|lang". The ref is the guard — it is
    * current the instant a click lands, so a double click cannot start a second
@@ -293,6 +314,9 @@ const AdminPageContent = () => {
     setStored(null)
 
     const fallback = defaultValues(key)
+    for (const def of allFieldDefs(key)) {
+      if (def.type !== 'image') fallback[def.key] = catalogueText(key, def.key, 'en')
+    }
     setValues(fallback)
     setSections({})
     // Switching pages resets the baseline too, so one page's edits can never
@@ -323,7 +347,7 @@ const AdminPageContent = () => {
         if (!field) continue
 
         const value = def.type === 'image' ? field.url : editableText(field)
-        // An empty stored value keeps the registry default in the box rather
+        // An empty stored value keeps the public default in the box rather
         // than blanking it — the admin can still clear it deliberately.
         if (typeof value === 'string' && value !== '') merged[def.key] = value
       }
@@ -337,7 +361,7 @@ const AdminPageContent = () => {
       setStored(states ? { fields, states } : null)
     } catch {
       // Everything below still shows the real current site copy from the
-      // registry, so the editor stays usable and honest about why.
+      // public catalogue even without a successful API response.
       if (ticket === loadTicket.current) setLoadFailed(true)
     } finally {
       if (ticket === loadTicket.current) setLoading(false)
@@ -398,10 +422,10 @@ const AdminPageContent = () => {
     const rows = {}
     for (const def of allFieldDefs(pageKey)) {
       if (def.type === 'image') continue
-      rows[def.key] = describeFieldTranslations({ pageKey, def, field: stored.fields[def.key], states: stored.states[def.key] })
+      rows[def.key] = describeFieldTranslations({ pageKey, def, field: stored.fields[def.key], states: stored.states[def.key], context: { ...previewData, fields: stored.fields } })
     }
     return rows
-  }, [stored, pageKey])
+  }, [stored, pageKey, previewData])
 
   /*
    * Says what the server reported — nothing more. The source edit is saved in

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { editableText } from '../lib/localizedText'
 import { companyPeople, companyValues } from '../lib/companyProfiles.js'
-import { linkedWorkId, projectImageLink } from '../lib/memberLinks.js'
+import { linkedWorkId, projectImageLink, profileField } from '../lib/memberLinks.js'
 import { useProfileProjects } from './useProfileProjects'
 import { nextOrder, orderInputValue } from '../lib/displayOrder'
 import { toast } from 'react-toastify'
@@ -427,6 +427,14 @@ const AdminTeam = () => {
               {/* A normal div owns flex scrolling; fieldset has special intrinsic sizing. */}
               <div data-testid="team-modal-body" className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
               <fieldset disabled={busy} className="min-w-0 space-y-4 px-6 py-5">
+              {modal !== 'create' && (profileField(modal, 'role', language) !== editableText(modal.role) ||
+                (!editableText(modal.bio) && profileField(modal, 'bio', language))) && (
+                <div className="rounded-lg border border-slate-200 p-3 space-y-1">
+                  <p className={labelCls}>{t.teamPage?.viewProfile}</p>
+                  <p className="text-sm font-semibold">{profileField(modal, 'role', language)}</p>
+                  <p className="text-sm text-slate-600">{profileField(modal, 'bio', language)}</p>
+                </div>
+              )}
               {modal === 'create' && !form.name && !form.role && !form.bio && templates.length > 0 && (
                 <label className={labelCls}>
                   {copy.shortcuts}

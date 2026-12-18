@@ -296,7 +296,7 @@ test('exact listing: map, gallery, agent, favourites and virtual tour', async (t
   await expect(page.getByText('Agent Ayse', { exact: true })).toBeVisible()
   const main = page.locator('img.h-96')
   await expect(main).toHaveAttribute('src', IMAGES[0])
-  await page.getByRole('button').filter({ has: page.getByAltText('Bosphorus View Flat — photo 2') }).click()
+  await page.getByRole('button').filter({ has: page.getByAltText(`Bosphorus View Flat — ${translations.en.common.image} 2`) }).click()
   await expect(main).toHaveAttribute('src', IMAGES[1])
   await expect(page.locator('.vk-scroll-gold.overflow-x-auto')).toHaveCSS('scrollbar-width', 'thin')
   await expect(page.getByRole('link', { name: pd.viewVirtualTour })).toHaveAttribute('href', 'https://my.matterport.com/show/?m=fixture')

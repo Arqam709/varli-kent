@@ -83,16 +83,16 @@ const adminResponse = (fields, sections = {}) => ({
   translationStates: Object.fromEntries(Object.entries(fields).filter(([, f]) => f.type === 'text').map(([key, f]) => [key, translationStatesOf(f)])),
 })
 
-// The homepage as production holds it today: every text field is its English
+// A homepage using current public defaults: every text field is its English
 // default with no other language stored and no metadata — except the two hero
 // fields an admin edited, which carry five hand-written translations each.
 const HERO = {
-  heroLabel: { en: 'Istanbul · Architecture · Construction · Real Estate', tr: 'İstanbul · Mimarlık · İnşaat · Gayrimenkul', ar: 'إسطنبول · معمار · إنشاء · عقارات', de: 'Istanbul · Architektur · Bau · Immobilien', ru: 'Стамбул · Архитектура · Строительство · Недвижимость', ur: 'استنبول · تعمیراتی ڈیزائن · تعمیرات · جائیداد' },
-  heroCtaPrimary: { en: 'Explore Services', tr: 'Hizmetleri Keşfedin', ar: 'استكشف الخدمات', de: 'Leistungen entdecken', ru: 'Изучить услуги', ur: 'خدمات دیکھیں' },
+  heroLabel: { en: 'Our Istanbul team', tr: 'İstanbul ekibimiz', ar: 'فريقنا في إسطنبول', de: 'Unser Team in Istanbul', ru: 'Наша команда в Стамбуле', ur: 'استنبول میں ہماری ٹیم' },
+  heroCtaPrimary: { en: 'Explore Services', tr: 'Çalışmalarımızı inceleyin', ar: 'شاهد مشاريعنا', de: 'Leistungen entdecken', ru: 'Изучить услуги', ur: 'خدمات دیکھیں' },
 }
 const productionHome = () => {
   const fields = {}
-  for (const def of HOME_TEXT) fields[def.key] = { type: 'text', sourceLang: 'en', en: def.default, verified: false }
+  for (const def of HOME_TEXT) fields[def.key] = { type: 'text', sourceLang: 'en', en: catalogueText('home', def.key, 'en'), verified: false }
   // Exactly as stored: this one ends with a newline.
   fields.heroHeading1.en = 'We Design, Build\n'
   for (const [key, values] of Object.entries(HERO)) fields[key] = { type: 'text', sourceLang: 'en', ...values, verified: false }
@@ -286,7 +286,7 @@ test('tracked field: Current, Manual, Stale, a fallback after an edit, and a fai
   for (const lang of ['en', 'tr', 'ar']) await expect(block.locator(`[data-testid="translation-chip"][data-lang="${lang}"]`)).not.toHaveClass(/bg-amber-50/)
 
   await toggle(block).click()
-  await expect(previewRow(block, 'tr')).toContainText('Hizmetlerimizi Keşfedin')
+  await expect(previewRow(block, 'tr')).toContainText(translations.tr.constructionPage.ctaPrimary)
   await expect(previewRow(block, 'tr')).toContainText('Translated automatically from the current source text.')
   await expect(previewRow(block, 'ar')).toContainText('Written by hand for the current source text.')
 
@@ -448,7 +448,10 @@ for (const language of LANGS) {
     await expect(previewRow(block, 'ru')).toContainText(m.explainOutdated)
     await expect(previewRow(block, 'ru')).toContainText(m.failureQuota)
     await expect(previewRow(block, 'ur')).toContainText(m.failureTooLong)
-    await expect(previewRow(block, 'tr')).toContainText(`${m.visitorsSee}: ${m.originStored}.`)
+    // The tracked Turkish caption is a retired seed. Its status is current,
+    // but visitors see the localized quote CTA in place of that stored seed.
+    await expect(previewRow(block, 'tr')).toContainText(`${m.visitorsSee}: ${m.originBuiltin}.`)
+    await expect(previewRow(block, 'de')).toContainText(`${m.visitorsSee}: ${m.originStored}.`)
     await expect(block.getByRole('button', { name: m.translationsHide })).toHaveAttribute('aria-expanded', 'true')
     // The English source text keeps its own direction inside a right-to-left page.
     assert.equal(await previewRow(block, 'en').locator('p[lang="en"]').getAttribute('dir'), 'ltr')

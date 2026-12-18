@@ -266,11 +266,11 @@ test('9. interior style cards are localized', async () => {
 })
 
 // ── 10 / 11. Team and favourites ───────────────────────────────────────────
-test('10. the team tagline is built from translated service names', async () => {
+test('10. the team page ends with the profiles and uses translated headings', async () => {
   const source = await read('pages/TeamPage.jsx')
-  assert.match(source, /\['architecture', 'construction', 'realestate'\]\.map\(key => t\.services\?\.items\?\.\[key\]\?\.label\)/)
-  const tr = ['architecture', 'construction', 'realestate'].map((k) => translations.tr.services.items[k].label).join(' · ')
-  assert.equal(tr, 'Mimarlık · İnşaat · Gayrimenkul')
+  assert.doesNotMatch(source, /Bottom CTA strip|>\s*Varlı Kent\s*<\/p>/)
+  assert.match(source, /cms\('heroHeading', t\.teamPage\?\.heading/)
+  assert.match(source, /<\/AnimatePresence>\s*<\/div>\s*\)\s*}\s*$/)
 })
 
 test('11. the favourites login prompt is localized', async () => {

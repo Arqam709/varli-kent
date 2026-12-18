@@ -1,3 +1,4 @@
+import { companyStats } from '../lib/aboutContent.js'
 import { useState, useEffect, useRef } from 'react'
 import { useLocation, useNavigationType, useNavigate, Link } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
@@ -50,9 +51,6 @@ const useMotionVariants = () => {
 const vp = { once: true, margin: '-60px' }
 
 /* ─── Helpers ──────────────────────────────────────────────────────────────── */
-// Illustrative only. Production has no metrics until the team verifies the figures.
-const showSamples = import.meta.env.DEV || import.meta.env.VITE_VERCEL_ENV === 'preview'
-const metrics = showSamples ? { projects: '200+', clients: '500+', years: '10+', satisfaction: 97 } : null
 
 const GoldRule = ({ dark = false, className = '' }) => (
   <div className={`flex items-center justify-center gap-3 ${className}`}>
@@ -478,7 +476,17 @@ function HomeLanding({ examples, content }) {
   const { settings } = useSiteSettings()
   const contacts = homeContacts(settings)
   const homeRef = useRef(null)
-  const withFigures = Boolean(metrics && isSectionVisible('stats'))
+  const [aboutStats, setAboutStats] = useState(null)
+  const metrics = companyStats(aboutStats, language, t.aboutPage.stats).slice(0, 4)
+  // Use the four homepage overrides if configured. The about record
+  // supplies both the values and each label in the absence of overrides.
+  const metricLabels = [
+    cms('statsLabel1', metrics[0]?.label || ''),
+    cms('statsLabel2', metrics[1]?.label || ''),
+    cms('statsLabel3', metrics[2]?.label || ''),
+    cms('statsLabel4', metrics[3]?.label || ''),
+  ]
+  const withFigures = metrics.length > 0 && isSectionVisible('stats')
   useEffect(() => {
     if (!loadingPage) return installHomeMotion(homeRef.current)
   }, [loadingPage, language, withFigures])
@@ -518,6 +526,7 @@ function HomeLanding({ examples, content }) {
       .finally(() => { if (!signal.aborted) setLoading(false) })
     read('/properties/sale', data => setSaleCount(data.count ?? null))
     read('/properties/rent', data => setRentCount(data.count ?? null))
+    read('/about', data => setAboutStats(data.about))
     const reviewRequest = read('/reviews', data => setReviews((data.reviews || []).filter(item => item?.visible !== false && item?.text)))
     const partnerRequest = read('/partners', data => setPartners((data.partners || []).filter(item => item?.visible !== false && item?.name)))
     Promise.all([reviewRequest, partnerRequest]).then(() => {
@@ -566,28 +575,18 @@ function HomeLanding({ examples, content }) {
               {withFigures && (
                 <section aria-label={t.accessibility?.statsSection} className="vk-metrics">
                   <dl className="vk-figures">
-                    {[
-                      [metrics.years, revisedCopy(cms('statsLabel4', t.stats.districts), ui.years, t.stats.districts)],
-                      [metrics.projects, revisedCopy(cms('statsLabel1', t.stats.properties), t.architecturePage.stats.projects, t.stats.properties)],
-                      [metrics.clients, revisedCopy(cms('statsLabel2', t.stats.years), copy.clients, t.stats.years)],
-                      [metrics.satisfaction, revisedCopy(cms('statsLabel3', t.stats.clients), t.architecturePage.stats.satisfaction, t.stats.clients), true],
-                    ].map(([value, label, percent], index) => {
-                      const number = Number.parseInt(value, 10)
-                      const formatted = percent
-                        ? Intl.NumberFormat(language, { style: 'percent' }).format(number / 100)
-                        : Intl.NumberFormat(language).format(number) + '+'
-                      return (
-                        <div key={`${language}-${index}-${number}`} style={{ backgroundColor: bg('stats'), color: fg('stats') }}>
-                          <dt>{label}</dt>
-                          <dd dir="ltr">
-                            <span className="sr-only">{formatted}</span>
-                            <span aria-hidden="true" data-count={number} data-percent={percent ? 'true' : 'false'}>{formatted}</span>
-                          </dd>
-                        </div>
-                      )
-                    })}
+                    {metrics.map(({ text, label, count }, index) => (
+                      <div key={label + index} style={{ backgroundColor: bg('stats'), color: fg('stats') }}>
+                        <dt>{metricLabels[index] || label}</dt>
+                        <dd dir="ltr">
+                          {count === null ? text : <>
+                            <span className="sr-only">{text}</span>
+                            <span aria-hidden="true" data-count={count} data-percent="false">{text}</span>
+                          </>}
+                        </dd>
+                      </div>
+                    ))}
                   </dl>
-                  {showSamples && <p className="vk-example">{copy.sample}</p>}
                 </section>
               )}
               {isSectionVisible('trust') && !withFigures && (
@@ -767,10 +766,11 @@ function HomeLanding({ examples, content }) {
               </button>
               <div id="home-work" role="region" aria-labelledby="vk-cases-title" tabIndex={-1} hidden={!showAll}>
                 <div className="vk-case-heading">
+                  {projects.length > 0 && <p className="vk-kicker">{cms('projectsLabel', t.projects.label)} · {projects.length}</p>}
                   <h2 id="vk-cases-title">{cms('projectsHeading', t.projects?.heading || examples.label)}</h2>
-                  <p>{examples.intro}</p>
+                  {!projects.length && <p>{examples.intro}</p>}
                 </div>
-                <div className="vk-cases">
+                {!projects.length && <div className="vk-cases">
                   {examples.items.map((item, tile) => (
                     <Link key={item.id} className="vk-case" to={'/#calisma/' + item.id}>
                       <span className="vk-cover-frame" data-tile={tile} aria-hidden="true">
@@ -785,9 +785,8 @@ function HomeLanding({ examples, content }) {
                       </div>
                     </Link>
                   ))}
-                </div>
-                {projects.length > 0 && <details className="vk-published">
-                  <summary>{cms('projectsLabel', t.projects.label)} ({projects.length})</summary>
+                </div>}
+                {projects.length > 0 && <div className="vk-published">
                   <p>{cms('projectsSubtitle', t.projects.subtitle)}</p>
                   <div className="vk-work" data-layout={projects.length < 3 ? 'short' : 'all'}>
                     {projects.map(item => {
@@ -810,7 +809,7 @@ function HomeLanding({ examples, content }) {
                       )
                     })}
                   </div>
-                </details>}
+                </div>}
               </div>
               {workIndex >= 0 && <ProjectViewer projects={gallery} index={workIndex} routes={SVC_HREFS}
                 onSelect={setSelectedWork} onClose={() => setSelectedWork(null)}

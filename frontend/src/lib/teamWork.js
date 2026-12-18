@@ -1,3 +1,4 @@
+import { studioPortfolioText } from './studioPortfolio.js'
 import { editableText, localizedText } from './localizedText.js'
 
 export const TEAM_WORK_LIMITS = { sections: 12, items: 24, totalItems: 120, files: 12, label: 60, title: 100, description: 700, conclusion: 700, itemTitle: 80, itemDescription: 500 }
@@ -24,7 +25,7 @@ export function editableWorkSections(value) {
 export function teamWorkView(member, language) {
   const sections = list(member.workSections).map(section => ({
     ...section,
-    ...Object.fromEntries(['label', 'title', 'description', 'conclusion'].map(key => [key, localizedText(section[key], language)])),
+    ...Object.fromEntries(['label', 'title', 'description', 'conclusion'].map(key => [key, studioPortfolioText(section[key], language, localizedText(section[key], language))])),
     items: list(section.items).filter(item => safeWorkUrl(item.url)).map(item => ({
       ...item, url: safeWorkUrl(item.url), cropUrl: safeWorkUrl(item.cropUrl), title: localizedText(item.title, language), description: localizedText(item.description, language),
     })),

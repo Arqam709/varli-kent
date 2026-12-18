@@ -1,8 +1,9 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import './companyPages.css'
+import { profileField } from '../lib/memberLinks.js'
 import { companyValues } from '../lib/companyProfiles.js'
-import { publicAboutContent } from '../lib/aboutContent.js'
+import { publicAboutContent, statementFields, companyStats } from '../lib/aboutContent.js'
 import api from '../lib/api'
 import { useLanguage } from '../contexts/LanguageContext'
 import { localizedText } from '../lib/localizedText'
@@ -46,7 +47,7 @@ const AboutPage = () => {
     language,
     path: '/about',
   })
-  const values = companyValues(language)
+  const copy = companyValues(language)
   const defaults = useMemo(() => defaultsFor(t.aboutPage), [t])
   const [about, setAbout] = useState(null)
 
@@ -58,8 +59,12 @@ const AboutPage = () => {
 
   const data = { ...defaults, ...about }
   const content = publicAboutContent(data, defaults)
+  const values = { ...copy, ...Object.fromEntries(
+    statementFields(data.contentBlocks, language).map(field => [field.key, field.text]),
+  ) }
   const loc = (value, fallback = '') => localizedText(value, language, fallback)
-  const { stats: sortedStats, team: sortedTeam, contentBlocks: sortedBlocks } = content
+  const { team: sortedTeam, contentBlocks: sortedBlocks } = content
+  const sortedStats = companyStats(about, language, t.aboutPage.stats)
 
   return (
     <div className="vk-company" style={{ minHeight: '100vh', backgroundColor: C.charcoal }}>
@@ -91,7 +96,7 @@ const AboutPage = () => {
                 {sortedStats.map((s, i) => (
                   <div key={i} className="px-3 py-5 md:py-8 text-center [overflow-wrap:anywhere]" style={{ backgroundColor: C.softWhite }}>
                     <p style={{ fontFamily: 'Cinzel, serif', color: C.accent, fontSize: 'clamp(1.85rem, 5vw, 2.5rem)', lineHeight: 1 }} className="font-bold">
-                      {s.value}
+                      {s.text}
                     </p>
                     <p className="mt-3 text-sm tracking-wider uppercase" style={{ color: 'rgba(var(--vk-dark-rgb), 0.7)' }}>
                       {loc(s.label)}
@@ -256,7 +261,7 @@ const AboutPage = () => {
                   <h3 style={{ fontFamily: 'Cinzel, serif', color: C.charcoal }} className="text-lg font-semibold">
                     {m.name}
                   </h3>
-                  <p className="mt-1 text-sm font-medium" style={{ color: C.accent }}>{loc(m.role)}</p>
+                  <p className="mt-1 text-sm font-medium" style={{ color: C.accent }}>{profileField(m, 'role', language, loc(m.role))}</p>
                 </div>
               ))}
             </div>

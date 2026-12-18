@@ -287,7 +287,7 @@ const PropertiesPage = () => {
    * normalises into an any-of match. Axios would encode an array as
    * `nearbyTransport[]`, a key the server does not read.
    */
-  const apiQuery = useMemo(() => {
+  const queryString = useMemo(() => {
     const params = new URLSearchParams()
     const setIf = (key, value) => { if (value) params.set(key, value) }
     const appendAll = (key, values) => { for (const v of values) params.append(key, v) }
@@ -338,17 +338,18 @@ const PropertiesPage = () => {
     listedSince, triState,
   ])
 
-  const queryString = useMemo(() => {
-    const params = new URLSearchParams(apiQuery)
+  // The browser URL extends the exact server query with three client-only fields.
+  const browserQuery = useMemo(() => {
+    const params = new URLSearchParams(queryString)
     if (category) params.set('category', category)
     if (minFee) params.set('minFee', minFee)
     if (maxFee) params.set('maxFee', maxFee)
     return params.toString()
-  }, [apiQuery, category, minFee, maxFee])
+  }, [queryString, category, minFee, maxFee])
 
   const changeCategory = (next) => {
     if (category === next) return
-    const values = new URLSearchParams(queryString)
+    const values = new URLSearchParams(browserQuery)
     // Return to all types, even after drilling down into a subtype.
     values.delete('propertyType')
     setSearchParams(listingSearch(values, next), { replace: true })
@@ -356,15 +357,15 @@ const PropertiesPage = () => {
 
   /** Distinct filters in play — a multi-select counts once, not once per value. */
   const activeFilterCount = useMemo(
-    () => new Set([...new URLSearchParams(queryString).keys()]).size,
-    [queryString]
+    () => new Set([...new URLSearchParams(browserQuery).keys()]).size,
+    [browserQuery]
   )
 
   const fetchProperties = useCallback(() => {
     const requestId = ++propertiesRequest.current
     setLoading(true)
     setLoadError(false)
-    return api.get(`/properties${apiQuery ? '?' + apiQuery : ''}`)
+    return api.get(`/properties${queryString ? '?' + queryString : ''}`)
       .then(r => {
         if (requestId !== propertiesRequest.current) return
         setProperties(Array.isArray(r.data.properties) ? r.data.properties : [])
@@ -374,7 +375,7 @@ const PropertiesPage = () => {
         setLoadError(true)
       })
       .finally(() => { if (requestId === propertiesRequest.current) setLoading(false) })
-  }, [apiQuery])
+  }, [queryString])
 
   useEffect(() => {
     fetchProperties()
@@ -389,8 +390,8 @@ const PropertiesPage = () => {
    * dozens of near-identical states and make Back useless.
    */
   useEffect(() => {
-    if (sourceParams.toString() !== queryString) setSearchParams(queryString, { replace: true })
-  }, [queryString, sourceParams, setSearchParams])
+    if (sourceParams.toString() !== browserQuery) setSearchParams(browserQuery, { replace: true })
+  }, [browserQuery, sourceParams, setSearchParams])
 
 
   const clearFilters = () => {
@@ -751,24 +752,27 @@ const PropertiesPage = () => {
         {triSelect(instanceId, 'hasVirtualTour', pp.hasVirtualTour || 'Virtual Tour', true)}
       </FilterSection>
 
-      {onDone && <div className="vpb-apply">
-        {/*
-          No "Apply" on desktop: results already refetch as the query string
-          changes, so a button implying unapplied changes would be a lie. In the
-          mobile drawer the same button has a real job — closing the drawer over
-          the results it just filtered.
-        */}
-        <button type="button" className="vpb-action" onClick={onDone}>
-          {pp.apply}
-          {!loading && !loadError && ` (${total})`}
-        </button>
-        {activeFilterCount > 0 && <button type="button" className="vpb-reset" onClick={clearFilters}>{pp.clearAll}</button>}
-      </div>}
+      {onDone && (
+        <div className="vpb-apply">
+          {/*
+            No "Apply" on desktop: results already refetch as the query string
+            changes, so a button implying unapplied changes would be a lie. In the
+            mobile drawer the same button has a real job — closing the drawer over
+            the results it just filtered.
+          */}
+          <button type="button" className="vpb-action" aria-label={pp.apply} onClick={onDone}>
+            {pp.apply}
+            {!loading && !loadError && ` (${total})`}
+          </button>
+          {activeFilterCount > 0 && <button type="button" className="vpb-reset" onClick={clearFilters}>{pp.clearAll}</button>}
+        </div>
+      )}
     </div>
   )
 
   return (
     <div className="vpb-page">
+      {/* Hero banner */}
       <header className="vpb-hero">
         <div className="vpb-photo" data-listing={listingType} aria-hidden="true">
           <img src="/images/listingCovers.webp" alt="" width="1254" height="1254" />
@@ -806,7 +810,7 @@ const PropertiesPage = () => {
           <p className="vpb-count" role="status">
             {!loading && !loadError && pp.found.replace('{count}', String(total))}
           </p>
-          <button type="button" className="vpb-filter-trigger" aria-haspopup="dialog" onClick={() => setMobileFilterOpen(true)}>
+          <button type="button" className="vpb-filter-trigger" aria-haspopup="dialog" aria-label={pp.filters} onClick={() => setMobileFilterOpen(true)}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
               <path d="M3 7h4m4 0h10M3 17h10m4 0h4" /><circle cx="9" cy="7" r="2" /><circle cx="15" cy="17" r="2" />
             </svg>
@@ -832,7 +836,7 @@ const PropertiesPage = () => {
         </div>
 
         <div className="vpb-body">
-          <aside className="vpb-sidebar vk-scroll-gold">
+          <aside className="vpb-sidebar vk-scroll-gold overflow-y-auto">
             <div className="vpb-filter-title">
               <h2>{pp.filters}</h2>
               {activeFilterCount > 0 && <button type="button" className="vpb-reset" onClick={clearFilters}>
@@ -882,7 +886,7 @@ const PropertiesPage = () => {
         <dialog ref={filterDrawer} className="vpb-drawer" aria-labelledby="vpb-mobile-title"
           onCancel={event => { event.preventDefault(); setMobileFilterOpen(false) }}
           onClick={event => { if (event.target === event.currentTarget) setMobileFilterOpen(false) }}>
-          <div className="vpb-scroll vk-scroll-gold">
+          <div className="vpb-scroll vk-scroll-gold overflow-y-auto">
             <div className="vpb-filter-title">
               <h2 id="vpb-mobile-title">{pp.filters}</h2>
               <button type="button" aria-label={t.common.close} onClick={() => setMobileFilterOpen(false)}>

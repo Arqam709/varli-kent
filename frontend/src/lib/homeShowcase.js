@@ -1,3 +1,4 @@
+import { galleryText } from './galleryCopy.js'
 import { localizedText } from './localizedText.js'
 
 const galleries = [
@@ -35,12 +36,12 @@ export async function loadGalleries(get, enabled, signal) {
 }
 
 export function projectInfo(item, language, fallback) {
-  const title = localizedText(item.title, language)
-  const caption = localizedText(item.caption, language)
+  const title = galleryText(item.title, language, localizedText(item.title, language))
+  const caption = galleryText(item.caption, language, localizedText(item.caption, language))
   return {
     title: title || caption || fallback,
     caption: title && title !== caption ? caption : '',
-    detail: localizedText(item.detailText, language),
+    detail: galleryText(item.detailText, language, localizedText(item.detailText, language)),
     video: /\/video\/|\.(mp4|mov|webm|avi)(?:[?#]|$)/i.test(item.url),
   }
 }

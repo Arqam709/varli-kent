@@ -4,7 +4,7 @@ import translations from '../src/locales/translations.js'
 import { SITE_URL, serviceMeta } from '../src/lib/serviceMeta.js'
 
 const services = ['architecture', 'interior-design', 'construction', 'renovation']
-const routes = [...services, 'properties', 'about', 'team', 'contact']
+const routes = [...services, 'properties', 'about', 'team', 'contact', 'privacy']
 const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 
@@ -20,11 +20,16 @@ export function routeHead(html, slug) {
   }
   if (services.includes(slug)) {
     const page = tr[key + 'Page']
-    const { image } = serviceMeta(slug, page.h1, page.subtitle)
+    const { image, jsonLd } = serviceMeta(slug, page.h1, page.subtitle)
     values['og:image'] = values['twitter:image'] = image
     values['og:image:type'] = 'image/webp'
     // The home JPEG's width and height do not apply to a service cover.
     html = html.replace(/<meta property="og:image:(?:width|height)"[^>]*>/g, '')
+    // useSeo updates this same node when the CMS or the active language
+    // supplies a new hero, and removes it when leaving the service page.
+    const data = JSON.stringify(jsonLd).replaceAll('<', '\\u003c')
+    html = html.replace('</head>', () =>
+      '<script type="application/ld+json" id="vk-page-jsonld">' + data + '</script>\n  </head>')
   }
   return html
     .replace(/<title>[^<]*<\/title>/, () => '<title>' + title + '</title>')

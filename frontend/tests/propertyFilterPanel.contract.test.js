@@ -46,21 +46,22 @@ const loadTranslations = async () => {
 const sections = async () => {
   const src = await propertiesPage()
   return [...src.matchAll(/<FilterSection id=\{`\$\{instanceId\}-([a-zA-Z]+)`\}([\s\S]{0,220}?)>/g)]
-    .map((m) => ({ id: m[1], defaultOpen: /\bdefaultOpen\b/.test(m[2]) }))
+    .map((m) => ({ id: m[1], defaultOpen: /\bdefaultOpen\b(?!\s*=)/.test(m[2]) }))
 }
 
 /**
- * The reference sidebar's order. Position 23 is the one deliberate deviation:
+ * Original order plus monthly dues (built property) and a separate basement
+ * row for commercial property. Only the virtual-tour field exists in the last row:
  * the reference calls it "Photo, Video" and pairs a virtual-tour checkbox with
  * a video-only one. There is no video field on the schema — that filter matches
  * a regex against image URLs — so only the real half is offered, under its real
  * name.
  */
 const EXPECTED_ORDER = [
-  'rooms', 'grossArea', 'netArea', 'openArea', 'buildingAge', 'coefficient',
+  'fee', 'rooms', 'grossArea', 'netArea', 'openArea', 'buildingAge', 'coefficient',
   'floor', 'heating', 'baths', 'kitchenType', 'balcony', 'elevator', 'parking',
   'furnished', 'usageStatus', 'withinSite', 'eligibleForCredit', 'titleDeedStatus',
-  'exchange', 'wellness', 'nearbyTransport', 'listedSince', 'hasVirtualTour',
+  'exchange', 'wellness', 'basement', 'nearbyTransport', 'listedSince', 'hasVirtualTour',
 ]
 
 /** Open on first paint, matching the reference. Everything else starts closed. */
@@ -156,6 +157,9 @@ test('the sections run in the reference order', async () => {
 
 test('only the two reference sections start open', async () => {
   const open = (await sections()).filter((s) => s.defaultOpen).map((s) => s.id)
+  const source = await propertiesPage()
+  assert.match(source, /-fee.\} title=\{copy\.fee\} defaultOpen=\{Boolean\(minFee \|\| maxFee\)\}/)
+  assert.equal((source.match(/defaultOpen=\{/g) || []).length, 1, 'dues are the sole conditional default')
   assert.deepEqual(open, EXPECTED_DEFAULT_OPEN,
     'the default-open sections changed — the panel should open on rooms and gross area only')
 })
@@ -244,12 +248,12 @@ test('the section headings are translated, not hardcoded English', async () => {
   const src = await propertiesPage()
   const t = await loadTranslations()
 
-  // Every heading reads from the translation object with an English fallback.
+  // Monthly dues use the visitor catalogue, remaining rows use the shared translations.
   const titles = [...src.matchAll(/<FilterSection id=\{`\$\{instanceId\}-[a-zA-Z]+`\} title=\{([^}]*)\}/g)]
     .map((m) => m[1])
   assert.equal(titles.length, EXPECTED_ORDER.length, 'a section heading is not an expression')
   for (const title of titles) {
-    assert.ok(/(pp|t\.propertiesPage|optionLabels)\??\./.test(title),
+    assert.ok(title === 'copy.fee' || /(pp|t\.propertiesPage|optionLabels)\??\./.test(title),
       `a heading is hardcoded rather than translated: ${title}`)
   }
 

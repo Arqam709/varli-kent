@@ -1,4 +1,4 @@
-// Turkish default + the one-time legacy-English migration, in a real browser.
+// Browser preference, Turkish fallback and one-time legacy-English migration.
 // Run from frontend: node --test tests/browser/languageDefault.test.js
 //
 // Why this exists: the build before the Turkish default wrote `vk_lang: "en"`
@@ -13,6 +13,7 @@
 // never do — they always set `vk_lang`, so none of them can catch a default
 // bug.
 import test, { before, after } from 'node:test'
+import process from 'node:process'
 import assert from 'node:assert/strict'
 import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
@@ -31,7 +32,7 @@ import Navbar from '/src/components/Navbar.jsx';
 import '/src/index.css';
 const e = React.createElement;
 createRoot(document.getElementById('root')).render(
-  e(MemoryRouter, null, e(LanguageProvider, null, e(AuthProvider, null, e(Navbar))))
+  e(React.StrictMode, null, e(MemoryRouter, null, e(LanguageProvider, null, e(AuthProvider, null, e(Navbar)))))
 );
 </script></body></html>`
 
@@ -52,7 +53,7 @@ before(async () => {
   })
   await server.listen()
   base = `http://127.0.0.1:${server.httpServer.address().port}`
-  browser = await chromium.launch({ headless: true })
+  browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
 })
 after(async () => { await browser?.close(); await server?.close() })
 
@@ -64,15 +65,25 @@ after(async () => { await browser?.close(); await server?.close() })
  * on every navigation; without the guard a reload would re-seed and so could
  * never distinguish "returned" from "arrived for the first time".
  */
-async function boot(t, { stored, extra = {} } = {}) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+async function boot(t, { stored, extra = {}, locale = 'tr-TR', denyLanguageStorage = false } = {}) {
+  const page = await browser.newPage({ locale, viewport: { width: 1440, height: 900 } })
   t.after(() => page.close())
-  await page.addInitScript(({ value, extra }) => {
+  await page.addInitScript(({ value, extra, denyLanguageStorage }) => {
+    if (denyLanguageStorage) {
+      for (const method of ['getItem', 'setItem']) {
+        const original = Storage.prototype[method]
+        Storage.prototype[method] = function (key, ...args) {
+          if (key.startsWith('vk_lang')) throw new DOMException('Blocked', 'SecurityError')
+          return original.call(this, key, ...args)
+        }
+      }
+      return
+    }
     if (sessionStorage.getItem('__seeded')) return
     sessionStorage.setItem('__seeded', '1')
     if (value !== null) localStorage.setItem('vk_lang', value)
     for (const [k, v] of Object.entries(extra)) localStorage.setItem(k, v)
-  }, { value: stored === undefined ? null : stored, extra })
+  }, { value: stored === undefined ? null : stored, extra, denyLanguageStorage })
   await page.route('**/*', route => {
     const url = new URL(route.request().url())
     if (url.pathname.includes('/api/')) return route.fulfill({ json: { success: true, user: null } })
@@ -98,7 +109,7 @@ const state = (page) => page.evaluate(() => ({
   text: document.querySelector('nav').textContent,
 }))
 
-test('a first-time visitor with no stored preference gets Turkish', async (t) => {
+test('a first-time visitor using a Turkish browser gets Turkish', async (t) => {
   const s = await state(await boot(t, { stored: undefined }))
   assert.equal(s.lang, 'tr')
   assert.equal(s.dir, 'ltr')
@@ -108,7 +119,7 @@ test('a first-time visitor with no stored preference gets Turkish', async (t) =>
 
 test('a legacy browser carrying auto-saved English is migrated to Turkish', async (t) => {
   // The exact production state: the old build wrote 'en' with no marker.
-  const page = await boot(t, { stored: 'en' })
+  const page = await boot(t, { stored: 'en', locale: 'ru-RU' })
   const first = await state(page)
   assert.equal(first.lang, 'tr', 'legacy auto-default English must become Turkish')
   assert.match(first.text, /Ana Sayfa/)
@@ -120,7 +131,7 @@ test('a legacy browser carrying auto-saved English is migrated to Turkish', asyn
 })
 
 test('choosing English after the migration makes it stick permanently', async (t) => {
-  const page = await boot(t, { stored: 'en' })
+  const page = await boot(t, { stored: 'en', locale: 'ru-RU' })
   await page.locator('button[aria-controls="vk-nav-languages"]').click()
   // The page has just been migrated to Turkish, and the buttons' screen-reader
   // names are translated (Localization Phase 2), so the button is named in Turkish.
@@ -168,7 +179,7 @@ test('Arabic and Urdu keep right-to-left through the migration logic', async (t)
 
 test('an unsupported stored value falls back to Turkish without breaking', async (t) => {
   for (const bad of ['xx', '', 'EN', '[object Object]']) {
-    const s = await state(await boot(t, { stored: bad }))
+    const s = await state(await boot(t, { stored: bad, locale: 'ja-JP' }))
     assert.equal(s.lang, 'tr', `${JSON.stringify(bad)} must fall back to Turkish`)
     assert.equal(s.stored, 'tr', 'and must be healed in storage')
   }
@@ -177,7 +188,7 @@ test('an unsupported stored value falls back to Turkish without breaking', async
 test('the language switcher renders no unexpected words', async (t) => {
   // A green pill in the language cluster was reported showing "MOST" in
   // production. It is not in this codebase — this pins that the switcher only
-  // ever renders language codes and the three-dot overflow glyph.
+  // does not reintroduce the stray label.
   for (const code of [undefined, 'en', 'tr', 'de', 'ar', 'ur']) {
     const page = await boot(t, { stored: code })
     const labels = await page.evaluate(() =>
@@ -187,4 +198,31 @@ test('the language switcher renders no unexpected words', async (t) => {
       assert.ok(!/^MOST$/i.test(label), `unexpected "${label}" in the switcher`)
     }
   }
+})
+
+test('first visit uses browser preferences, supports Arabic layout and falls back for unsupported locales', async (t) => {
+  for (const [locale, expected] of [['zh-Hant-TW', 'zh'], ['ar-SA', 'ar'], ['ru-RU', 'ru'], ['fr-FR', 'tr']]) {
+    const s = await state(await boot(t, { locale }))
+    assert.equal(s.lang, expected)
+    assert.equal(s.dir, expected === 'ar' ? 'rtl' : 'ltr')
+    assert.equal(s.stored, expected)
+    assert.equal(s.explicit, null)
+  }
+})
+
+test('clicking the detected English option counts as explicit intent', async (t) => {
+  const page = await boot(t, { locale: 'en-GB' })
+  assert.equal((await state(page)).lang, 'en')
+  await page.locator('button[aria-controls="vk-nav-languages"]').click()
+  await page.locator('#vk-nav-languages button:has([lang="en"])').click()
+  assert.equal((await state(page)).explicit, '1')
+})
+
+test('blocked language storage still permits discovery and in-tab changes', async (t) => {
+  const page = await boot(t, { locale: 'ja-JP', denyLanguageStorage: true })
+  assert.equal(await page.locator('html').getAttribute('lang'), 'ja')
+  await page.locator('button[aria-controls="vk-nav-languages"]').click()
+  await page.locator('#vk-nav-languages button:has([lang="ar"])').click()
+  assert.equal(await page.locator('html').getAttribute('lang'), 'ar')
+  assert.equal(await page.locator('html').getAttribute('dir'), 'rtl')
 })
