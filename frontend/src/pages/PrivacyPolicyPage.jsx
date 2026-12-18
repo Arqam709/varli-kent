@@ -1,3 +1,5 @@
+import BusinessIdentity from '../components/BusinessIdentity'
+import { businessIdentity } from '../lib/businessIdentity.js'
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useLanguage } from '../contexts/LanguageContext'
@@ -9,10 +11,12 @@ import './documents.css'
 export default function PrivacyPolicyPage() {
   const { t, language } = useLanguage()
   const { settings } = useSiteSettings()
-  const { address, email } = homeContacts(settings)
+  const { phone, tel, email } = homeContacts(settings)
   const p = t.privacyPolicy
   const { search } = useLocation()
-  const page = t.documents.find(doc => doc.path === '/privacy' + search) || t.documents[0]
+  const section = new URLSearchParams(search).get('section')
+  const page = t.documents.find(doc => doc.path === '/privacy?section=' + section) || t.documents[0]
+  const isCompany = page.path === '/privacy?section=company'
   useEffect(() => { window.scrollTo(0,0) }, [search])
   useSeo({
     title: t.seo.privacy,
@@ -34,10 +38,15 @@ export default function PrivacyPolicyPage() {
           ))}
         </nav>
         <div>
+          {isCompany && <BusinessIdentity />}
           {page.sections.map(({ heading, body }) => (
             <section key={heading}><h2>{heading}</h2><p>{body}</p></section>
           ))}
-          <address dir="ltr">Varlı Kent · {address}<br /><a href={'mailto:' + email}>{email}</a></address>
+          <address>
+            {!isCompany && <><bdi dir="ltr">{businessIdentity.title}</bdi><br />
+              <bdi dir="ltr">{businessIdentity.address}</bdi><br /></>}
+            <a dir="ltr" href={tel}>{phone}</a> · <a dir="ltr" href={'mailto:' + email}>{email}</a>
+          </address>
         </div>
       </div>
     </article>

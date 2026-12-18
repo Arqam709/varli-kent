@@ -1,122 +1,91 @@
 // This visitor-facing copy must be checked against the controller's current
 // processing inventory by the business before a production release.
+import { businessIdentity } from './businessIdentity.js'
+import tr from './disclosures/tr.js'
+import en from './disclosures/en.js'
+import de from './disclosures/de.js'
+import es from './disclosures/es.js'
+import ru from './disclosures/ru.js'
+import ar from './disclosures/ar.js'
+import zh from './disclosures/zh.js'
+import ja from './disclosures/ja.js'
+
 const copy = {
-  tr: [
-    'KVKK Aydınlatma Metni', 'Çerezler ve yerel depolama', 'Kullanım koşulları',
-    'İletişim ve teklif talepleri', 'Kimler erişebilir?', 'Haklarınız ve başvuru',
-    'Varlı Kent, iletişim ve teklif formlarında paylaştığınız ad, iletişim bilgileri, hizmet seçimi ve proje bilgilerini elektronik ortamda toplar. Talebinizi değerlendirmek, teklif hazırlamak ve sizinle iletişime geçmek için işler. Bir sözleşmenin kurulması veya ifasıyla doğrudan ilgili işlemlerde KVKK madde 5/2(c), yasal yükümlülüklerde 5/2(ç) esas alınır.',
-    'İlgili ekip üyeleri talebinizi inceler. Gerekli bilgiler barındırma ve e-posta sağlayıcılarıyla hizmetin yürütülmesi amacıyla, yetkili kurumlarla ise yasal yükümlülükler çerçevesinde paylaşılabilir. İlk mesajınızda kimlik belgesi veya tapu kopyası göndermeyin.',
-    'KVKK madde 11 kapsamında verilerinizin işlenip işlenmediğini, kullanım amacını ve aktarıldığı kişileri öğrenebilir, düzeltme, koşulları oluştuğunda silme veya yok etme ve işlemlerin alıcılara bildirilmesini isteyebilirsiniz. Yalnızca otomatik analizle aleyhinize çıkan sonuçlara itiraz edebilir ve hukuka aykırı işlemeden doğan zararınızın giderilmesini talep edebilirsiniz. Yazılı başvurunuzu aşağıdaki adrese iletebilirsiniz.',
-    'Tarayıcınızda saklanan bilgiler', 'Tercihlerinizi yönetme',
-    'Oturum açma ve güvenlik için çerezler kullanılabilir. Dil ve tema tercihleriniz ile gizlilik bildirimini görüntülediğinize ilişkin kayıt bu tarayıcıda tutulabilir.',
-    'Tarayıcı ayarlarından bu siteye ait çerezleri ve site verilerini silebilirsiniz. Bu işlem oturumu kapatabilir ve tercihlerinizi sıfırlayabilir. Dış bağlantıların kendi gizlilik kuralları geçerlidir.',
-    'Projeler ve ilanlar', 'Teklif süreci',
-    'Görselleştirmelerde renk ve malzemeler ekrana göre değişebilir. İlanın güncel fiyatını ve durumunu görüşme sırasında doğrulayın. İnşa edilebilir alan, imar belgeleri ve teknik incelemeyle belirlenir.',
-    'Gönderdiğiniz talep bir ön görüşme başlatır. Kapsam, fiyat, takvim ve teslim koşulları proje özelinde yazılı olarak netleştirilir. Görsel ve çizimleri yeniden kullanmadan önce hak sahibinden izin alın.',
-  ],
-  en: [
-    'KVKK privacy notice','Cookies and local storage','Terms of use',
-    'Enquiries and requests for quotes','Who can access your details?','Your rights and requests',
-    'Varlı Kent collects your name, contact details, service selection and project information electronically via its forms to assess your request, prepare a quote and reply. Article 5(2)(c) of Türkiye’s Law No. 6698 applies to processing directly required for entering or performing a contract and Article 5(2)(ç) to legal obligations.',
-    'The team handling your request may share necessary data with hosting and email providers to operate the service and with competent authorities where legally required. Please omit identity documents and title deeds from initial messages.',
-    'Under Article 11 you can ask whether and why we process data and who receives it. You may request correction, deletion or destruction where applicable, and notification to recipients. You can challenge adverse outcomes based solely on automated analysis and seek compensation for unlawful processing. Send written requests to the address below.',
-    'Information on your device','Managing your preferences',
-    'Cookies may support sign-in and security. Your browser may store your language, theme and acknowledgement of the privacy notice.',
-    'Use browser settings to clear cookies and site data. This may sign you out and reset preferences. External services have their own privacy policies.',
-    'Projects and listings','Quotations',
-    'Colours and finishes can vary by display. Please confirm current prices and availability. Buildable area depends on official planning records and a technical review.',
-    'An enquiry starts a conversation. Scope, price, schedule and handover terms are agreed in writing for each project. Ask the rights holder for permission before reusing images or drawings.',
-  ],
-  de: [
-    'KVKK-Datenschutzhinweis','Cookies und lokaler Speicher','Nutzungsbedingungen',
-    'Anfragen und Angebote','Wer erhält Ihre Daten?','Ihre Rechte',
-    'Varlı Kent erhebt über die Formulare Namen, Kontaktdaten, Leistung und Projektangaben elektronisch zur Bearbeitung Ihrer Anfrage, Angebotserstellung und Rückmeldung. Für die Vertragsanbahnung und Erfüllung gilt Art. 5 Abs. 2 c, für rechtliche Pflichten Art. 5 Abs. 2 ç des türkischen Gesetzes 6698.',
-    'Unser Team bearbeitet die Anfrage. Erforderliche Daten können für den Betrieb an Hosting- und E-Mail-Anbieter und bei gesetzlicher Pflicht an Behörden gehen. Bitte senden Sie zunächst keine Ausweis- oder Grundbuchkopien.',
-    'Nach Art. 11 können Sie Auskunft über Verarbeitung, Zweck und Empfänger sowie Berichtigung, gegebenenfalls Löschung oder Vernichtung und Benachrichtigung der Empfänger verlangen. Sie können nachteiligen rein automatisierten Entscheidungen widersprechen und bei rechtswidriger Verarbeitung Schadenersatz fordern. Schriftliche Anträge richten Sie an die unten stehende Adresse.',
-    'Im Browser gespeicherte Daten','Einstellungen verwalten',
-    'Cookies unterstützen Anmeldung und Sicherheit. Sprache, Design und Kenntnisnahme der Datenschutzhinweise können im Browser gespeichert werden.',
-    'Sie können Cookies und Website-Daten im Browser löschen. Dabei kann Ihre Sitzung enden und Einstellungen können verloren gehen. Für externe Dienste gelten eigene Datenschutzregeln.',
-    'Projekte und Immobilien','Angebote',
-    'Farben und Materialien können je nach Bildschirm abweichen. Bitte prüfen Sie Preis und Verfügbarkeit. Die bebaubare Fläche ergibt sich aus Planungsunterlagen und technischer Prüfung.',
-    'Eine Anfrage eröffnet ein Gespräch. Leistung, Preis, Termine und Übergabe werden schriftlich vereinbart. Für die Weiterverwendung von Bildern und Plänen ist die Erlaubnis des Rechteinhabers einzuholen.',
-  ],
-  es: [
-    'Aviso de protección de datos (KVKK)','Cookies y almacenamiento local','Condiciones de uso',
-    'Consultas y presupuestos','Destinatarios','Sus derechos',
-    'Varlı Kent recoge en sus formularios el nombre, los datos de contacto, el servicio elegido y los detalles del proyecto para estudiar la solicitud, preparar un presupuesto y responder. Se aplican el art. 5.2.c de la Ley turca 6698 a las gestiones contractuales y el art. 5.2.ç a las obligaciones legales.',
-    'El equipo que tramita su solicitud puede compartir lo necesario con proveedores de alojamiento y correo para prestar el servicio y con autoridades cuando lo exija la ley. Evite enviar documentos de identidad o escrituras en el primer mensaje.',
-    'El art. 11 permite consultar el tratamiento, su finalidad y los destinatarios, pedir la rectificación y, cuando proceda, la supresión o destrucción de los datos y la notificación a los destinatarios. Puede impugnar decisiones adversas exclusivamente automatizadas y reclamar por daños derivados de un tratamiento ilícito. Dirija sus solicitudes por escrito a la dirección indicada.',
-    'Datos en el navegador','Preferencias',
-    'Podemos utilizar cookies para el acceso y la seguridad. El navegador puede guardar su idioma, tema y lectura del aviso de privacidad.',
-    'Puede borrar las cookies y los datos del sitio en el navegador. Esto podría cerrar la sesión y restablecer sus preferencias. Los servicios externos aplican sus propias políticas.',
-    'Proyectos e inmuebles','Presupuestos',
-    'Los colores pueden variar según la pantalla. Confirme el precio y la disponibilidad. La edificabilidad depende del planeamiento y de la revisión técnica.',
-    'La consulta abre una conversación. El alcance, precio, plazos y entrega se acuerdan por escrito. Pida permiso al titular antes de reutilizar imágenes o planos.',
-  ],
-  ru: [
-    'Уведомление о данных (KVKK)','Файлы cookie и локальное хранилище','Условия использования',
-    'Запросы и предложения','Кто получает данные','Ваши права',
-    'Varlı Kent получает через формы имя, контактные данные, выбранную услугу и сведения о проекте для оценки запроса, расчёта стоимости и связи с вами. Основания по закону Турции № 6698 — ст. 5/2(c) для заключения и исполнения договора и 5/2(ç) для обязанностей по закону.',
-    'Запрос рассматривает профильная команда. Необходимые данные могут получить службы хостинга и почты для оказания услуги, а также органы власти по закону. Не присылайте в первом сообщении копии паспорта или документов о собственности.',
-    'По статье 11 можно узнать об обработке, её целях и получателях, запросить исправление, при наличии оснований удаление или уничтожение и уведомление получателей. Можно оспорить неблагоприятный результат полностью автоматизированного анализа и потребовать возмещения вреда от незаконной обработки. Письменные запросы направляйте по адресу ниже.',
-    'Данные в браузере','Настройки',
-    'Файлы cookie могут использоваться для входа и безопасности. Браузер может сохранять язык, тему и отметку об ознакомлении с политикой.',
-    'В настройках браузера можно удалить cookie и данные сайта. Это может завершить сеанс и сбросить настройки. У внешних сервисов свои правила конфиденциальности.',
-    'Проекты и объявления','Предложения',
-    'Цвет и материалы на экране могут отличаться. Уточняйте цену и наличие. Площадь застройки зависит от градостроительных документов и технической проверки.',
-    'Обращение начинает обсуждение. Объём, стоимость, сроки и сдача согласуются письменно. Для использования изображений и чертежей получите разрешение правообладателя.',
-  ],
-  ar: [
-    'إشعار حماية البيانات KVKK','ملفات تعريف الارتباط والتخزين المحلي','شروط الاستخدام',
-    'الاستفسارات وطلبات الأسعار','من يطّلع على البيانات؟','حقوقك',
-    'تجمع Varlı Kent إلكترونياً عبر النماذج اسمك وبيانات التواصل والخدمة المختارة وتفاصيل المشروع لدراسة طلبك وإعداد العرض والرد عليك. ينطبق البند 5/2(c) من القانون التركي 6698 على إجراءات التعاقد وتنفيذه والبند 5/2(ç) على الالتزامات القانونية.',
-    'يراجع فريقنا طلبك، وقد نشارك البيانات اللازمة مع مزودي الاستضافة والبريد لتقديم الخدمة ومع الجهات المختصة عند الإلزام القانوني. تجنب إرسال صور الهوية أو سندات الملكية في الرسالة الأولى.',
-    'تتيح المادة 11 الاستعلام عن معالجة البيانات وغاياتها ومستلميها، وطلب تصحيحها أو حذفها أو إتلافها عند توفر الشروط وإبلاغ المستلمين. يمكنك الاعتراض على النتائج الضارة القائمة حصراً على التحليل الآلي وطلب تعويض عن المعالجة غير القانونية. ترسل الطلبات الخطية إلى العنوان أدناه.',
-    'المعلومات المحفوظة','إدارة التفضيلات',
-    'قد نستخدم ملفات تعريف الارتباط للدخول والحماية. قد يحفظ المتصفح اللغة والمظهر واطلاعك على إشعار الخصوصية.',
-    'يمكن حذف بيانات الموقع وملفات الارتباط من إعدادات المتصفح. قد يؤدي ذلك إلى تسجيل الخروج وإعادة ضبط التفضيلات. للخدمات الخارجية سياسات خاصة.',
-    'المشاريع والعقارات','عروض الأسعار',
-    'قد يختلف اللون والخامة حسب الشاشة. يرجى تأكيد السعر والتوفر. تتحدد مساحة البناء بعد مراجعة المخططات الرسمية والفحص الفني.',
-    'يبدأ الطلب نقاشاً ونحدد النطاق والسعر والمواعيد والتسليم كتابةً. اطلب إذن صاحب الحقوق قبل إعادة استخدام الصور والرسومات.',
-  ],
-  zh: [
-    '个人信息告知书 (KVKK)','Cookie 与本地存储','使用条款',
-    '咨询与报价','数据接收方','您的权利',
-    'Varlı Kent 通过在线表单收集您的姓名、联系方式、所选服务及项目资料，以评估需求、准备报价并回复您。签订和履行合同依据土耳其第 6698 号法律第 5/2(c) 条，法定义务依据第 5/2(ç) 条。',
-    '相关团队处理您的申请。为提供服务，必要数据可能与托管及邮件服务商共享，并依法向主管机关提供。首次留言时请勿发送身份证件或房产证复印件。',
-    '根据第 11 条，您可以了解个人信息的处理情况、目的和接收方，申请更正或在条件满足时删除或销毁，并通知相关接收方。您可以对纯自动分析造成的不利结果提出异议，并就违法处理造成的损失要求赔偿。请将书面申请寄到下方地址。',
-    '浏览器中的数据','管理偏好',
-    '登录和安全功能可能使用 Cookie。浏览器可能保存语言、主题和您已阅读隐私声明的记录。',
-    '您可以在浏览器设置中清除 Cookie 和网站数据，这可能导致退出登录并重置偏好。外部服务有独立的隐私政策。',
-    '项目与房源','报价',
-    '屏幕上的颜色和材质可能有所不同。请确认当前价格和房源状态。可建面积以规划文件及技术审核为准。',
-    '咨询后双方再以书面方式确定范围、价格、工期和交付条件。使用图片和图纸前请获得权利人许可。',
-  ],
-  ja: [
-    '個人情報に関する通知（KVKK）','Cookie とローカルストレージ','利用規約',
-    'お問い合わせと見積もり','情報の共有先','お客様の権利',
-    'Varlı Kent は、ご依頼の確認、見積もり作成、ご連絡のため、フォームから氏名、連絡先、ご希望のサービス、計画内容を電子的に取得します。契約の締結・履行にはトルコ法第6698号第5条第2項(c)、法的義務には同項(ç)が適用されます。',
-    '担当チームが内容を確認し、サービスに必要な範囲でホスティング・メール事業者に、法令に基づき当局に情報を提供する場合があります。最初のご連絡に身分証や権利証の写しは不要です。',
-    '第11条に基づき、処理の有無、目的、提供先の確認、訂正、条件を満たす場合の削除・廃棄、提供先への通知を請求できます。自動分析のみで生じた不利益への異議申立てや違法な処理による損害賠償の請求も可能です。書面は下記住所までお送りください。',
-    'ブラウザに保存する情報','設定の管理',
-    'ログインとセキュリティに Cookie を使用する場合があります。言語、テーマ、プライバシー通知の確認状況をブラウザに保存することがあります。',
-    'ブラウザの設定で Cookie とサイトデータを削除すると、ログアウトや設定の初期化が行われる場合があります。外部サービスには個別の方針が適用されます。',
-    'プロジェクトと物件','お見積もり',
-    '画面により色や質感が異なります。価格や空き状況はご確認ください。建築可能面積は都市計画資料と技術調査により確定します。',
-    'お問い合わせ後、業務範囲、金額、日程、引き渡し条件を書面で合意します。画像や図面の再利用には権利者の許可が必要です。',
-  ],
+  tr: {
+    fields: tr,
+    titles: ["KVKK Aydınlatma Metni","Çerezler ve yerel depolama","Kullanım koşulları"],
+    rights: ["Haklarınız ve başvuru","KVKK madde 11 kapsamında verilerinizin işlenip işlenmediğini, kullanım amacını ve aktarıldığı kişileri öğrenebilir, düzeltme, koşulları oluştuğunda silme veya yok etme ve işlemlerin alıcılara bildirilmesini isteyebilirsiniz. Yalnızca otomatik analizle aleyhinize çıkan sonuçlara itiraz edebilir ve hukuka aykırı işlemeden doğan zararınızın giderilmesini talep edebilirsiniz. Başvurunuzda hangi hakkınızı kullanmak istediğinizi belirtin."],
+    terms: [["Projeler ve ilanlar","Görselleştirmelerde renk ve malzemeler ekrana göre değişebilir. İlanın güncel fiyatını ve durumunu görüşme sırasında doğrulayın. İnşa edilebilir alan, imar belgeleri ve teknik incelemeyle belirlenir."],["Teklif süreci","Gönderdiğiniz talep bir ön görüşme başlatır. Kapsam, fiyat, takvim ve teslim koşulları proje özelinde yazılı olarak netleştirilir. Görsel ve çizimleri yeniden kullanmadan önce hak sahibinden izin alın."]],
+  },
+  en: {
+    fields: en,
+    titles: ["KVKK privacy notice","Cookies and local storage","Terms of use"],
+    rights: ["Your rights and requests","Under Article 11 you can ask whether and why we process data and who receives it. You may request correction, deletion or destruction where applicable, and notification to recipients. You can challenge adverse outcomes based solely on automated analysis and seek compensation for unlawful processing. You can apply in writing to the company address."],
+    terms: [["Projects and listings","Colours and finishes can vary by display. Please confirm current prices and availability. Buildable area depends on official planning records and a technical review."],["Quotations","An enquiry starts a conversation. Scope, price, schedule and handover terms are agreed in writing for each project. Ask the rights holder for permission before reusing images or drawings."]],
+  },
+  de: {
+    fields: de,
+    titles: ["KVKK-Datenschutzhinweis","Cookies und lokaler Speicher","Nutzungsbedingungen"],
+    rights: ["Ihre Rechte","Nach Art. 11 können Sie Auskunft über Verarbeitung, Zweck und Empfänger sowie Berichtigung, gegebenenfalls Löschung oder Vernichtung und Benachrichtigung der Empfänger verlangen. Sie können nachteiligen rein automatisierten Entscheidungen widersprechen und bei rechtswidriger Verarbeitung Schadenersatz fordern. Schriftliche Anträge richten Sie an die unten stehende Adresse."],
+    terms: [["Projekte und Immobilien","Farben und Materialien können je nach Bildschirm abweichen. Bitte prüfen Sie Preis und Verfügbarkeit. Die bebaubare Fläche ergibt sich aus Planungsunterlagen und technischer Prüfung."],["Angebote","Eine Anfrage eröffnet ein Gespräch. Leistung, Preis, Termine und Übergabe werden schriftlich vereinbart. Für die Weiterverwendung von Bildern und Plänen ist die Erlaubnis des Rechteinhabers einzuholen."]],
+  },
+  es: {
+    fields: es,
+    titles: ["Aviso de protección de datos (KVKK)","Cookies y almacenamiento local","Condiciones de uso"],
+    rights: ["Sus derechos","El art. 11 permite consultar el tratamiento, su finalidad y los destinatarios, pedir la rectificación y, cuando proceda, la supresión o destrucción de los datos y la notificación a los destinatarios. Puede impugnar decisiones adversas exclusivamente automatizadas y reclamar por daños derivados de un tratamiento ilícito. Dirija sus solicitudes por escrito a la dirección indicada."],
+    terms: [["Proyectos e inmuebles","Los colores pueden variar según la pantalla. Confirme el precio y la disponibilidad. La edificabilidad depende del planeamiento y de la revisión técnica."],["Presupuestos","La consulta abre una conversación. El alcance, precio, plazos y entrega se acuerdan por escrito. Pida permiso al titular antes de reutilizar imágenes o planos."]],
+  },
+  ru: {
+    fields: ru,
+    titles: ["Уведомление о данных (KVKK)","Файлы cookie и локальное хранилище","Условия использования"],
+    rights: ["Ваши права","По статье 11 можно узнать об обработке, её целях и получателях, запросить исправление, при наличии оснований удаление или уничтожение и уведомление получателей. Можно оспорить неблагоприятный результат полностью автоматизированного анализа и потребовать возмещения вреда от незаконной обработки. Письменные запросы направляйте по адресу ниже."],
+    terms: [["Проекты и объявления","Цвет и материалы на экране могут отличаться. Уточняйте цену и наличие. Площадь застройки зависит от градостроительных документов и технической проверки."],["Предложения","Обращение начинает обсуждение. Объём, стоимость, сроки и сдача согласуются письменно. Для использования изображений и чертежей получите разрешение правообладателя."]],
+  },
+  ar: {
+    fields: ar,
+    titles: ["إشعار حماية البيانات KVKK","ملفات تعريف الارتباط والتخزين المحلي","شروط الاستخدام"],
+    rights: ["حقوقك","تتيح المادة 11 الاستعلام عن معالجة البيانات وغاياتها ومستلميها، وطلب تصحيحها أو حذفها أو إتلافها عند توفر الشروط وإبلاغ المستلمين. يمكنك الاعتراض على النتائج الضارة القائمة حصراً على التحليل الآلي وطلب تعويض عن المعالجة غير القانونية. ترسل الطلبات الخطية إلى العنوان أدناه."],
+    terms: [["المشاريع والعقارات","قد يختلف اللون والخامة حسب الشاشة. يرجى تأكيد السعر والتوفر. تتحدد مساحة البناء بعد مراجعة المخططات الرسمية والفحص الفني."],["عروض الأسعار","يبدأ الطلب نقاشاً ونحدد النطاق والسعر والمواعيد والتسليم كتابةً. اطلب إذن صاحب الحقوق قبل إعادة استخدام الصور والرسومات."]],
+  },
+  zh: {
+    fields: zh,
+    titles: ["个人信息告知书 (KVKK)","Cookie 与本地存储","使用条款"],
+    rights: ["您的权利","根据第 11 条，您可以了解个人信息的处理情况、目的和接收方，申请更正或在条件满足时删除或销毁，并通知相关接收方。您可以对纯自动分析造成的不利结果提出异议，并就违法处理造成的损失要求赔偿。请将书面申请寄到下方地址。"],
+    terms: [["项目与房源","屏幕上的颜色和材质可能有所不同。请确认当前价格和房源状态。可建面积以规划文件及技术审核为准。"],["报价","咨询后双方再以书面方式确定范围、价格、工期和交付条件。使用图片和图纸前请获得权利人许可。"]],
+  },
+  ja: {
+    fields: ja,
+    titles: ["個人情報に関する通知（KVKK）","Cookie とローカルストレージ","利用規約"],
+    rights: ["お客様の権利","第11条に基づき、処理の有無、目的、提供先の確認、訂正、条件を満たす場合の削除・廃棄、提供先への通知を請求できます。自動分析のみで生じた不利益への異議申立てや違法な処理による損害賠償の請求も可能です。書面は下記住所までお送りください。"],
+    terms: [["プロジェクトと物件","画面により色や質感が異なります。価格や空き状況はご確認ください。建築可能面積は都市計画資料と技術調査により確定します。"],["お見積もり","お問い合わせ後、業務範囲、金額、日程、引き渡し条件を書面で合意します。画像や図面の再利用には権利者の許可が必要です。"]],
+  },
 }
 
-export function siteDocuments(language, privacy) {
-  const c = copy[language] || copy.en
-  const entry = (slug, title, headings, start) => ({
-    path: '/privacy?section=' + slug, title: c[title],
-    sections: headings.map((index, i) => ({ heading: c[index], body: c[start+i] })),
+const asSection = ([heading, body]) => ({ heading, body })
+
+export function siteDocuments(language, original) {
+  const { fields: f, titles, rights, terms } = copy[language] || copy.en
+  const controller = [f.controller, businessIdentity.title + ' · ' + businessIdentity.address]
+  const privacyPolicy = {
+    ...original,
+    lastUpdated: new Intl.DateTimeFormat(language, { dateStyle: 'long', timeZone: 'UTC' }).format(Date.UTC(2026, 11, 18)),
+    sections: [controller, f.types, f.account, f.chat, f.network, f.channels, f.providers, f.countries,
+      f.storage, f.choice, f.basis, f.retention, rights].map(asSection),
+  }
+  const entry = (slug, title, sections) => ({
+    path: '/privacy?section=' + slug, title, sections: sections.map(asSection),
   })
-  return [
-    { ...privacy, path: '/privacy' },
-    entry('kvkk', 0, [3,4,5], 6),
-    entry('cookies', 1, [9,10], 11),
-    entry('terms', 2, [13,14], 15),
-  ]
+  return {
+    privacyPolicy,
+    businessLabels: f,
+    privacyBanner: { message: f.banner, learnMore: original.title, accept: f.dismiss },
+    documents: [
+      { ...privacyPolicy, path: '/privacy' },
+      entry('kvkk', titles[0], [controller, f.types, f.account, f.chat, f.network, f.basis, f.providers,
+        f.countries, f.channels, f.retention, rights]),
+      entry('cookies', titles[1], [f.storage, f.choice, f.channels]),
+      entry('terms', titles[2], terms),
+      entry('company', f.company, []),
+    ],
+  }
 }

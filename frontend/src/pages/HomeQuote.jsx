@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useLanguage } from '../contexts/LanguageContext'
 import api from '../lib/api'
 import { useSiteSettings } from '../contexts/SiteSettingsContext'
@@ -159,7 +160,7 @@ export default function HomeQuote({ requested, onClose, interiorMessage = '', re
             <p id="home-quote-hint">{propertyRequest?.desc || copy.hint}</p>
             {status === 'failed' && <p className="vq-error" role="alert">{c.messageFailed}</p>}
             <div className="vq-actions">
-              <a href="/privacy?section=kvkk" target="_blank" rel="noopener noreferrer">{t.documents[1].title}</a>
+              <Link to="/privacy?section=kvkk" target="_blank" rel="noopener noreferrer">{t.documents[1].title}</Link>
               <button className="vq-submit" type="submit" disabled={!selection || status === 'sending'}>
                 {status === 'sending' ? c.sending : c.sendBtn}
               </button>

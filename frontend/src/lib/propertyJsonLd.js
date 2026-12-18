@@ -148,20 +148,8 @@ export const buildPropertyJsonLd = (property, id) => {
       })
     : undefined
 
-  /*
-   * CORRECTION 3 — address.
-   *
-   * The donor emitted a PostalAddress whose sub-fields could all be
-   * undefined, producing a shell object. Each field is validated here, and
-   * the whole block is omitted when nothing survives.
-   *
-   * `streetAddress` is safe to publish: PropertyDetailsPage already renders
-   * "{property.address}, {property.district}, Istanbul" to every visitor, and
-   * the public API returns `address` unredacted. Structured data therefore
-   * reveals nothing a reader of the page cannot already see — which is the
-   * standard this wave holds itself to.
-   */
-  const streetAddress = text(property.address)
+  // Keep approximate listings at district level in both the UI and JSON-LD.
+  const streetAddress = property.location?.isApproximate === true ? undefined : text(property.address)
   const address = streetAddress || district
     ? {
         '@type': 'PostalAddress',

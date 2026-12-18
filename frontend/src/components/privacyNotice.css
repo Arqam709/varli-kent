@@ -1,0 +1,89 @@
+.vk-data-notice {
+  color: #47554c;
+  font-size: .875rem;
+  line-height: 1.5;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.vk-data-notice a, .vk-notice-links :is(a, button) {
+  color: #304f35;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .2em;
+}
+.vk-data-notice a:focus-visible, .vk-notice-banner :focus-visible {
+  outline: 2px solid #38583e;
+  outline-offset: 3px;
+}
+.vk-data-notice[data-notice-purpose=renewal] { margin-block-end: 1rem; }
+.vk-data-notice[data-notice-purpose=chat] {
+  margin-block-end: .65rem;
+  font-size: .8125rem;
+  line-height: 1.4;
+}
+.vk-notice-banner {
+  position: fixed;
+  z-index: 9999;
+  left: max(1rem, env(safe-area-inset-left));
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  max-width: 34rem;
+  max-height: 70vh;
+  max-height: 70dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.15rem 1.25rem;
+  border: 1px solid #dddcd2;
+  border-radius: 1rem;
+  background: #fffefa;
+  box-shadow: 0 8px 36px #15241730;
+  color: #29342b;
+  font-size: .9rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.vk-notice-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-top: .8rem;
+}
+.vk-notice-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem 1rem;
+  font-size: .83rem;
+}
+.vk-notice-links :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  text-align: start;
+  cursor: pointer;
+}
+.vk-notice-dismiss {
+  flex-shrink: 0;
+  min-height: 44px;
+  max-width: 45%;
+  padding: .52rem 1.2rem;
+  border-radius: 2rem;
+  background: #36563a;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vk-notice-dismiss:hover { background: #263f2b; }
+@media (max-width: 540px) {
+  .vk-notice-banner { font-size: .855rem; padding: .95rem; }
+  .vk-notice-actions { margin-top: .5rem; }
+  .vk-notice-dismiss { padding-inline: .9rem; }
+}
+/* Keep the composer reachable in short landscape viewports. */
+[data-chat-window] { max-height: calc(100dvh - 3rem - env(safe-area-inset-bottom)); }
+@media (max-height: 480px) {
+  [data-chat-window] { overflow-y: auto; }
+  [data-chat-window] > * { flex-shrink: 0; }
+  [data-chat-window] [data-chat-messages] { min-height: 5rem; }
+}

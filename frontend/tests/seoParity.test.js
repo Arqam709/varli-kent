@@ -59,7 +59,6 @@ test('builds the donor Residence/Offer structure with CURRENT fields', () => {
   })
   assert.deepEqual(result.address, {
     '@type': 'PostalAddress',
-    streetAddress: 'Publicly displayed address',
     addressLocality: 'Besiktas',
     addressRegion: 'Istanbul',
     addressCountry: 'TR',
@@ -81,12 +80,18 @@ test('never serializes private or approximate coordinates and admin-only fields'
     'PRIVATE ADDRESS SENTINEL',
     'adminLocation',
     'ADMIN LOCATION SENTINEL',
+    fullProperty.address,
     'latitude',
     'longitude',
   ]) {
     assert.equal(serialized.includes(forbidden), false, forbidden)
   }
   assert.equal(serialized.includes('GeoCoordinates'), false)
+})
+
+test('keeps the public address for listings with exact locations', () => {
+  const exact = { ...fullProperty, location: { isApproximate: false } }
+  assert.equal(buildPropertyJsonLd(exact, exact._id).address.streetAddress, exact.address)
 })
 
 test('omits unsupported, empty, and non-finite fields', () => {

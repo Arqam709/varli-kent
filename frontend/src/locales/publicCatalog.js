@@ -12,16 +12,10 @@ export const visitorLanguages = [
 export const visitorCodes = visitorLanguages.map(([code]) => code)
 const catalog = { ...shared, ...extraLanguages(shared.en) }
 for (const [code, copy] of Object.entries(catalog)) {
-  const privacyPolicy = {
-    ...copy.privacyPolicy,
-    sections: copy.privacyPolicy.sections.map(section => ({
-      ...section, body: section.body.replace(/info@varlikent\.com/gi, 'varlikent@gmail.com'),
-    })),
-  }
   const { location, summary } = companyValues(code)
   const aboutPage = visitorCodes.includes(code)
     ? { ...copy.aboutPage, heroLabel: location, heroSubtext: summary }
     : copy.aboutPage
-  catalog[code] = { ...copy, aboutPage, privacyPolicy, documents: siteDocuments(code, privacyPolicy) }
+  catalog[code] = { ...copy, aboutPage, ...siteDocuments(code, copy.privacyPolicy) }
 }
 export default catalog

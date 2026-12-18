@@ -243,9 +243,7 @@ export const ChatProvider = ({ children }) => {
       setConversationsPagination(res.data.pagination || null)
 
       return { success: true }
-    } catch (err) {
-      console.log('Load conversations error:', err)
-
+    } catch {
       if (conversationsRequestRef.current !== requestGeneration) return { success: false }
 
       // Only a failed FIRST page raises the page-level error state.
@@ -321,8 +319,7 @@ export const ChatProvider = ({ children }) => {
       if (selectedConversationId === conversationId) clearSelectedTranscript()
 
       return { success: true }
-    } catch (err) {
-      console.log('Delete conversation error:', err)
+    } catch {
       return { success: false }
     }
   }
@@ -348,8 +345,7 @@ export const ChatProvider = ({ children }) => {
       if (selectedConversationId) clearSelectedTranscript()
 
       return { success: true, deletedCount: res.data?.deletedCount ?? 0 }
-    } catch (err) {
-      console.log('Clear conversations error:', err)
+    } catch {
       return { success: false }
     }
   }
@@ -389,9 +385,7 @@ export const ChatProvider = ({ children }) => {
       selectedConversationKeyRef.current = key
 
       return { success: true }
-    } catch (err) {
-      console.log('Load conversation error:', err)
-
+    } catch {
       if (conversationGenerationRef.current !== requestGeneration) return { success: false }
       setTranscriptError(true)
       return { success: false }
@@ -443,17 +437,6 @@ export const ChatProvider = ({ children }) => {
     try {
       const historyForBackend = cleanHistoryForBackend(updatedMessages).slice(-10)
 
-      console.log('Sending chat payload:', {
-        message: messageText,
-        pageKey: key,
-        currentFilters,
-        history: historyForBackend,
-        shownPropertyIds,
-        lastShownProperties,
-        conversationId: requestConversationId,
-        language,
-      })
-
       const res = await api.post('/chat', {
         message: messageText,
         pageKey: key,
@@ -496,8 +479,6 @@ export const ChatProvider = ({ children }) => {
         setSelectedConversationId(res.data.conversationId)
       }
     } catch (err) {
-      console.log('Chat error:', err)
-
       if (conversationGenerationRef.current !== requestGeneration) {
         return
       }

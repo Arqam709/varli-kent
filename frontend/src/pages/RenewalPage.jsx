@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import DataNotice from '../components/DataNotice'
 import { useLanguage } from '../contexts/LanguageContext'
 import { renewalCopy } from '../lib/renewalCopy.js'
 import { serviceMeta } from '../lib/serviceMeta.js'
@@ -104,6 +105,7 @@ function SiteRequest({ copy }) {
             </label>
           ))}
         </div>
+        <DataNotice purpose="renewal" />
         <button type="submit" className="vi-button vi-primary" aria-haspopup="dialog">
           {copy.next}<span aria-hidden="true">↗</span>
         </button>

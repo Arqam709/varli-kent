@@ -1,3 +1,4 @@
+import BusinessIdentity from '../components/BusinessIdentity'
 import { Link, useSearchParams } from 'react-router-dom'
 import { enquiryCopy, initialInterest } from '../lib/enquiry'
 import { useEffect, useRef, useState } from 'react'
@@ -218,6 +219,7 @@ function ContactContent({ requested }) {
                 ))}
               </dl>
             </div>
+            <BusinessIdentity compact />
           </motion.div>
 
           {/* Right — form */}
@@ -269,6 +271,10 @@ function ContactContent({ requested }) {
                   <textarea id="message" name="message" rows={isQuote ? 4 : 6} value={form.message} onChange={handleChange}
                     placeholder={isQuote ? copy.hint : c.messagePlaceholder} className={inputCls} required />
                 </div>
+                <div className="vk-contact-note">
+                  <p>{c.responseNotice}</p>
+                  <Link to="/privacy?section=kvkk" target="_blank" rel="noopener noreferrer">{t.documents[1].title}</Link>
+                </div>
                 <button
                   type="submit"
                   disabled={loading || !selection}
@@ -277,10 +283,6 @@ function ContactContent({ requested }) {
                 >
                   {loading ? (c.sending || 'Sending...') : cms('sendBtn', c.sendBtn || 'Send Message')}
                 </button>
-                <div className="vk-contact-note">
-                  <p>{c.responseNotice}</p>
-                  <Link to="/privacy?section=kvkk" target="_blank" rel="noopener noreferrer">{t.documents[1].title}</Link>
-                </div>
               </form>
             )}
           </motion.div>

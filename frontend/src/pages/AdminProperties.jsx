@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useLanguage } from '../contexts/LanguageContext'
 import { formatPrice } from '../lib/formatPrice'
 import { editableText } from '../lib/localizedText'
+import { adminListingGuidance } from './adminListingGuidance.js'
 
 const isVideoUrl = (url = '') => /\/video\/|\.(mp4|mov|webm|avi)(?:[?#]|$)/i.test(url)
 
@@ -427,7 +428,8 @@ const locationStateFromApi = (loc) =>
 
 const AdminProperties = () => {
   const { user, hasPermission } = useAuth()
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
+  const guidance = adminListingGuidance[language] || adminListingGuidance.en
   const p = t.adminPages?.properties || {}
   const c = t.adminPages?.common || {}
   const [properties, setProperties] = useState([])
@@ -1293,11 +1295,12 @@ const AdminProperties = () => {
                 </div>
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">{p.district || 'Istanbul District'}</label>
-                  <input value={form.district} onChange={e => setForm(prev => ({...prev, district: e.target.value}))} className={inputCls} placeholder="e.g. Levent" required />
+                  <input value={form.district} onChange={e => setForm(prev => ({...prev, district: e.target.value}))} className={inputCls} placeholder="Beylikdüzü" required />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">{p.address || 'Full Address'}</label>
-                  <input value={form.address} onChange={e => setForm(prev => ({...prev, address: e.target.value}))} className={inputCls} placeholder="Street / Building" required />
+                  <label htmlFor="listing-address" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">{guidance.neighbourhood || p.address || 'Full Address'}</label>
+                  <input id="listing-address" aria-describedby="listing-privacy" value={form.address} onChange={e => setForm(prev => ({...prev, address: e.target.value}))} className={inputCls} placeholder="Gürpınar" required />
+                  <p id="listing-privacy" className="mt-1.5 text-xs leading-5 text-slate-600">{guidance.privacy}</p>
                 </div>
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">{p.propertyType || 'Property Type'}</label>
@@ -1367,8 +1370,16 @@ const AdminProperties = () => {
                   </>
                 ) : null}
                 <div className="md:col-span-2">
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">{p.description || 'Description'}</label>
-                  <textarea value={form.description} onChange={e => setForm(prev => ({...prev, description: e.target.value}))} rows={4} className={inputCls} placeholder="Property description..." />
+                  <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-700">
+                    <p className="font-semibold">{guidance.heading}</p>
+                    <ul className="mt-1 list-disc space-y-1 ps-5">
+                      <li>{guidance.check}</li>
+                      <li id="listing-description-guide">{guidance.details}</li>
+                      <li>{guidance.removal}</li>
+                    </ul>
+                  </div>
+                  <label htmlFor="listing-description" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">{p.description || 'Description'}</label>
+                  <textarea id="listing-description" aria-describedby="listing-description-guide" value={form.description} onChange={e => setForm(prev => ({...prev, description: e.target.value}))} rows={4} className={inputCls} placeholder="Property description..." />
                 </div>
                 {/*
                   Row formation follows the reference (agent identity | phone,

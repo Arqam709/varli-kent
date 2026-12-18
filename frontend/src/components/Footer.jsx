@@ -3,6 +3,7 @@ import { useSiteSettings } from '../contexts/SiteSettingsContext'
 import { useLanguage } from '../contexts/LanguageContext'
 import { homeContacts } from '../lib/homeShowcase.js'
 import { homeUI } from '../lib/homeUI.js'
+import BusinessIdentity from './BusinessIdentity'
 import './footer.css'
 
 function FooterLinks({ heading, items }) {
@@ -66,6 +67,10 @@ export default function Footer() {
           ['/properties?featured=true', links.featured], ['/favourites', links.favourites],
         ]} />
       </div>
+      <details className="vk-foot-identity">
+        <summary>{t.nav.contact} · {t.businessLabels.company}</summary>
+        <BusinessIdentity />
+      </details>
       <div className="vk-foot-bottom">
         <span>{rights.replace('2025', String(new Date().getFullYear()))}</span>
         <div className="vk-foot-policies">

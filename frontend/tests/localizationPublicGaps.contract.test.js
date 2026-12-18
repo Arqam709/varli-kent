@@ -367,11 +367,11 @@ test('5. Login and Register show the mapped message and never the response text'
     assert.doesNotMatch(source, /toast\.error\([^)]*\.message/, 'no raw message in a toast')
     assert.doesNotMatch(source, /language\s*===/)
   }
-  // The raw response is still logged for whoever is debugging.
-  assert.match(login, /console\.log\('Backend response:', error\.response\?\.data\)/)
-  assert.match(login, /console\.log\('Login error:', result\.message\)/)
-
+  // Authentication failures must stay out of the browser console.
   const context = await read('contexts/AuthContext.jsx')
+  for (const source of [login, register, context]) {
+    assert.doesNotMatch(source, /console\.(?:log|debug|error|info|warn)\([^)]*(?:error|err|result|response|message)/i)
+  }
   assert.equal((context.match(/return \{ success: false, message, error: err \}/g) || []).length, 2, 'login and register hand the error to the page')
 })
 

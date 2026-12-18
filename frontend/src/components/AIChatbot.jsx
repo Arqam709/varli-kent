@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { C } from '../contexts/ThemeContext'
 import { useChat } from '../contexts/ChatContext'
 import { useAuth } from '../contexts/AuthContext'
+import DataNotice from './DataNotice'
 import { useLanguage } from '../contexts/LanguageContext'
 import { propertyTypeLabel } from '../lib/enumLabels'
 
@@ -405,6 +406,7 @@ export default function AIChatbot() {
       {open && (
         <div
           dir={isRTL ? 'rtl' : 'ltr'}
+          data-chat-window=""
           className="fixed bottom-6 right-4 sm:right-6 z-[9998] flex h-[540px] w-[380px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl shadow-2xl"
           style={{
             backgroundColor: C.cardBg,
@@ -691,6 +693,7 @@ export default function AIChatbot() {
             <>
           {/* Messages */}
           <div
+            data-chat-messages=""
             className="vk-scroll-gold flex-1 space-y-4 overflow-y-auto px-4 py-5"
             style={{ backgroundColor: C.softWhite }}
           >
@@ -845,6 +848,7 @@ export default function AIChatbot() {
               borderTop: `1px solid ${C.border}`,
             }}
           >
+            <DataNotice purpose="chat" />
             <div className="vk-scroll-gold flex gap-2 overflow-x-auto pb-1" dir={isRTL ? 'rtl' : 'ltr'}>
               {pageConfig.quickQuestions.map((question) => (
                 <button

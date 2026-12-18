@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import { useAuth } from '../contexts/AuthContext'
+import DataNotice from '../components/DataNotice'
 import { useLanguage } from '../contexts/LanguageContext'
 import { AuthPanel, PasswordField } from '../lib/authPanel.jsx'
 import { authErrorKey } from '../lib/authErrors'
@@ -49,7 +50,6 @@ const RegisterPage = () => {
 
       navigate('/')
     } else {
-      console.log('Registration error:', result.message)
       toast.error(a[authErrorKey('register', result.error)])
     }
 
@@ -75,6 +75,7 @@ const RegisterPage = () => {
           autoComplete="new-password" placeholder={a.passwordMinPlaceholder} />
         <PasswordField id="confirm" label={a.confirmPassword} value={confirm} onChange={e => setConfirm(e.target.value)}
           autoComplete="new-password" placeholder={a.repeatPassword} />
+        <DataNotice purpose="account" />
         <button type="submit" className="vk-auth-submit" disabled={loading}>
           {loading ? a.createButton + '…' : a.createButton}
         </button>

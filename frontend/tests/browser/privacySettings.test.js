@@ -8,7 +8,7 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { env } from 'node:process'
-import translations from '../../src/locales/translations.js'
+import translations from '../../src/locales/publicCatalog.js'
 
 let server, browser, base
 const screenshots = join(tmpdir(), 'varlikent-batch5-visuals')
@@ -283,4 +283,22 @@ test('anonymous settings stays protected and does not render account controls or
   await expect(page.getByRole('heading', { name: 'Login fixture' })).toBeVisible()
   await expect(page.getByRole('heading', { name: translations.en.settingsPage.profileInfoTitle, exact: true })).toHaveCount(0)
   assert.equal(state.calls.length, 0)
+})
+
+test('company and KVKK documents work with extra query parameters on a small screen', async t => {
+  const { page } = await setup(t, { language: 'tr', width: 320, height: 640, role: null })
+  const banner = page.locator('[data-vk-notice]')
+  await expect(banner.getByRole('button', { name: 'Anladım' })).toBeVisible()
+  await expect(banner.locator('a')).toHaveAttribute('href', '/privacy?section=cookies')
+  await page.evaluate(() => window.batch5Navigate('/privacy?utm_source=test&section=company'))
+  await expect(page.locator('.vk-document h1')).toHaveText('Şirket künyesi')
+  await expect(page.locator('.vk-company-rows')).toContainText('Deniz Arda Varlı')
+  await expect(page.locator('.vk-company-rows')).toContainText('3417920')
+  await expect(page.locator('.vk-doc-layout a[href^="mailto:"]')).toBeVisible()
+  await expect(banner).toHaveCount(0)
+  await page.getByRole('link', { name: 'KVKK Aydınlatma Metni' }).click()
+  await expect(page.locator('.vk-document h1')).toHaveText('KVKK Aydınlatma Metni')
+  await expect(page.locator('.vk-doc-layout')).toContainText('Google Gemini')
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true)
+  assert.equal(await page.evaluate(() => localStorage.getItem('vk_privacy_ack')), null)
 })

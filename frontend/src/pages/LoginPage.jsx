@@ -3,6 +3,7 @@ import { useGoogleLogin } from '@react-oauth/google'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import { useAuth } from '../contexts/AuthContext'
+import DataNotice from '../components/DataNotice'
 import { useLanguage } from '../contexts/LanguageContext'
 import { AuthPanel, PasswordField } from '../lib/authPanel.jsx'
 import api from '../lib/api'
@@ -67,9 +68,6 @@ if (!isMicrosoftLoginPending) return
 
       navigate(from, { replace: true })
     } catch (error) {
-      console.log('Microsoft redirect completion error:', error)
-      console.log('Backend response:', error.response?.data)
-
       toast.error(a[authErrorKey('microsoft', error)])
     } finally {
       setLoading(false)
@@ -102,7 +100,6 @@ if (!isMicrosoftLoginPending) return
 
       navigate(from, { replace: true })
     } else {
-      console.log('Login error:', result.message)
       toast.error(a[authErrorKey('login', result.error)])
     }
 
@@ -128,9 +125,6 @@ if (!isMicrosoftLoginPending) return
 
       navigate(from, { replace: true })
     } catch (error) {
-      console.log('Google login error:', error)
-      console.log('Backend response:', error.response?.data)
-
       toast.error(a[authErrorKey('google', error)])
     } finally {
       setLoading(false)
@@ -156,8 +150,6 @@ const handleMicrosoftLogin = async () => {
     })
   } catch (error) {
     sessionStorage.removeItem('varlikent_microsoft_login_pending')
-
-    console.log('Microsoft redirect start error:', error)
 
     toast.error(a[authErrorKey('microsoft', error)])
 
@@ -185,6 +177,7 @@ const handleMicrosoftLogin = async () => {
           autoComplete="current-password" placeholder="••••••••">
           <Link to="/forgot-password">{a.forgotPassword}</Link>
         </PasswordField>
+        <DataNotice purpose="account" />
         <button type="submit" className="vk-auth-submit" disabled={loading}>
           {loading ? a.signInButton + '…' : a.signInButton}
         </button>

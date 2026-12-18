@@ -5,6 +5,8 @@ import api from '../lib/api'
 import { useFavourites } from '../contexts/FavouritesContext'
 import PropertyCard from '../components/PropertyCard'
 import { formatPrice } from '../lib/formatPrice'
+import ListingDisclosure from '../components/ListingDisclosure'
+import DataNotice from '../components/DataNotice'
 import { useLanguage } from '../contexts/LanguageContext'
 import { localizedText } from '../lib/localizedText'
 import { propertyTypeLabel, listingTypeLabel, propertyStatusLabel, propertyForDisplay } from '../lib/enumLabels'
@@ -337,7 +339,7 @@ const PropertyDetailsPage = () => {
               <h1 style={{ fontFamily: 'Cinzel, serif' }} className="text-3xl font-bold text-[var(--vk-text-on-dark)] md:text-4xl">{property.title}</h1>
               <div className="mt-3 flex items-center gap-2 text-slate-400">
                 <svg className="h-4 w-4 text-[#4b6741]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                {property.address}, {property.district}, {t.propertyCard.istanbul}
+                {[!isApproximateLocation(property) && property.address, property.district, t.propertyCard.istanbul].filter(Boolean).join(', ')}
               </div>
             </div>
             <button
@@ -410,6 +412,8 @@ const PropertyDetailsPage = () => {
               </div>
             </div>
 
+
+            <ListingDisclosure property={property} />
 
             {/* Detailed specifications — grouped, and each group hides when empty */}
             {specGroups.length > 0 && (
@@ -663,6 +667,7 @@ const PropertyDetailsPage = () => {
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#4b6741]" required />
                 <textarea rows={3} placeholder={t.contactPage.messagePlaceholder} value={contactForm.message} onChange={e => setContactForm(p => ({...p, message: e.target.value}))}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#4b6741]" required />
+                <DataNotice purpose="property" />
                 <button type="submit" disabled={sending}
                   className="w-full rounded-full bg-[#4b6741] py-3 text-sm font-semibold text-white transition hover:bg-[#3d5535] disabled:opacity-60 cursor-pointer"
                 >

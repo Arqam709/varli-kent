@@ -1,10 +1,9 @@
 import { useState, useEffect, useRef, useId } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useLanguage } from '../contexts/LanguageContext'
+import './privacyNotice.css'
 
 const STORAGE_KEY = 'vk_privacy_ack'
-const GOLD = '#C9A35A'
-const GOLD_HOVER = '#B88D3B'
 
 function PrivacyPolicyModal({ onClose }) {
   const { t } = useLanguage()
@@ -61,12 +60,12 @@ function PrivacyPolicyModal({ onClose }) {
         <div className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-100 px-8 py-6">
           <div>
             <h2 id={titleId} style={{ fontFamily: 'Cinzel, serif' }} className="text-xl font-bold text-[#1E1E1C]">{p.title}</h2>
-            <p className="mt-1 text-xs text-slate-400">{p.lastUpdated}</p>
+            <p className="mt-1 text-xs text-slate-600">{p.lastUpdated}</p>
           </div>
           <button
             onClick={onClose}
             aria-label={p.close}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
           >
             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
@@ -84,10 +83,8 @@ function PrivacyPolicyModal({ onClose }) {
         <div className="flex shrink-0 justify-end border-t border-slate-100 px-8 py-5">
           <button
             onClick={onClose}
-            className="rounded-full px-7 py-2.5 text-sm font-semibold text-white transition cursor-pointer"
-            style={{ backgroundColor: GOLD }}
-            onMouseEnter={e => e.currentTarget.style.backgroundColor = GOLD_HOVER}
-            onMouseLeave={e => e.currentTarget.style.backgroundColor = GOLD}
+            type="button"
+            className="vk-notice-dismiss"
           >
             {p.close}
           </button>
@@ -107,44 +104,36 @@ export default function PrivacyBanner() {
   })
   const [policyOpen, setPolicyOpen] = useState(false)
 
-  const accept = () => {
-    // Storage may be blocked; acknowledgement still works for this mount.
+  const dismiss = () => {
+    // Remember only that the notice was dismissed. This is not consent.
     try { localStorage.setItem(STORAGE_KEY, '1') }
     catch { /* Keep the notice usable when browser storage is unavailable. */ }
     setAcknowledged(true)
   }
   const isAdminRoute = location.pathname.startsWith('/admin')
-  const visible = !isAdminRoute && !acknowledged
+  const visible = !isAdminRoute && location.pathname !== '/privacy' && !acknowledged
 
   const p = t.privacyBanner || {}
 
   return (
     <>
       {visible && (
-        <div
-          data-vk-notice=""
-          className="fixed inset-x-4 bottom-4 z-[9998] mx-auto flex max-w-lg flex-col items-center gap-4 rounded-2xl bg-white px-6 py-6 text-center sm:right-4 sm:left-auto sm:inset-x-auto"
-          style={{ boxShadow: '0 12px 40px rgba(0,0,0,0.22)' }}
-        >
-          <p className="text-sm leading-relaxed text-[#1E1E1C]">{p.message}</p>
-          <button
-            type="button"
-            onClick={() => setPolicyOpen(true)}
-            className="text-xs font-semibold uppercase tracking-widest cursor-pointer"
-            style={{ color: GOLD }}
-          >
-            {p.learnMore}
-          </button>
-          <button
-            onClick={accept}
-            className="rounded-full px-8 py-2.5 text-sm font-semibold text-white transition cursor-pointer"
-            style={{ backgroundColor: GOLD }}
-            onMouseEnter={e => e.currentTarget.style.backgroundColor = GOLD_HOVER}
-            onMouseLeave={e => e.currentTarget.style.backgroundColor = GOLD}
-          >
-            {p.accept}
-          </button>
-        </div>
+        <aside data-vk-notice="" className="vk-notice-banner">
+          <p>{p.message}</p>
+          <div className="vk-notice-actions">
+            <div className="vk-notice-links">
+              <button type="button" aria-haspopup="dialog" onClick={() => setPolicyOpen(true)}>
+                {p.learnMore}
+              </button>
+              <Link to="/privacy?section=cookies" target="_blank" rel="noopener noreferrer">
+                {t.documents[2].title}
+              </Link>
+            </div>
+            <button type="button" onClick={dismiss} className="vk-notice-dismiss">
+              {p.accept}
+            </button>
+          </div>
+        </aside>
       )}
 
       {policyOpen && <PrivacyPolicyModal onClose={() => setPolicyOpen(false)} />}
