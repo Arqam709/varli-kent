@@ -1,5 +1,6 @@
 import { isUsable } from './localizedText.js'
 import { pageFieldPreview } from './pageContentCatalogue.js'
+import { shippedWording } from './pageContentShipped.js'
 
 /*
  * WHAT THE EDITOR SHOWS about a field's translations.
@@ -91,8 +92,10 @@ export const sourceIsDefault = (def, field, pageKey, context) => {
   if (!field || !isUsable(field[field.sourceLang])) return true
   if (field.sourceLang !== 'en') return false
   if (!pageKey) return sameWording(field.en, def.default)
-  const { text, builtIn } = pageFieldPreview(pageKey, def.key, 'en', field, context)
-  return sameWording(text, builtIn)
+  // The same shipped wordings resolveCmsField uses for es/zh/ja (F1), plus
+  // the built-in text an unsaved field shows.
+  const { builtIn } = pageFieldPreview(pageKey, def.key, 'en', undefined, context)
+  return [builtIn, ...shippedWording(pageKey, def.key)].some(wording => sameWording(field.en, wording))
 }
 
 const BACKEND_TO_DISPLAY = { source: 'source', translated: 'current', manual: 'manual', unknown: 'existing', stale: 'stale' }

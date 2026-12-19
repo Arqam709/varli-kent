@@ -90,7 +90,7 @@ test('1. ConstructionPage renders those lists from the catalogue, with no Englis
   assert.match(source, /const \{ services, processSteps, seismicItems \} = p\b/)
   assert.match(source, /project\.phases\.filter\(/)
   assert.match(source, /buildingGuide\(language\)/)
-  assert.doesNotMatch(source, /sampleProject|SAMPLE_PHASE_PROGRESS|ShowroomCarousel|\/showroom\/construction/)
+  assert.doesNotMatch(source, /sampleProject|SAMPLE_PHASE_PROGRESS|ShowroomCarousel/)
   // The fallback that hid the missing German, Russian and Urdu lists.
   assert.doesNotMatch(source, /\|\|\s*DEFAULT_/)
   assert.doesNotMatch(source, /\|\|\s*['"`][A-Z]/, 'no `|| \'English text\'` fallback')

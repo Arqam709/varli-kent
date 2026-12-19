@@ -21,7 +21,7 @@ import { homeExamples } from '../src/lib/homeExamples.js'
 import { enquiryCopy } from '../src/lib/enquiry.js'
 import { homeUI } from '../src/lib/homeUI.js'
 import { PAGE_CONTENT_KEYS, allFieldDefs } from '../src/lib/pageContentRegistry.js'
-import { PAGE_CONTENT_CATALOGUE_PATHS, catalogueText, pageFieldPreview } from '../src/lib/pageContentCatalogue.js'
+import { PAGE_CONTENT_CATALOGUE_PATHS, catalogueText } from '../src/lib/pageContentCatalogue.js'
 import {
   ATTENTION_STATUSES,
   DISPLAY_STATUSES,
@@ -48,7 +48,7 @@ const def = (pageKey, key) => allFieldDefs(pageKey).find((d) => d.key === key)
 const PAGE_FILES = { home: 'HomePage', architecture: 'ArchitecturePage', construction: 'ConstructionPage', renovation: 'RenovationPage', 'interior-design': 'InteriorDesignPage', team: 'TeamPage', contact: 'ContactPage' }
 
 const ALL_LANGS = [...new Set([...LANGS, ...visitorCodes])]
-const optional = new Set(['home.trustHeading', 'home.trustBody', 'construction.showroomHeading',
+const optional = new Set(['home.trustHeading', 'home.trustBody',
   'home.statsLabel1', 'home.statsLabel2', 'home.statsLabel3', 'home.statsLabel4'])
 
 test('map: every registry text field has a translation slot for every public and legacy language', () => {
@@ -85,8 +85,10 @@ test('map: an unsaved field shows the public default, a saved seed is checked ag
       for (const lang of TARGETS) {
         assert.equal(empty[lang].text, catalogueText(pageKey, d.key, lang), id)
         assert.equal(empty[lang].status, 'builtin', id)
-        const expected = rows.en.text === value ? 'builtin' : optional.has(id) ? 'missing' : 'outdated'
-        assert.equal(rows[lang].status, expected, id)
+        // A saved registry seed is the shipped wording, so its built-in
+        // translation is healthy; edited sources are covered further down.
+        assert.equal(rows[lang].status, 'builtin', id)
+        assert.equal(rows.en.text, d.default, id)
       }
     }
   }
@@ -97,7 +99,7 @@ test('map: service wording follows the studio and building guides in each langua
     const t = translations[lang]
     const guide = buildingGuide(lang)
     assert.equal(catalogueText('construction', 'viewerDesc', lang), guide.intro)
-    assert.equal(catalogueText('construction', 'showroomLabel', lang), t.constructionPage.progressLabel)
+    assert.equal(catalogueText('construction', 'showroomLabel', lang), t.constructionPage.showroomLabel)
     assert.equal(catalogueText('home', 'projectsViewAll', lang), homeExamples(lang).more)
     const rooms = studioPage(t.interiorPage, lang, 'interior')
     const work = studioPage(t.renovationPage, lang, 'renovation')
@@ -118,33 +120,23 @@ test('map: service wording follows the studio and building guides in each langua
   }
 })
 
-test('optional studio note suppresses legacy defaults without hiding editor translations', () => {
-  for (const key of ['trustHeading', 'trustBody']) {
-    const seed = { type: 'text', sourceLang: 'en', en: def('home', key).default }
-    for (const lang of ALL_LANGS) {
-      assert.equal(pageFieldPreview('home', key, lang, seed).text, '')
-      const written = { ...seed, [lang]: 'Studio announcement' }
-      assert.equal(pageFieldPreview('home', key, lang, written).text, written[lang])
-    }
-    assert.equal(pageFieldPreview('home', key, 'tr', { ...seed, en: 'English only' }).text, '')
-  }
-})
-
 test('map: published record data supplies dynamic titles and labels without overwriting CMS edits', () => {
   const context = {
     project: { name: 'Site A' }, fields: { progressLabel: { tr: 'İlerleme' } },
     about: { stats: [{ value: '30+', label: { tr: 'Yıl' } }] },
     partners: [{ name: 'Firma' }, { name: 'Emlakjet' }],
   }
-  assert.equal(catalogueText('construction', 'showroomHeading', 'tr', context), 'Site A')
-  assert.equal(catalogueText('construction', 'showroomLabel', 'tr', context), 'İlerleme')
+  // The construction showroom fields head the restored gallery (F5), so a
+  // featured project or progress label never replaces their wording.
+  assert.equal(catalogueText('construction', 'showroomHeading', 'tr', context), translations.tr.constructionPage.showroomHeading)
+  assert.equal(catalogueText('construction', 'showroomLabel', 'tr', context), translations.tr.constructionPage.showroomLabel)
   assert.equal(catalogueText('home', 'statsLabel1', 'tr', context), 'Yıl')
   assert.equal(catalogueText('home', 'partnersLabel', 'tr', context), homeUI('tr').partnersAndPlatforms)
   assert.equal(catalogueText('home', 'partnersLabel', 'tr', { partners: [context.partners[1]] }), translations.tr.homeExtras.platforms)
   const field = { type: 'text', sourceLang: 'en', en: 'New name', tr: 'Yeni ad' }
   const rows = byLang(describeFieldTranslations({ pageKey: 'construction', def: def('construction', 'showroomHeading'), field, states: translationStatesOf(field), context }))
   assert.equal(rows.tr.text, field.tr)
-  assert.equal(rows.de.text, context.project.name)
+  assert.equal(rows.de.text, translations.de.constructionPage.showroomHeading)
 })
 
 test('map: it agrees with the fallback each page actually passes to cms()', async () => {
@@ -167,10 +159,8 @@ test('map: it agrees with the fallback each page actually passes to cms()', asyn
     }
     // Non-literal defaults stay tied to the public components as well.
     const dynamic = pageKey === 'home' ? {
-      trustHeading: ["studioNoteField('heading', cms('trustHeading', t.trust.heading), t.trust.heading)", 'trust.heading'],
-      trustBody: ["studioNoteField('body', cms('trustBody', t.trust.body), t.trust.body)", 'trust.body'],
       projectsViewAll: ["cms('projectsViewAll', examples.more)", 'projects.viewAll'],
-      partnersLabel: ["cms('partnersLabel', platforms.length ? ui.partnersAndPlatforms : t.partners.label)", 'partners.label'],
+      partnersLabel: ["cms('partnersLabel', platforms.length === partners.length", 'partners.label'],
       ...Object.fromEntries(['properties', 'years', 'clients', 'districts'].map((name, i) => [
         'statsLabel' + (i + 1), ["cms('statsLabel" + (i + 1) + "', metrics[" + i + "]?.label || '')", 'stats.' + name],
       ])),
@@ -180,8 +170,8 @@ test('map: it agrees with the fallback each page actually passes to cms()', asyn
     } : pageKey === 'construction' ? {
       viewerDesc: ["cms('viewerDesc', guide.intro)", 'constructionPage.viewerDesc'],
       progressLabel: ["cms('progressLabel', p.progressLabel)", 'constructionPage.progressLabel'],
-      showroomLabel: ["cms('showroomLabel', cms('progressLabel', p.progressLabel))", 'constructionPage.showroomLabel'],
-      showroomHeading: ["cms('showroomHeading', project.name)", 'constructionPage.showroomHeading'],
+      showroomLabel: ["cms('showroomLabel', p.showroomLabel)", 'constructionPage.showroomLabel'],
+      showroomHeading: ["cms('showroomHeading', p.showroomHeading)", 'constructionPage.showroomHeading'],
     } : {}
     for (const [key, [expression, path]] of Object.entries(dynamic)) {
       assert.ok(source.includes(expression), file + ' must use ' + expression)
@@ -233,7 +223,8 @@ test('display: every backend state maps to one displayed status, and nothing is 
 test('display: backend source → Source', () => {
   const rows = byLang(describe('home', BUTTON, { type: 'text', sourceLang: 'en', en: BUTTON.default }))
   assert.equal(rows.en.status, 'source')
-  assert.equal(rows.en.text, translations.en.constructionPage.ctaPrimary)
+  // A saved value is shown as saved, even when it is a former default.
+  assert.equal(rows.en.text, BUTTON.default)
   assert.equal(rows.en.attention, false)
 })
 
@@ -263,7 +254,8 @@ test('display: backend missing + built-in text + source still the default → Bu
   const field = { type: 'text', sourceLang: 'en', en: `${HEADING.default}\n`, verified: false }
   const rows = byLang(describe('home', HEADING, field))
   for (const lang of TARGETS) {
-    assert.deepEqual(rows[lang], { lang, status: 'builtin', text: enquiryCopy[lang].heading[0], origin: 'builtin', failure: null, attention: false, retry: null }, lang)
+    // Visitors read the built-in translation of the SAVED wording.
+    assert.deepEqual(rows[lang], { lang, status: 'builtin', text: translations[lang].hero.heading1, origin: 'builtin', failure: null, attention: false, retry: null }, lang)
   }
 })
 
@@ -280,7 +272,7 @@ test('display: backend missing + built-in text + EDITED source → Needs attenti
   const rows = byLang(describe('home', HEADING, field))
   for (const lang of TARGETS) {
     assert.equal(rows[lang].status, 'outdated', lang)
-    assert.equal(rows[lang].text, enquiryCopy[lang].heading[0], 'visitors still read the built-in translation')
+    assert.equal(rows[lang].text, translations[lang].hero.heading1, 'visitors still read the built-in translation')
     assert.equal(rows[lang].origin, 'builtin')
     assert.equal(rows[lang].attention, true)
   }
@@ -366,9 +358,8 @@ test('display: the text shown is exactly what the public resolver returns', () =
     ru: { error: 'timeout', errorAt: at },
   })
   for (const row of describe('home', BUTTON, field)) {
-    const expected = row.lang === 'tr'
-      ? translations.tr.constructionPage.ctaPrimary
-      : resolveCmsField(field, row.lang, catalogueText('home', 'heroCtaPrimary', row.lang))
+    // A saved field: the page passes its catalogue fallback to cms().
+    const expected = resolveCmsField(field, row.lang, translations[row.lang].hero.ctaPrimary)
     assert.equal(row.text, expected, row.lang)
   }
 })
@@ -402,8 +393,9 @@ test('homepage with current defaults: 45 fields are Source + Built-in, the two h
   // The hero translations are not called machine, manual, current or stale.
   for (const key of ['heroLabel', 'heroCtaPrimary']) {
     for (const row of rows[key]) assert.ok(['source', 'existing'].includes(row.status), `${key}.${row.lang}`)
-    assert.equal(byLang(rows[key]).de.origin, key === 'heroLabel' ? 'builtin' : 'stored')
-    assert.equal(byLang(rows[key]).de.text, key === 'heroLabel' ? 'İstanbul · Beylikdüzü' : 'Leistungen entdecken')
+    // Stored translations are shown as stored, never replaced by built-in copy.
+    assert.equal(byLang(rows[key]).de.origin, 'stored')
+    assert.equal(byLang(rows[key]).de.text, key === 'heroLabel' ? 'Istanbul · Architektur · Bau · Immobilien' : 'Leistungen entdecken')
   }
 })
 

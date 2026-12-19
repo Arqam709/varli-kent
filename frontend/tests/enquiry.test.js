@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { initialInterest, enquiryCopy, revisedCopy } from '../src/lib/enquiry.js'
+import { initialInterest, enquiryCopy, homeDefault } from '../src/lib/enquiry.js'
 import { FALLBACK_CONTACT_INTERESTS as interests, CONTACT_INTEREST_LANGUAGES } from '../src/lib/contactInterests.js'
 
 test('service links use active contact IDs and preserve server values', async () => {
@@ -46,9 +46,13 @@ test('a disabled, missing or invalid interest never becomes a submitted option',
   assert.equal(initialInterest([], 'general'), '')
 })
 
-test('custom panel text wins over the replacement for the demo copy', () => {
-  assert.equal(revisedCopy('Projeni anlat', 'Teklif İste', 'Hizmetleri Keşfedin'), 'Projeni anlat')
-  assert.equal(revisedCopy('İstanbul · Mimarlık', 'İstanbul · Beylikdüzü', 'İstanbul — Mimarlık'), 'İstanbul · Beylikdüzü')
+test('the new homepage copy is offered only as the default for unsaved fields', () => {
+  const t = { constructionPage: { ctaPrimary: 'Teklif İste' } }
+  assert.equal(homeDefault('heroHeading1', t, 'tr'), enquiryCopy.tr.heading[0])
+  assert.equal(homeDefault('heroCtaPrimary', t, 'tr'), 'Teklif İste')
+  assert.equal(homeDefault('trustBody', t, 'tr'), '')
+  // Fields without new copy keep their catalogue default.
+  assert.equal(homeDefault('servicesHeading', t, 'tr'), undefined)
 })
 
 test('quote and preview copy covers every supported language', () => {

@@ -4,7 +4,7 @@ import es from '../src/locales/extraES.js'
 import zh from '../src/locales/extraZH.js'
 import ja from '../src/locales/extraJA.js'
 import shared from '../src/locales/translations.js'
-import catalog, { visitorCodes } from '../src/locales/publicCatalog.js'
+import catalog, { visitorCodes, visitorLanguages } from '../src/locales/publicCatalog.js'
 import { homeExamples } from '../src/lib/homeExamples.js'
 import { homeUI } from '../src/lib/homeUI.js'
 import { homeIntent } from '../src/lib/homeIntent.js'
@@ -28,8 +28,14 @@ function compare(source, target, path) {
   assert.deepEqual(parameters(target), parameters(source), path)
 }
 
-test('Visitor menu keeps exactly the supported public languages', () => {
-  assert.deepEqual([...visitorCodes].sort(), ['ar','de','en','es','ja','ru','tr','zh'])
+test('Visitor menu keeps exactly the supported public languages, including Urdu', () => {
+  assert.deepEqual([...visitorCodes].sort(), ['ar','de','en','es','ja','ru','tr','ur','zh'])
+  assert.deepEqual(visitorLanguages.find(([code]) => code === 'ur'), ['ur', 'اردو'])
+})
+
+test('Urdu keeps its own About introduction rather than an English substitute', () => {
+  assert.equal(catalog.ur.aboutPage.heroLabel, shared.ur.aboutPage.heroLabel)
+  assert.equal(catalog.ur.aboutPage.heroSubtext, shared.ur.aboutPage.heroSubtext)
 })
 
 for (const code of ['es','zh','ja']) {

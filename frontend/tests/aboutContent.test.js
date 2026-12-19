@@ -19,7 +19,8 @@ test('About never advertises seed figures or people on startup or after a defaul
   }, defaults)
   assert.deepEqual(data.stats, [])
   assert.deepEqual(data.team, [])
-  assert.equal(data.heroHeading, defaults.heroHeading)
+  // Stored About text is shown as stored, even when it is the former default.
+  assert.deepEqual(data.heroHeading, { en: 'About Varlikent', tr: 'Varlikent Hakkında', sourceLang: 'en' })
 })
 
 test('About preserves edited panel content, respecting visibility and order without mutating records', () => {
@@ -39,4 +40,15 @@ test('About preserves edited panel content, respecting visibility and order with
   assert.deepEqual(data.team, [member])
   assert.deepEqual(data.contentBlocks, [])
   assert.deepEqual(data.heroHeading, heading)
+})
+
+test('empty stored About text uses the built-in default', () => {
+  assert.equal(publicAboutContent({ ...defaults, heroHeading: '  ' }, defaults).heroHeading, defaults.heroHeading)
+})
+
+test('Admin → About shows each stored field as stored, never blanked as a former default', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const admin = await readFile(new URL('../src/pages/AdminAbout.jsx', import.meta.url), 'utf8')
+  assert.doesNotMatch(admin, /isAboutDefault/)
+  assert.match(admin, /const editableField = key => form\[key\] \?\? ''/)
 })

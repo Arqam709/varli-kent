@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { renewalCopy } from '../lib/renewalCopy.js'
 import { buildingGuide, constructionLayers } from '../lib/architectureBuild.js'
 import ServiceBrief from '../components/ServiceBrief'
+import WorkGallery from '../components/WorkGallery'
 import HomeQuote from './HomeQuote'
 import api from '../lib/api'
 import { useLanguage } from '../contexts/LanguageContext'
@@ -125,6 +126,8 @@ export default function ConstructionPage() {
   const viewerEnabled = isSectionVisible('viewer')
   const trackEnabled = viewerEnabled && isSectionVisible('showroom') && settings?.showroomEnabled?.construction !== false
   const renewalEnabled = isSectionVisible('services') && isSectionVisible('cta')
+  const galleryEnabled = isSectionVisible('showroom') && settings?.showroomEnabled?.construction !== false
+  const [images, setImages] = useState([])
 
   useEffect(() => {
     if (loading || !trackEnabled) return
@@ -136,10 +139,25 @@ export default function ConstructionPage() {
     return () => controller.abort()
   }, [loading, trackEnabled])
 
+  // The admin-managed construction gallery, as on the other service pages.
+  useEffect(() => {
+    if (loading || !galleryEnabled) return
+    const controller = new AbortController()
+    const { signal } = controller
+    api.get('/showroom/construction', { signal })
+      .then(({ data }) => {
+        if (signal.aborted) return
+        const gallery = Array.isArray(data?.images) ? data.images : []
+        setImages(gallery.filter(item => item?.visible !== false && typeof item?.url === 'string' && item.url.trim()))
+      })
+      .catch(() => { if (!signal.aborted) setImages([]) })
+    return () => controller.abort()
+  }, [loading, galleryEnabled])
+
   const { services, processSteps, seismicItems } = p
   const guide = buildingGuide(language)
   // Keep the editor's optional progress card for a published project only.
-  // No construction gallery is fetched and no progress figures are invented.
+  // No progress figures are invented.
   const activePhases = Array.isArray(project?.phases)
     ? project.phases.filter(phase => phase?.label && Number.isFinite(phase.pct) && phase.pct >= 0 && phase.pct <= 100)
         .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
@@ -181,8 +199,8 @@ export default function ConstructionPage() {
               style={{ backgroundColor: bg('showroom'), color: fg('showroom') }}>
               <div className="vi-wrap vc-split">
                 <div>
-                  <p className="vi-label">{cms('showroomLabel', cms('progressLabel', p.progressLabel))}</p>
-                  <h2>{cms('showroomHeading', project.name)}</h2>
+                  <p className="vi-label">{cms('progressLabel', p.progressLabel)}</p>
+                  <h2>{project.name}</h2>
                   {project.completion && <p className="vc-desc">{cms('completionLabel', p.completionLabel)} {project.completion}</p>}
                 </div>
                 <ul className="vc-phases">
@@ -198,6 +216,23 @@ export default function ConstructionPage() {
             </section>
           )}
         </div>
+      )}
+
+      {galleryEnabled && images.length > 0 && (
+        <section id="construction-portfolio" className="vi-band" data-tone={bandFor('showroom')}
+          style={{ backgroundColor: bg('showroom'), color: fg('showroom') }}>
+          <div className="vi-wrap">
+            <div className="vi-heading">
+              <div>
+                <p className="vi-label">{cms('showroomLabel', p.showroomLabel)}</p>
+                <h2>{cms('showroomHeading', p.showroomHeading)}</h2>
+              </div>
+            </div>
+            <div className="vi-gallery" dir="ltr" data-total={images.length}>
+              <WorkGallery service="construction" images={images} dark={bandFor('showroom') === 'dark'} />
+            </div>
+          </div>
+        </section>
       )}
 
       {isSectionVisible('services') && (

@@ -47,8 +47,8 @@ export default function ListingDisclosure({ property }) {
         <div className="sm:col-span-2">
           <dt className="text-slate-600">{contact}</dt>
           <dd className="mt-1 flex flex-wrap gap-x-6 gap-y-3 font-semibold text-[#345239]">
-            <a href={tel} className={link}><bdi dir="ltr">{phone}</bdi></a>
-            <a href={`mailto:${email}`} className={link}><bdi dir="ltr">{email}</bdi></a>
+            {phone && <a href={tel} className={link}><bdi dir="ltr">{phone}</bdi></a>}
+            {email && <a href={`mailto:${email}`} className={link}><bdi dir="ltr">{email}</bdi></a>}
           </dd>
         </div>
       </dl>

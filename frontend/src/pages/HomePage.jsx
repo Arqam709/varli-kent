@@ -24,7 +24,7 @@ import usePageContent from '../lib/usePageContent'
 import { sectionBackground } from '../lib/pageContentResolve'
 import { C } from '../contexts/ThemeContext'
 import useSeo from '../lib/useSeo'
-import { enquiryCopy, revisedCopy, studioNoteField } from '../lib/enquiry'
+import { homeDefault } from '../lib/enquiry'
 import './homeEnquiry.css'
 import './homeSections.css'
 import './homePortfolio.css'
@@ -100,17 +100,15 @@ function homePhoto(source, original, webp) {
   return { src, onError }
 }
 
-function PinnedHero({ t, cms, language, prefersReducedMotion, showServices, onQuote }) {
-  const copy = enquiryCopy[language] || enquiryCopy.en
+function PinnedHero({ t, cms, own, language, prefersReducedMotion, showServices, onQuote }) {
   const heroPhoto = cms('heroImage', '/images/hero-villa.jpg.png')
   const title = [
-    revisedCopy(cms('heroHeading1', t.hero.heading1), copy.heading[0], t.hero.heading1, 'Tasarlıyoruz, İnşa Ediyoruz'),
-    revisedCopy(cms('heroHeading2', t.hero.heading2), copy.heading[1], t.hero.heading2),
-    revisedCopy(cms('heroHeading3', t.hero.heading3), copy.heading[2], t.hero.heading3),
+    own('heroHeading1', cms('heroHeading1', t.hero.heading1)),
+    own('heroHeading2', cms('heroHeading2', t.hero.heading2)),
+    own('heroHeading3', cms('heroHeading3', t.hero.heading3)),
   ]
-  const place = revisedCopy(cms('heroLabel', t.hero.label), 'İstanbul · Beylikdüzü', t.hero.label)
-  const quote = revisedCopy(cms('heroCtaPrimary', t.hero.ctaPrimary), t.constructionPage.ctaPrimary,
-    t.hero.ctaPrimary, 'Hizmetleri Keşfedin', 'Explore Services')
+  const place = own('heroLabel', cms('heroLabel', t.hero.label))
+  const quote = own('heroCtaPrimary', cms('heroCtaPrimary', t.hero.ctaPrimary))
 
   const sectionRef  = useRef(null)
   const bgRef       = useRef(null)
@@ -469,8 +467,9 @@ function HomeLanding({ examples, content }) {
   const navigation = useNavigationType()
   const ui = homeUI(language)
   const mv       = useMotionVariants()
-  const copy = enquiryCopy[language] || enquiryCopy.en
   const { get: cms, isSectionVisible, bandFor, loading: loadingPage } = content
+  // Built-in homepage copy fills a field nobody has saved; saved text is shown as saved.
+  const own = (key, value) => content.fields?.[key] ? value : homeDefault(key, t, language) ?? value
   const bg = (key) => sectionBackground(key, bandFor(key), DEFAULT_BANDS, SECTION_BG, CANONICAL_BG)
   const isDark = (key) => bandFor(key) === 'dark'
   const fg = (key) => (isDark(key) ? C.marble : C.charcoal)
@@ -511,9 +510,9 @@ function HomeLanding({ examples, content }) {
   const workIndex = selectedWork ? gallery.findIndex(item => item.url === selectedWork) : -1
   // Only display a separate studio note if the editors supplied one.
   const note = isSectionVisible('trust') && {
-    label: studioNoteField('label', cms('trustLabel', t.trust?.label), t.trust?.label),
-    heading: studioNoteField('heading', cms('trustHeading', t.trust.heading), t.trust.heading),
-    body: studioNoteField('body', cms('trustBody', t.trust.body), t.trust.body),
+    label: cms('trustLabel', t.trust?.label),
+    heading: own('trustHeading', cms('trustHeading', t.trust.heading)),
+    body: own('trustBody', cms('trustBody', t.trust.body)),
   }
   const hasNote = Boolean(note?.heading || note?.body)
   const studioPhoto = cms('trustImage', '/images/why-villa.png')
@@ -572,7 +571,7 @@ function HomeLanding({ examples, content }) {
       <div ref={homeRef} lang={language} className="vk-home w-full overflow-x-hidden" style={{ backgroundColor: C.marble }}>
 
         {/* ── HERO ── */}
-        <PinnedHero onQuote={setRequested} t={t} cms={cms} language={language} showServices={isSectionVisible('services')} prefersReducedMotion={prefersReducedMotion} />
+        <PinnedHero onQuote={setRequested} t={t} cms={cms} own={own} language={language} showServices={isSectionVisible('services')} prefersReducedMotion={prefersReducedMotion} />
 
         {/* ── ABOUT / WHO WE ARE ── */}
         {(withFigures || isSectionVisible('about') || hasNote) && (
@@ -636,9 +635,9 @@ function HomeLanding({ examples, content }) {
                   <section id="partners" data-tone={bandFor('partners')} aria-label={t.accessibility?.partnersSection}
                     style={{ backgroundColor: bg('partners'), color: fg('partners') }}>
                     <p className="vk-kicker">{ui.references}</p>
-                    <h2>{platforms.length === partners.length
+                    <h2>{cms('partnersLabel', platforms.length === partners.length
                       ? t.homeExtras.platforms
-                      : cms('partnersLabel', platforms.length ? ui.partnersAndPlatforms : t.partners.label)}</h2>
+                      : platforms.length ? ui.partnersAndPlatforms : t.partners.label)}</h2>
                     <HomeRail size={3}>
                       {partners.map((partner, i) => {
                         const linked = /^https?:\/\//i.test(partner.link)
@@ -793,7 +792,7 @@ function HomeLanding({ examples, content }) {
                         <img src="/images/projectCovers.webp" alt="" loading="lazy" decoding="async" />
                       </span>
                       <div>
-                        <p>{t.services.items[item.service].label}</p>
+                        <p>{examples.label} · {t.services.items[item.service].label}</p>
                         <h3>{item.title}</h3>
                         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" strokeWidth="1.55" stroke="currentColor" fill="none">
                           <path d="M5 19 19 5M6 5h13v13" />
@@ -946,7 +945,7 @@ function HomeLanding({ examples, content }) {
               <p className="vk-lede">{cms('ctaBody', t.cta.body)}</p>
               <div className="vk-actions">
                 <button type="button" className="vk-quote" aria-haspopup="dialog" onClick={() => setRequested('general')}>
-                  {revisedCopy(cms('ctaBrowse', t.cta.browse), t.constructionPage.ctaPrimary, t.cta.browse, 'Explore Services')} ↗
+                  {own('ctaBrowse', cms('ctaBrowse', t.cta.browse))} ↗
                 </button>
                 <Link className="vk-text-link" to="/contact">{cms('ctaContact', t.cta.contact)} ↗</Link>
               </div>

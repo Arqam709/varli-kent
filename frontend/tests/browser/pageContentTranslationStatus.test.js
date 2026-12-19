@@ -245,11 +245,12 @@ test('preview: opens from the keyboard, shows what visitors of each language see
   await page.keyboard.press('Space')
   await expect(hero.getByTestId('translation-preview')).toHaveCount(0)
 
-  // heroHeading1 — nothing stored but English: visitors get the catalogue.
+  // heroHeading1 — nothing stored but English: visitors get the catalogue
+  // translation of that stored wording (a saved field is never replaced).
   const heading = statusOf(page, 1)
   await toggle(heading).click()
   for (const lang of TARGETS) {
-    await expect(previewRow(heading, lang)).toContainText(catalogueText('home', 'heroHeading1', lang))
+    await expect(previewRow(heading, lang)).toContainText(translations[lang].hero.heading1)
     await expect(previewRow(heading, lang)).toContainText('Built-in')
   }
   await expect(previewRow(heading, 'de')).toContainText('Visitors see: Built-in translation.')
@@ -286,7 +287,8 @@ test('tracked field: Current, Manual, Stale, a fallback after an edit, and a fai
   for (const lang of ['en', 'tr', 'ar']) await expect(block.locator(`[data-testid="translation-chip"][data-lang="${lang}"]`)).not.toHaveClass(/bg-amber-50/)
 
   await toggle(block).click()
-  await expect(previewRow(block, 'tr')).toContainText(translations.tr.constructionPage.ctaPrimary)
+  // The stored, current Turkish translation is what Turkish visitors read.
+  await expect(previewRow(block, 'tr')).toContainText('Hizmetlerimizi Keşfedin')
   await expect(previewRow(block, 'tr')).toContainText('Translated automatically from the current source text.')
   await expect(previewRow(block, 'ar')).toContainText('Written by hand for the current source text.')
 
@@ -298,7 +300,7 @@ test('tracked field: Current, Manual, Stale, a fallback after an edit, and a fai
 
   // Nothing stored and the source was edited: the built-in text of the OLD wording is shown.
   await expect(previewRow(block, 'ru')).toContainText('Needs attention')
-  await expect(previewRow(block, 'ru')).toContainText(catalogueText('home', 'heroCtaPrimary', 'ru'))
+  await expect(previewRow(block, 'ru')).toContainText(translations.ru.hero.ctaPrimary)
   await expect(previewRow(block, 'ru')).toContainText('Visitors see: Built-in translation.')
   await expect(previewRow(block, 'ru')).toContainText('Visitors are currently seeing the built-in translation, which may not match the edited source text.')
   await expect(previewRow(block, 'ru')).toContainText('Automatic translation is temporarily unavailable.')
@@ -326,7 +328,7 @@ test('an edited source with nothing stored: every language reads Needs attention
   await toggle(block).click()
   await expect(previewRow(block, 'en')).toContainText('& Deliver Remarkable')
   // Visitors still read the catalogue translation of the original wording.
-  await expect(previewRow(block, 'de')).toContainText(catalogueText('home', 'heroHeading2', 'de'))
+  await expect(previewRow(block, 'de')).toContainText(translations.de.hero.heading2)
   await expect(previewRow(block, 'de')).toContainText('which may not match the edited source text')
   await expect(summary(page)).toHaveAttribute('data-attention', 'true')
   await expect(page.getByTestId('translation-summary-message')).toHaveText('Translations that need attention: 5')
@@ -448,9 +450,8 @@ for (const language of LANGS) {
     await expect(previewRow(block, 'ru')).toContainText(m.explainOutdated)
     await expect(previewRow(block, 'ru')).toContainText(m.failureQuota)
     await expect(previewRow(block, 'ur')).toContainText(m.failureTooLong)
-    // The tracked Turkish caption is a retired seed. Its status is current,
-    // but visitors see the localized quote CTA in place of that stored seed.
-    await expect(previewRow(block, 'tr')).toContainText(`${m.visitorsSee}: ${m.originBuiltin}.`)
+    // A stored, current Turkish translation is shown as stored.
+    await expect(previewRow(block, 'tr')).toContainText(`${m.visitorsSee}: ${m.originStored}.`)
     await expect(previewRow(block, 'de')).toContainText(`${m.visitorsSee}: ${m.originStored}.`)
     await expect(block.getByRole('button', { name: m.translationsHide })).toHaveAttribute('aria-expanded', 'true')
     // The English source text keeps its own direction inside a right-to-left page.

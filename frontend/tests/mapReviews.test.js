@@ -1,46 +1,37 @@
+// F3: every public review is an admin-managed Review record. The homepage adds
+// no hardcoded excerpts, so a review an admin hides can never reappear, and an
+// admin can publish, edit, reorder or hide every review shown.
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFile } from 'node:fs/promises'
 import { reviewCards } from '../src/lib/mapReviews.js'
 import { visitorCodes } from '../src/locales/publicCatalog.js'
-import { reviewTranslations } from '../src/lib/reviewTranslations.js'
 
-test('a translated excerpt always cites the same individually sourced review', () => {
-  const originals = reviewCards([], 'tr')
-  const links = originals.map(row => row.sourceUrl)
-  assert.equal(originals.length, 12)
-  assert.equal(new Set(links).size, 12)
+const hiddenText = 'Ev arama sürecimde çok yardımcı oldular. İsteklerimi dikkatle dinleyip tam istediğim gibi seçenekler sundular.'
+
+test('no published reviews means no review cards, in every visitor language', () => {
   for (const lang of visitorCodes) {
-    const cards = reviewCards([], lang)
-    assert.deepEqual(cards.map(row => row.sourceUrl), links)
-    cards.forEach((row, index) => {
-      assert.match(row.sourceUrl, /^https:\/\/maps\.app\.goo\.gl\/[0-9a-zA-Z]{17}$/)
-      assert.equal(row.name, originals[index].name)
-      assert.equal(row.rating, originals[index].rating)
-      assert.equal(row.textLanguage, lang)
-      assert.ok(row.sourceLabel.includes('Google') && row.text.trim())
-      if (lang !== 'tr') assert.equal(row.text, reviewTranslations[lang][row.sourceUrl.split('/').pop()])
-    })
+    assert.deepEqual(reviewCards([], lang), [])
+    assert.deepEqual(reviewCards(null, lang), [])
+    assert.deepEqual(reviewCards(undefined, lang), [])
   }
 })
 
-test('a missing response stays empty, unapproved entries stay hidden and CMS text keeps its own source', () => {
-  assert.deepEqual(reviewCards(null, 'tr'), [])
-  assert.deepEqual(reviewCards(undefined, 'tr'), [])
-  const cms = { _id:'cms', name:'Editor', text:'From the editor', rating:4, sourceUrl:'https://example.org' }
-  const cards = reviewCards([null, {...cms, visible:false}, {text:' '}, cms], 'tr')
-  assert.equal(cards.length, 13)
-  assert.equal(cards.at(-1).text, cms.text)
-  assert.equal(cards.at(-1).rating, 4)
-  assert.equal(cards.at(-1).sourceUrl, undefined)
+test('a review an admin hides never reappears, even when its text matches a former Maps excerpt', () => {
+  for (const lang of visitorCodes) {
+    const cards = reviewCards([{ _id: 'a', name: 'Senanur B.', rating: 5, text: hiddenText, visible: false }], lang)
+    assert.deepEqual(cards, [])
+  }
 })
 
-test('a full CMS review replaces the repeated excerpt in each language', () => {
-  const original = reviewCards([], 'tr')[0]
-  const entry = { _id: 'cms', name: 'Reviewer', text: original.text + ' More details.' }
-  for (const lang of visitorCodes) {
-    const result = reviewCards([entry], lang)
-    assert.equal(result.length, 12)
-    assert.equal(result.at(-1)._id, 'cms')
-    assert.ok(result.every(row => row.sourceUrl !== original.sourceUrl))
-  }
+test('published reviews keep the admin order, text and fields, and nothing else is added', () => {
+  const cms = { _id: 'cms', name: 'Editor', text: 'From the editor', rating: 4, role: 'Client', title: 'Villa', avatar: '/a.jpg', sourceUrl: 'https://example.org' }
+  const cards = reviewCards([null, { ...cms, _id: 'hidden', visible: false }, { text: ' ' }, cms, { _id: 'b', name: 'Second', text: 'Next' }], 'tr')
+  assert.deepEqual(cards.map(c => c._id), ['cms', 'b'])
+  assert.deepEqual(cards[0], { _id: 'cms', name: 'Editor', rating: 4, text: 'From the editor', role: 'Client', title: 'Villa', avatar: '/a.jpg' })
+})
+
+test('the curated Google Maps snapshot is not shipped in the bundle', async () => {
+  const source = await readFile(new URL('../src/lib/mapReviews.js', import.meta.url), 'utf8')
+  assert.doesNotMatch(source, /maps\.app\.goo\.gl|reviewTranslations|Senanur/)
 })

@@ -1,6 +1,17 @@
-import { localizedText, isUsable } from './localizedText.js'
+import { localizedText, isUsable, SUPPORTED_LANGUAGES } from './localizedText.js'
 
-export const resolveCmsField = (field, language, fallback) => {
+const sameWording = (a, b) =>
+  typeof a === 'string' && typeof b === 'string' && a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim()
+
+/**
+ * `shipped` lists the English wordings the caller's fallback translates
+ * (see pageContentShipped.js). It matters only for visitor languages the
+ * backend never stores (es, zh, ja): their built-in copy is a translation of
+ * the shipped wording, so once an editor has changed the wording that copy
+ * would hide the edit. Those visitors then get the stored text itself,
+ * English first, otherwise the source language: untranslated, not pretended.
+ */
+export const resolveCmsField = (field, language, fallback, shipped = []) => {
   if (!field) return fallback
 
   if (field.type === 'image') {
@@ -13,6 +24,11 @@ export const resolveCmsField = (field, language, fallback) => {
   // caller's already-translated fallback. isUsable is imported from that same
   // module, so "usable" — including the poison rule — has one definition.
   if (isUsable(field[language])) return field[language]
+
+  if (!SUPPORTED_LANGUAGES.includes(language)) {
+    const stored = isUsable(field.en) ? field.en : isUsable(field[field.sourceLang]) ? field[field.sourceLang] : ''
+    if (stored && !shipped.some(wording => sameWording(wording, stored))) return stored
+  }
 
   if (fallback !== undefined && fallback !== null && fallback !== '') return fallback
 

@@ -34,10 +34,10 @@ export default function Footer() {
         <div className="vk-foot-office">
           <Link to="/" className="vk-foot-brand" dir="ltr">VARLI <span>KENT</span></Link>
           <address>
-            <p>{address}</p>
+            {address && <p>{address}</p>}
             {map && <a href={map} target="_blank" rel="noopener noreferrer">{t.contactPage.viewOnMaps} ↗</a>}
-            <a dir="ltr" href={tel}>{phone}</a>
-            <a dir="ltr" href={`mailto:${email}`}>{email}</a>
+            {phone && <a dir="ltr" href={tel}>{phone}</a>}
+            {email && <a dir="ltr" href={`mailto:${email}`}>{email}</a>}
           </address>
           {socials.length > 0 && (
             <div className="vk-foot-social">

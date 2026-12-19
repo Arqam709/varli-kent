@@ -27,7 +27,9 @@ export function publicWhatsApp(settings, language, pathname, labels) {
 
 // Only the chosen topic and the message, never name/email/phone form values.
 export function whatsAppUrl(settings, topic, message) {
-  const url = new URL(homeContacts(settings).wa)
+  const { wa } = homeContacts(settings)
+  if (!wa) return ''
+  const url = new URL(wa)
   url.searchParams.set('text', [topic, message].filter(Boolean).join('\n').trim())
   return url.href
 }

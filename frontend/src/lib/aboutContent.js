@@ -75,8 +75,9 @@ const blankAvatar = src => typeof src === 'string' && blankPortraits.has(src.spl
 
 export function publicAboutContent(data, defaults) {
   const result = { ...data }
+  // Stored About text is shown as stored; built-in text fills only an empty field.
   for (const key of Object.keys(seedCopy)) {
-    if (isAboutDefault(key, data[key])) result[key] = defaults[key]
+    if (!editableText(data[key]).trim()) result[key] = defaults[key]
   }
 
   result.stats = rows(data.stats).filter(item => {

@@ -169,6 +169,8 @@ test('mobile scroll, close, document unlock, and service disclosure reset surviv
   await expect(drawer).toBeVisible()
   await expect(drawer).toHaveCSS('overflow-y', 'auto')
   await expect(drawer).toHaveCSS('overscroll-behavior-y', 'contain')
+  // The drawer keeps the themed scrollbar the mobile menu had on main.
+  await checkScrollbar(drawer)
   await expect(html).toHaveCSS('overflow', 'hidden')
   const toggle = drawer.locator('[aria-controls="vk-drawer-services"]')
   await toggle.click()
@@ -200,14 +202,11 @@ test('navbar and selection accents follow every existing theme without global sc
   const page = await setup(t)
   await page.locator('[aria-controls="vk-nav-languages"]').click()
   const themes = ['default', 'forest', 'earth', 'navy', 'gold-white', 'sand-travertine', 'rosewood-blush', 'blush-ivory']
+  const selected = page.getByRole('button', { name: 'Switch to EN', exact: true })
+  await expect(selected).toHaveAttribute('aria-pressed', 'true')
   for (const theme of themes) {
     await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme)
-    const accent = await page.evaluate(() => {
-      const el = document.createElement('span'); el.style.color = 'var(--vk-green-brand)'; document.body.append(el)
-      const color = getComputedStyle(el).color; el.remove(); return color
-    })
-    await expect(page.getByRole('button', { name: 'Switch to EN', exact: true })).toHaveCSS('background-color', accent)
-    const values = await page.getByRole('button', { name: 'Switch to EN', exact: true }).evaluate(el => {
+    const values = await selected.evaluate(el => {
       const probe = document.createElement('span')
       probe.style.color = 'var(--vk-green-brand)'
       document.body.append(probe)
@@ -233,10 +232,10 @@ test('navbar and selection accents follow every existing theme without global sc
   await page.screenshot({ path: join(screenshots, 'navbar-desktop.png') })
 })
 
-test('eight visitor languages remain selectable on desktop and mobile, including Arabic RTL', async t => {
+test('nine visitor languages remain selectable on desktop and mobile, including Arabic and Urdu RTL', async t => {
   const page = await setup(t, { role: null })
   let current = 'en'
-  const expected = ['tr', 'en', 'de', 'ar', 'es', 'ru', 'zh', 'ja']
+  const expected = ['tr', 'en', 'de', 'ar', 'es', 'ru', 'zh', 'ja', 'ur']
   for (const width of [1440, 390]) {
     const desktop = width === 1440
     await page.setViewportSize({ width, height: 700 })
@@ -251,7 +250,7 @@ test('eight visitor languages remain selectable on desktop and mobile, including
       const name = t.accessibility.switchLanguage.replace('{language}', code.toUpperCase())
       await options.getByRole('button', { name, exact: true }).click()
       await expect(page.locator('html')).toHaveAttribute('lang', code)
-      await expect(page.locator('html')).toHaveAttribute('dir', code === 'ar' ? 'rtl' : 'ltr')
+      await expect(page.locator('html')).toHaveAttribute('dir', ['ar', 'ur'].includes(code) ? 'rtl' : 'ltr')
       await expect(options.locator('button[aria-pressed=true] span')).toHaveAttribute('lang', code)
       if (desktop) await expect(options).toBeHidden()
       else await expect(options).toBeVisible()
@@ -261,14 +260,14 @@ test('eight visitor languages remain selectable on desktop and mobile, including
   }
 })
 
-test('legacy Urdu preferences retain RTL and can switch to a supported visitor language', async t => {
+test('saved Urdu preferences retain RTL, Urdu stays selectable, and another language can be chosen', async t => {
   const page = await setup(t, { role: null, width: 390, height: 700, language: 'ur' })
   await expect(page.locator('html')).toHaveAttribute('lang', 'ur')
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
   await page.getByRole('button', { name: translations.ur.accessibility.openMenu }).click()
   const drawer = page.getByRole('dialog')
   await expect.poll(() => drawer.boundingBox()).toMatchObject({ x: 0, width: 390 })
-  await expect(drawer.locator('span[lang="ur"]')).toHaveCount(0)
+  await expect(drawer.locator('button[aria-pressed=true] span[lang="ur"]')).toHaveCount(1)
   await page.screenshot({ path: join(screenshots, 'navbar-urdu.png') })
   await drawer.getByRole('button', {
     name: translations.ur.accessibility.switchLanguage.replace('{language}', 'TR'), exact: true,

@@ -28,7 +28,14 @@ test('contact, listing details, admin and account routes keep their own actions'
 
 test('draft and category survive URL encoding without adding parameters', () => {
   const details = 'Gürpınar, ada 12/1\n100 m² & #50 + 2?'
-  const link = new URL(whatsAppUrl({ _id: 'x', whatsapp: 'https://untrusted.invalid' }, 'İnşaat', details))
-  assert.equal(link.origin + link.pathname, 'https://wa.me/905331664910')
+  const link = new URL(whatsAppUrl({ _id: 'x', whatsapp: '+90 533 555 99 00' }, 'İnşaat', details))
+  assert.equal(link.origin + link.pathname, 'https://wa.me/905335559900')
   assert.deepEqual([...link.searchParams], [['text', 'İnşaat\n' + details]])
+})
+
+test('no WhatsApp link is invented when Site Settings have no valid number', () => {
+  for (const settings of [undefined, {}, { _id: 'x' }, { _id: 'x', whatsapp: 'https://untrusted.invalid' }]) {
+    assert.equal(whatsAppUrl(settings, 'İnşaat', 'Merhaba'), '')
+    assert.equal(publicWhatsApp(settings, 'tr', '/', {}), '')
+  }
 })

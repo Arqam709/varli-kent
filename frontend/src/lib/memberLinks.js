@@ -27,31 +27,16 @@ export function selectedProjects(links, projects) {
   return [...new Set(links.map(url => index.get(linkedWorkId(url))).filter(Boolean))]
 }
 
-const priorTitles = new Map([
-  ['Deniz Arda Varlı', ['Owner', 'Founder']],
-  ['Meryem Gamze Varlı', ['Co owner / Interior Designer', 'Co-Owner / Interior Designer']],
-  ['Tuna Varlı', ['Architectural Consultant']],
-  ['Metin Varlı', ['Senior Architect', 'Architect']],
-  ['Hüseyin Bakırtaş', ['Renovation Expert']],
-  ['Sadık Eren Yılmaz', ['Real Estate Agent']],
-  ['Atakan Gülabi', ['Real Estate Agent']],
-])
-
-// The current API can omit a locale. A translated preset is safe only when
-// the editor kept the original wording and provided no translation here.
+// A stored role or bio is shown as stored. The admin's explicit "hide role"
+// choice (role 'Varlı Kent') hides the title. The only addition is a missing
+// language: a stored text identical to a preset profile gets that preset's
+// translation, which is a translation of the same words.
 export function profileField(member, field, language, fallback = localizedText(member[field], language)) {
   const value = member[field]
   const source = editableText(value)
   if (field === 'role' && source.trim() === 'Varlı Kent') return ''
-  const person = companyPeople(language).find(item => item.name === member.name)
-  // These exact legacy job titles are attached to public records. Keep all
-  // future editor changes, and never manufacture members or project links.
-  if (field === 'role' && member.name === 'Hasan Bakırtaş' && source === 'Renovation') {
-    return { tr:'Tadilat ve Renovasyon', en:'Renovation', ar:'التجديد والترميم', de:'Sanierung und Renovierung', es:'Reformas', ru:'Ремонт и отделка', zh:'装修改造', ja:'リノベーション担当' }[language] || fallback
-  }
-  if (field === 'role' && person && priorTitles.get(member.name)?.includes(source)) return person.role
-  if (field === 'bio' && !source && person && !editableText(member.longBio)) return person.bio
   if (!source || isUsable(value?.[language])) return fallback
+  const person = companyPeople(language).find(item => item.name === member.name)
   if (person && ['tr', 'en', 'es', 'de', 'ru', 'ar', 'ja', 'zh'].some(lang =>
     companyPeople(lang).some(item => item.name === member.name && item[field] === source)
   )) return person[field]

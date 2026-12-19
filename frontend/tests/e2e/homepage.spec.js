@@ -1,11 +1,11 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, focusOnClick } from './fixtures.js'
 
 test.describe('Homepage', () => {
   test('loads and shows hero content', async ({ page }) => {
     await page.goto('/')
-    await expect(page).toHaveTitle(/varlikent|varli/i)
+    await expect(page).toHaveTitle(/varl[iı] ?kent/i)
     // Hero section visible
-    const hero = page.locator('section').first()
+    const hero = page.locator('.vk-home-hero')
     await expect(hero).toBeVisible()
   })
 
@@ -20,7 +20,7 @@ test.describe('Homepage', () => {
     }
   })
 
-  test('quotes open in-place for every service, with no unexpected submissions', async ({ page }) => {
+  test('quotes open in-place for every service, with no unexpected submissions', async ({ page, browserName }) => {
     let posts = 0
     await page.route('**/api/contact', async route => {
       if (route.request().method() === 'POST') posts++
@@ -35,7 +35,7 @@ test.describe('Homepage', () => {
     await expect(interest).toHaveValue('General')
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
-    await expect(hero).toBeFocused()
+    if (focusOnClick(browserName)) await expect(hero).toBeFocused()
 
     const inputs = ['Architecture', 'Interior Design', 'Renovation', 'Construction', 'General']
     const rows = page.locator('#services .vk-service-line')
@@ -68,7 +68,7 @@ test.describe('Homepage', () => {
   })
 })
 
-test('a project opens in place and starts a quote for the currently viewed service', async ({ page }) => {
+test('a project opens in place and starts a quote for the currently viewed service', async ({ page, browserName }) => {
   await page.route('**/api/settings', route => route.fulfill({ json: {
     settings: { _id: 'test-office', showroomEnabled: { architecture: true, interior: true, renovation: false, construction: false } },
   } }))
@@ -84,7 +84,6 @@ test('a project opens in place and starts a quote for the currently viewed servi
   await page.locator('#services').scrollIntoViewIfNeeded()
   await page.locator('#renewal').scrollIntoViewIfNeeded()
   await page.locator('#projects .vk-more').click()
-  await page.locator('.vk-published summary').click()
   const cards = page.locator('#home-work .vk-project')
   await expect(cards).toHaveCount(2)
   await cards.first().click()
@@ -94,13 +93,13 @@ test('a project opens in place and starts a quote for the currently viewed servi
   await expect(panel.locator('.vk-text-link')).toHaveAttribute('href', '/interior-design')
   await page.keyboard.press('Escape')
   await expect(panel).toHaveCount(0)
-  await expect(cards.first()).toBeFocused()
+  if (focusOnClick(browserName)) await expect(cards.first()).toBeFocused()
   await cards.last().click()
   await panel.locator('.vk-quote').click()
   await expect(panel).toHaveCount(0)
   await expect(page.locator('#home-quote-interest')).toHaveValue('Interior Design')
   await page.keyboard.press('Escape')
-  await expect(cards.last()).toBeFocused()
+  if (focusOnClick(browserName)) await expect(cards.last()).toBeFocused()
 })
 
 test('mobile service covers and property shortcuts prepare editable enquiries', async ({ page }) => {

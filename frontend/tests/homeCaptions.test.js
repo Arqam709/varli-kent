@@ -1,0 +1,52 @@
+// Admin-managed homepage text is authoritative. Deniz's new homepage copy is
+// the built-in default for a field nobody has saved; a saved value, even one
+// equal to an older default, is shown exactly as saved.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { pageFieldPreview } from '../src/lib/pageContentCatalogue.js'
+import { enquiryCopy } from '../src/lib/enquiry.js'
+import translations from '../src/locales/publicCatalog.js'
+
+const saved = (en, tr) => ({ type: 'text', sourceLang: 'en', en, ...(tr ? { tr } : {}) })
+const shown = (key, language, field) => pageFieldPreview('home', key, language, field).text
+
+test('saved hero and call-to-action wording is shown as saved, including former defaults', () => {
+  assert.equal(shown('heroCtaPrimary', 'en', saved('Explore Services', 'Hizmetleri Keşfedin')), 'Explore Services')
+  assert.equal(shown('heroCtaPrimary', 'tr', saved('Explore Services', 'Hizmetleri Keşfedin')), 'Hizmetleri Keşfedin')
+  assert.equal(shown('heroHeading1', 'en', saved('We Design, Build\n')), 'We Design, Build\n')
+  assert.equal(shown('heroLabel', 'en', saved(translations.en.hero.label)), translations.en.hero.label)
+  assert.equal(shown('ctaBrowse', 'en', saved('Explore Services')), 'Explore Services')
+})
+
+test('a field nobody has saved shows the new homepage copy', () => {
+  for (const language of ['en', 'tr', 'es', 'ur']) {
+    const t = translations[language]
+    const copy = enquiryCopy[language]
+    assert.equal(shown('heroHeading1', language), copy.heading[0])
+    assert.equal(shown('heroHeading3', language), copy.heading[2])
+    assert.equal(shown('heroCtaPrimary', language), t.constructionPage.ctaPrimary)
+    assert.equal(shown('ctaBrowse', language), t.constructionPage.ctaPrimary)
+  }
+})
+
+test('a saved studio note is shown, even when it repeats an older default; an unsaved note stays empty', () => {
+  const seed = 'A refined approach to property — from design to delivery.'
+  assert.equal(shown('trustHeading', 'en', saved(seed)), seed)
+  assert.equal(shown('trustHeading', 'en'), '')
+  assert.equal(shown('trustBody', 'en'), '')
+  assert.equal(shown('trustLabel', 'en'), translations.en.trust.label)
+})
+
+test('the homepage no longer rewrites saved values after reading them', async () => {
+  const home = await readFile(new URL('../src/pages/HomePage.jsx', import.meta.url), 'utf8')
+  assert.doesNotMatch(home, /revisedCopy|studioNoteField/)
+})
+
+test('a saved partners heading is shown even when every partner is a listing platform', async () => {
+  const platforms = { partners: [{ name: 'Sahibinden' }, { name: 'Emlakjet' }] }
+  assert.equal(pageFieldPreview('home', 'partnersLabel', 'en', saved('Our references'), platforms).text, 'Our references')
+  assert.equal(pageFieldPreview('home', 'partnersLabel', 'en', undefined, platforms).text, translations.en.homeExtras.platforms)
+  const home = await readFile(new URL('../src/pages/HomePage.jsx', import.meta.url), 'utf8')
+  assert.match(home, /<h2>\{cms\('partnersLabel', platforms\.length === partners\.length\s*\? t\.homeExtras\.platforms\s*: platforms\.length \? ui\.partnersAndPlatforms : t\.partners\.label\)\}<\/h2>/)
+})

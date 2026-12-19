@@ -21,6 +21,7 @@ import { LanguageProvider, useLanguage } from '/src/contexts/LanguageContext.jsx
 import { AuthProvider } from '/src/contexts/AuthContext.jsx';
 import { ThemeProvider } from '/src/contexts/ThemeContext.jsx';
 import { ChatProvider } from '/src/contexts/ChatContext.jsx';
+import { SiteSettingsProvider } from '/src/contexts/SiteSettingsContext.jsx';
 import PrivacyBanner from '/src/components/PrivacyBanner.jsx';
 import SettingsPage from '/src/pages/SettingsPage.jsx';
 import ProtectedRoute from '/src/components/ProtectedRoute.jsx';
@@ -42,7 +43,7 @@ function Harness() {
   );
 }
 createRoot(document.getElementById('root')).render(e(MemoryRouter, {initialEntries: [location.search.includes('settings') ? '/settings' : '/']},
-e(LanguageProvider, null, e(AuthProvider, null, e(ThemeProvider, null, e(ChatProvider, null, e(Harness)))))));
+e(LanguageProvider, null, e(AuthProvider, null, e(ThemeProvider, null, e(ChatProvider, null, e(SiteSettingsProvider, null, e(Harness))))))));
 </script></body></html>`
 
 before(async () => {
@@ -116,6 +117,8 @@ async function setup(t, { settings = false, role = 'agent', width = 1280, height
       const data = method === 'PUT' && !url.pathname.endsWith('/avatar') ? route.request().postDataJSON() : null
       state.calls.push({ path: url.pathname, search: url.search, method, data })
       if (url.pathname.endsWith('/auth/me')) return route.fulfill({ json: { user } })
+      // Contact details on the documents come from Site Settings only (F2).
+      if (url.pathname.endsWith('/api/settings')) return route.fulfill({ json: { success: true, settings: { _id: 'site', email: 'ofis@example.test', phone: '0212 555 01 00' } } })
       if (url.pathname.endsWith('/chat/conversations')) {
         if (method === 'DELETE') return route.fulfill({ json: { success: true, deletedCount: 2 } })
         const second = url.searchParams.get('page') === '2'
@@ -282,7 +285,8 @@ test('anonymous settings stays protected and does not render account controls or
   const { page, state } = await setup(t, { settings: true, role: null })
   await expect(page.getByRole('heading', { name: 'Login fixture' })).toBeVisible()
   await expect(page.getByRole('heading', { name: translations.en.settingsPage.profileInfoTitle, exact: true })).toHaveCount(0)
-  assert.equal(state.calls.length, 0)
+  // Only the public Site Settings request (contact details) is allowed; no account API is called.
+  assert.deepEqual(state.calls.filter(c => !c.path.endsWith('/api/settings')), [])
 })
 
 test('company and KVKK documents work with extra query parameters on a small screen', async t => {
@@ -294,7 +298,7 @@ test('company and KVKK documents work with extra query parameters on a small scr
   await expect(page.locator('.vk-document h1')).toHaveText('Şirket künyesi')
   await expect(page.locator('.vk-company-rows')).toContainText('Deniz Arda Varlı')
   await expect(page.locator('.vk-company-rows')).toContainText('3417920')
-  await expect(page.locator('.vk-doc-layout a[href^="mailto:"]')).toBeVisible()
+  await expect(page.locator('.vk-doc-layout a[href^="mailto:"]')).toHaveAttribute('href', 'mailto:ofis@example.test')
   await expect(banner).toHaveCount(0)
   await page.getByRole('link', { name: 'KVKK Aydınlatma Metni' }).click()
   await expect(page.locator('.vk-document h1')).toHaveText('KVKK Aydınlatma Metni')

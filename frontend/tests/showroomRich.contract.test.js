@@ -368,8 +368,8 @@ test('3a. showroom prose is stored on the record, not in the CMS registry', asyn
   }
 })
 
-test('3b. the three portfolio pages hand the gallery its records and matching tone', async () => {
-  for (const [page, service] of [['ArchitecturePage', 'architecture'], ['InteriorDesignPage', 'interior'], ['RenovationPage', 'renovation']]) {
+test('3b. the four service pages hand the gallery its records and matching tone', async () => {
+  for (const [page, service] of [['ArchitecturePage', 'architecture'], ['InteriorDesignPage', 'interior'], ['RenovationPage', 'renovation'], ['ConstructionPage', 'construction']]) {
     const s = await read('pages', `${page}.jsx`)
     const uses = [...s.matchAll(/<WorkGallery[\s\S]{0,400}?\/>/g)]
     assert.equal(uses.length, 1, `${page} must render one gallery`)
@@ -381,7 +381,6 @@ test('3b. the three portfolio pages hand the gallery its records and matching to
       assert.ok(!markup.includes(`${f}=`), `${page} passes '${f}' — the gallery should own that`)
     }
   }
-  assert.doesNotMatch(await read('pages', 'ConstructionPage.jsx'), /<(ShowroomCarousel|WorkGallery)\b/)
 })
 
 /* ═══════════ 4. Six languages ═══════════ */

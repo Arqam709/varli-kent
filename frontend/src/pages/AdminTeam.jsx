@@ -453,7 +453,7 @@ const AdminTeam = () => {
               </div>
               <div>
                 <label className={labelCls}>{p.roleTitle || 'Title / Role'}</label>
-                <input className={inputCls} disabled={form.role === 'Varlı Kent'} value={form.role === 'Varlı Kent' ? '' : form.role} onChange={e => setForm(f => ({ ...f, role: e.target.value }))} />
+                <input className={inputCls} disabled={form.role === 'Varlı Kent'} value={form.role === 'Varlı Kent' ? '' : form.role} onChange={e => setForm(f => ({ ...f, role: e.target.value }))} placeholder="e.g. Senior Architect" />
                 <label className="mt-2 flex gap-2 text-xs text-slate-600">
                   <input type="checkbox" checked={form.role === 'Varlı Kent'} onChange={e => {
                     const hidden = e.target.checked

@@ -176,7 +176,7 @@ function ContactContent({ requested }) {
             </div>}
 
             {/* Email */}
-            <div className="rounded-2xl p-6" style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+            {email && <div className="rounded-2xl p-6" style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
               <div className="flex items-start gap-4">
                 <span className="mt-0.5 shrink-0" style={{ color: C.accent }}>
                   <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -188,7 +188,7 @@ function ContactContent({ requested }) {
                   <a dir="ltr" href={`mailto:${email}`} className="text-white text-sm hover:text-[#C9A35A] transition-colors">{email}</a>
                 </div>
               </div>
-            </div>
+            </div>}
 
             {/* Phone */}
             {phone && <div className="rounded-2xl p-6" style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>

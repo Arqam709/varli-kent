@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import api from '../lib/api'
-import { isAboutDefault, isStatement, setStatement, statementFields } from '../lib/aboutContent.js'
+import { isStatement, setStatement, statementFields } from '../lib/aboutContent.js'
 import AdminLayout from '../components/AdminLayout'
 import { useLanguage } from '../contexts/LanguageContext'
 import { localizedText } from '../lib/localizedText'
@@ -166,7 +166,7 @@ const AdminAbout = () => {
         }} />
     </label>
   )
-  const editableField = key => isAboutDefault(key, form[key]) ? '' : form[key]
+  const editableField = key => form[key] ?? ''
 
   const handleSave = async (e) => {
     e.preventDefault()

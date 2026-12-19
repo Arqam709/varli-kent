@@ -41,6 +41,10 @@ export function firstView(html, key, cover) {
     missing: ['Sayfa bulunamadı', 'Bağlantıyı kontrol edin veya aşağıdaki sayfalardan birini seçin.'],
   }
   const [title, text] = pages[key] || [tr[key + 'Page'].h1, tr[key + 'Page'].subtitle]
+  // Contact details come from Site Settings, which the build cannot read; the
+  // first view lists none until React shows the saved ones (see homeContacts).
+  const contact = [office.tel && `<a href="${office.tel}">${office.phone}</a>`,
+    office.email && `<a href="mailto:${office.email}">${office.email}</a>`].filter(Boolean).join(' · ')
   const links = paths.map(([path, label]) => '<a href="' + path + '">' + escape(label) + '</a>').join('\n')
   const markup = `<div id="root">
     <main id="vk-initial-html" lang="tr">
@@ -48,7 +52,7 @@ export function firstView(html, key, cover) {
         <a class="vk-initial-brand" href="/">VARLI KENT</a>
         <h1>${escape(title)}</h1>
         <p>${escape(text)}</p>
-        <address><a href="${office.tel}">${office.phone}</a> · <a href="mailto:${office.email}">${office.email}</a></address>
+        ${contact ? '<address>' + contact + '</address>' : ''}
         <nav aria-label="Site bağlantıları">${links}</nav>
       </div>
     </main>

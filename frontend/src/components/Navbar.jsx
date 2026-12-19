@@ -207,7 +207,7 @@ export default function Navbar() {
         </div>
       </nav>
 
-      <dialog ref={drawer} id="vk-nav-drawer" aria-label={t.accessibility.navigationMenu}
+      <dialog ref={drawer} id="vk-nav-drawer" className="vk-scroll-gold" aria-label={t.accessibility.navigationMenu}
         onClose={() => setMobileServicesOpen(false)}>
         <div className="vk-drawer-header">
           {logo}
@@ -217,7 +217,8 @@ export default function Navbar() {
             </svg>
           </button>
         </div>
-        <nav aria-label={t.accessibility.mainNavigation}>
+        {/* Named by the surrounding dialog; one 'Main navigation' landmark per page. */}
+        <nav>
           <button type="button" aria-expanded={mobileServicesOpen} aria-controls="vk-drawer-services"
             onClick={() => setMobileServicesOpen(value => !value)}>
             {t.nav.services}<ChevronIcon />

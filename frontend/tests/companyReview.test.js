@@ -25,14 +25,16 @@ test('admin statement changes preserve normal content, ordering and translations
   assert.equal(setStatement(after, 'invalid', 'Bad input', 'tr'), after)
 })
 
-test('team titles default only for the exact old record, edited content wins', () => {
+test('stored team titles and bios are shown as stored; no title is rewritten and no bio is invented', () => {
   const owner = { name: 'Deniz Arda Varlı', role: 'Owner' }
-  assert.equal(profileField(owner, 'role', 'tr'), 'Founder · Broker')
-  assert.match(profileField(owner, 'bio', 'tr'), /[İi]nşaat teknikeri/)
+  assert.equal(profileField(owner, 'role', 'tr'), 'Owner')
+  assert.equal(profileField(owner, 'bio', 'tr'), '')
   assert.equal(profileField({ ...owner, role: 'Yönetici' }, 'role', 'tr'), 'Yönetici')
   assert.equal(profileField({ ...owner, bio: 'Panel' }, 'bio', 'tr'), 'Panel')
-  assert.equal(profileField({ ...owner, name: 'Someone else' }, 'role', 'tr'), 'Owner')
-  assert.equal(profileField({ name: 'Tuna Varlı', role: 'Architectural Consultant' }, 'role', 'tr'), '')
+  assert.equal(profileField({ name: 'Tuna Varlı', role: 'Architectural Consultant' }, 'role', 'tr'), 'Architectural Consultant')
+  assert.equal(profileField({ name: 'Hasan Bakırtaş', role: 'Renovation' }, 'role', 'de'), 'Renovation')
+  // The admin's explicit 'hide role' choice still hides the title.
+  assert.equal(profileField({ name: 'Tuna Varlı', role: 'Varlı Kent' }, 'role', 'tr'), '')
 })
 
 test('old duplicate roster is omitted until an editor supplies a real portrait or custom heading', () => {
@@ -44,11 +46,11 @@ test('old duplicate roster is omitted until an editor supplies a real portrait o
   assert.deepEqual(publicAboutContent({ team }, defaults).team, team)
 })
 
-test('eight localised company pages keep stats from the panel only', () => {
-  assert.equal(visitorCodes.length, 8)
+test('nine localised company pages keep stats from the panel only', () => {
+  assert.equal(visitorCodes.length, 9)
   for (const lang of visitorCodes) {
     const copy = translations[lang].aboutPage
-    assert.ok(copy.heroLabel.includes('Beylikdüzü') || lang === 'ar' || lang === 'ru')
+    assert.ok(copy.heroLabel.includes('Beylikdüzü') || lang === 'ar' || lang === 'ru' || lang === 'ur')
     assert.ok(statementFields([], lang).every(f => f.text && f.label))
     assert.deepEqual(companyStats(null, lang, copy.stats), [])
     const stats = [{ value: '240+', label: 'MUTLU MÜŞTERİ' }, { value: '97%', label: 'Other', visible: false }]

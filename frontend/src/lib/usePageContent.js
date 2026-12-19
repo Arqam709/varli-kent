@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import api from './api'
 import { useLanguage } from '../contexts/LanguageContext'
 import { resolveCmsField, isSectionVisibleIn, computeBands } from './pageContentResolve.js'
+import { shippedWording } from './pageContentShipped.js'
 
 // Re-exported so a caller needs one import, and so the pure resolvers stay
 // testable on their own (see frontend/tests/pageContent.test.js).
@@ -38,8 +39,8 @@ export function usePageContent(pageKey, sectionOrder = [], defaultBands = {}) {
   }, [pageKey])
 
   const get = useCallback(
-    (key, fallback) => resolveCmsField(fields?.[key], language, fallback),
-    [fields, language]
+    (key, fallback) => resolveCmsField(fields?.[key], language, fallback, shippedWording(pageKey, key)),
+    [fields, language, pageKey]
   )
 
   const isSectionVisible = useCallback((key) => isSectionVisibleIn(sections, key), [sections])

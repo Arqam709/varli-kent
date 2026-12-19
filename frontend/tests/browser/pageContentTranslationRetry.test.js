@@ -421,7 +421,8 @@ test('Needs attention → Retry → Current: a language with nothing stored gets
   const block = statusOf(page, 4)
   await openPreview(block)
   await expect(previewRow(block, 'ru')).toContainText('Needs attention')
-  await expect(previewRow(block, 'ru')).toContainText(catalogueText('home', 'heroCtaPrimary', 'ru'))
+  // A saved field: Russian visitors read the catalogue translation of the stored wording.
+  await expect(previewRow(block, 'ru')).toContainText(translations.ru.hero.ctaPrimary)
   assert.equal('ru' in backend.state.doc.fields.heroCtaPrimary, false)
 
   await retryButton(block, 'ru').click()
@@ -443,10 +444,10 @@ test('Missing → Retry → Current', async (t) => {
   const patchModule = {
     match: /\/src\/lib\/pageContentCatalogue\.js$/,
     transform: (code) => {
-      const marker = 'const builtIn = format(fallback)'
+      const marker = '  // A saved field is shown as saved; built-in copy only fills unsaved fields.'
       assert.ok(code.includes(marker), 'the catalogue module changed shape')
       patched = true
-      return code.replace(marker, "if (key === 'heroCtaSecondary') fallback = ''\n  " + marker)
+      return code.replace(marker, "  if (key === 'heroCtaSecondary') fallback = ''\n" + marker)
     },
   }
   const fields = productionHome()

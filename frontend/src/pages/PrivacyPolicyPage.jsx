@@ -45,7 +45,7 @@ export default function PrivacyPolicyPage() {
           <address>
             {!isCompany && <><bdi dir="ltr">{businessIdentity.title}</bdi><br />
               <bdi dir="ltr">{businessIdentity.address}</bdi><br /></>}
-            <a dir="ltr" href={tel}>{phone}</a> · <a dir="ltr" href={'mailto:' + email}>{email}</a>
+            {phone && <a dir="ltr" href={tel}>{phone}</a>}{phone && email && ' · '}{email && <a dir="ltr" href={'mailto:' + email}>{email}</a>}
           </address>
         </div>
       </div>

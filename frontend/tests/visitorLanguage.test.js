@@ -22,7 +22,7 @@ test('navigator.language follows navigator.languages and missing locales fall ba
   assert.equal(initialLanguage(browser({}, ['it-IT', 'es-ES'], 'zh-Hant')), 'es')
   assert.equal(initialLanguage(browser({}, ['it-IT'], 'zh-Hant')), 'zh')
   assert.equal(initialLanguage(browser({}, [], 'ar')), 'ar')
-  assert.equal(initialLanguage(browser({}, ['ur-PK'], 'fr-FR')), 'tr')
+  assert.equal(initialLanguage(browser({}, ['it-IT'], 'fr-FR')), 'tr')
   assert.equal(initialLanguage({ navigator: { language: 'ru-RU' } }), 'ru')
   assert.equal(initialLanguage(null), 'tr')
   assert.equal(initialLanguage(), 'tr')
@@ -54,4 +54,9 @@ test('denied browser APIs never break rendering or suppress the next available s
   Object.defineProperty(navigator, 'languages', { get: deny })
   assert.equal(initialLanguage({ navigator }), 'de')
   assert.equal(initialLanguage(Object.defineProperty({}, 'navigator', { get: deny })), 'tr')
+})
+
+test('an Urdu browser preference selects Urdu on a first visit', () => {
+  const browser = { navigator: { languages: ['ur-PK', 'en-US'] }, localStorage: { getItem: () => null } }
+  assert.equal(initialLanguage(browser), 'ur')
 })

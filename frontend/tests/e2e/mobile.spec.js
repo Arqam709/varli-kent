@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './fixtures.js'
 
 const MOBILE = { width: 375, height: 812 }
 const TABLET = { width: 768, height: 1024 }
@@ -23,7 +23,8 @@ test.describe('Mobile Viewport', () => {
   test('properties page works on mobile', async ({ page }) => {
     await page.setViewportSize(MOBILE)
     await page.goto('/properties')
-    await expect(page.getByRole('button', { name: /search/i }).first()).toBeVisible()
+    await expect(page.locator('.vpb-categories button')).toHaveCount(4)
+    await expect(page.locator('.vpb-filter-trigger')).toBeVisible()
   })
 
   test('contact page works on mobile', async ({ page }) => {

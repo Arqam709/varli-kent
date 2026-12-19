@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { interiorLineup, homeContacts, isListingPlatform, loadGalleries, projectInfo } from '../src/lib/homeShowcase.js'
+import { homeContacts, isListingPlatform, loadGalleries, projectInfo } from '../src/lib/homeShowcase.js'
 import { homeUI, serviceInterest } from '../src/lib/homeUI.js'
 import { installHomeMotion } from '../src/lib/homeMotion.js'
 import { connectRail, visibleEntries } from '../src/lib/homeRail.js'
@@ -67,21 +67,17 @@ test('studio counters run on entry, respect reduced motion and release observers
   assert.equal(changed, null)
 })
 
-test('only the original interior batch is mixed, and CMS edits and hiding still win', async () => {
+test('the interior gallery keeps the admin order from the showroom API; hidden items stay out', async () => {
   const facade = { _id: '6abf7077c5d64a2e3848cb78', order: 0, url: 'facade' }
   const kitchen = { _id: '6abf6f9cc5d64a2e3848cb6f', order: 6, url: 'kitchen' }
   const lounge = { _id: '6abf717dc5d64a2e3848cb8b', order: 13, url: 'lounge' }
-  const addition = { _id: 'new', order: 5, url: 'work' }
-  const items = [facade, addition, kitchen, lounge]
-  assert.deepEqual(interiorLineup(items), [kitchen, addition, lounge, facade])
-  assert.equal(items[0], facade)
-  for (const change of [{ order: 1 }, { title: { sourceLang: 'tr', tr: 'Custom group' } }]) {
-    const edited = [{ ...facade, ...change }, ...items.slice(1)]
-    assert.deepEqual(interiorLineup(edited), edited)
-  }
   const get = async path => ({ data: { images: path === '/showroom/interior'
     ? [facade, { ...kitchen, visible: false }, lounge] : [] } })
-  assert.deepEqual((await loadGalleries(get, {}, signal())).map(row => row.url), ['lounge', 'facade'])
+  assert.deepEqual((await loadGalleries(get, {}, signal())).map(row => row.url), ['facade', 'lounge'])
+  for (const file of ['lib/homeShowcase.js', 'pages/InteriorDesignPage.jsx']) {
+    const source = await readFile(new URL('../src/' + file, import.meta.url), 'utf8')
+    assert.doesNotMatch(source, /interiorLineup|6abf[0-9a-f]{20}/, file)
+  }
 })
 
 test('an entry from each enabled service comes first, followed by distinct extra work', async () => {
@@ -131,21 +127,30 @@ test('listing platforms can be labelled separately from project references', () 
   assert.equal(isListingPlatform({ name: 'Örnek Yapı' }), false)
 })
 
-test('the Gürpınar office is reachable even before the CMS loads or when demo details are returned', () => {
-  const office = homeContacts({})
-  assert.equal(office.phone, '+90 533 166 49 10')
-  assert.equal(office.tel, 'tel:+905331664910')
-  assert.equal(office.wa, 'https://wa.me/905331664910')
-  assert.equal(office.email, 'varlikent@gmail.com')
-  assert.match(office.address, /Gürpınar.*Tevfik Fikret.*Violet.*20C/)
-  assert.equal(office.map.includes('ChIJZ9vYy0ZftRQR76JEZiSTvF0'), true)
-  assert.deepEqual(office.hours, { weekdays: '09:00 – 19:00', saturday: '10:00 – 18:00', sunday: '10:00 – 18:00' })
-  for (const number of ['+90 530 123 4567', '905301234567', '0530 123 45 67', '5301234567', '+90 (0) 530 123 4567', 'invalid']) {
-    assert.deepEqual(homeContacts({
-      _id: 'site', phone: number, whatsapp: number, address: 'Nispetiye Cd. No:12, Levent',
-      mapsUrl: 'https://maps.google.com/?q=Levent+Besiktas+Istanbul',
-    }), office)
+// F2: Site Settings are the only source of contact details. Nothing is
+// substituted for a saved value, and nothing is invented when one is missing.
+test('saved Site Settings are shown as saved, including values that look like former placeholders', () => {
+  const saved = homeContacts({ _id: 'site', email: 'info@varlikent.com', phone: '+90 530 123 4567', whatsapp: '905301234567',
+    address: 'Nispetiye Cd. No:12, Levent, 34330 Beşiktaş/İstanbul, Türkiye', mapsUrl: 'https://maps.google.com/?q=Levent+Besiktas+Istanbul' })
+  assert.equal(saved.email, 'info@varlikent.com')
+  assert.equal(saved.phone, '+90 530 123 45 67')
+  assert.equal(saved.tel, 'tel:+905301234567')
+  assert.equal(saved.wa, 'https://wa.me/905301234567')
+  assert.equal(saved.address, 'Nispetiye Cd. No:12, Levent, 34330 Beşiktaş/İstanbul, Türkiye')
+  assert.equal(saved.map, 'https://maps.google.com/?q=Levent+Besiktas+Istanbul')
+})
+
+test('before settings load, or when a channel is missing or invalid, that channel is omitted, never invented', () => {
+  for (const settings of [undefined, {}, { email: 'x@y.z' }]) {
+    const none = homeContacts(settings)
+    for (const key of ['phone', 'tel', 'wa', 'email', 'address', 'map']) assert.equal(none[key], '', key)
   }
+  const partial = homeContacts({ _id: 'site', email: 'not an email', phone: 'call us', whatsapp: '', address: '  ', mapsUrl: 'javascript:alert(1)' })
+  for (const key of ['phone', 'tel', 'wa', 'email', 'address', 'map']) assert.equal(partial[key], '', key)
+})
+
+test('opening hours stay the production schedule until the business confirms a change', () => {
+  assert.deepEqual(homeContacts().hours, { weekdays: '09:00 – 18:00', saturday: '10:00 – 15:00', sunday: null })
 })
 
 test('valid saved office details win, independently per channel', () => {
@@ -163,7 +168,7 @@ test('valid saved office details win, independently per channel', () => {
   assert.equal(custom.wa, 'https://wa.me/905335550188')
   assert.equal(custom.address, 'Beylikdüzü')
   assert.equal(custom.email, 'ofis@example.com')
-  assert.equal(custom.map, null)
+  assert.equal(custom.map, '')
 })
 
 test('home introduces the team and proof before services, projects and properties', async () => {

@@ -275,17 +275,20 @@ test('property details: not-found state is translated', async (t) => {
 
 // ── Contact ──────────────────────────────────────────────────────────────
 test('contact page: office hours, labels and title are Turkish', async (t) => {
-  const { page } = await open(t, 'contact')
+  // F2: contact channels come from Site Settings only.
+  const settings = { _id: 'hq', email: 'ofis@example.test', phone: '0212 555 01 00', whatsapp: '0532 111 22 44' }
+  const { page } = await open(t, 'contact', { replies: { settings } })
   const c = translations.tr.contactPage
 
   await expect(page.getByText(c.officeHours, { exact: true })).toBeVisible({ timeout: 45000 })
   for (const text of [c.weekdays, c.saturday, c.sunday, c.nameLabel, c.messageLabel, c.responseNotice]) {
     await expect(page.getByText(text, { exact: true }).first()).toBeVisible()
   }
-  await expect(page.locator('dl dd')).toHaveText(['09:00 – 19:00', '10:00 – 18:00', '10:00 – 18:00'])
-  await expect(page.locator('a[href^="tel:"]')).toHaveAttribute('href', 'tel:+905331664910')
-  await expect(page.locator('a[href^="https://wa.me/"]')).toHaveAttribute('href', /^https:\/\/wa\.me\/905331664910\?text=/)
-  await expect(page.locator('a[href*="Levent"], a[href*="905301234567"]')).toHaveCount(0)
+  // The production schedule; Sunday reads as closed until the business confirms a change.
+  await expect(page.locator('dl dd')).toHaveText(['09:00 – 18:00', '10:00 – 15:00', c.closed])
+  await expect(page.locator('a[href^="tel:"]')).toHaveAttribute('href', 'tel:+902125550100')
+  await expect(page.locator('a[href^="https://wa.me/"]')).toHaveAttribute('href', /^https:\/\/wa\.me\/905321112244\?text=/)
+  await expect(page.locator('a[href="mailto:ofis@example.test"]')).toBeVisible()
   await expect(page.getByPlaceholder(c.emailPlaceholder)).toBeVisible()
   assert.equal(await page.title(), `${translations.tr.seo.contact} | Varlı Kent`)
 
@@ -301,6 +304,12 @@ test('contact: saved office channels and map override defaults with a translated
   await expect(page.getByRole('link', { name: translations.tr.contactPage.viewOnMaps })).toHaveAttribute('href', settings.mapsUrl, { timeout: 45000 })
   await expect(page.locator('a[href^="tel:"]')).toHaveAttribute('href', 'tel:+905321112233')
   await expect(page.locator('a[href^="https://wa.me/"]')).toHaveAttribute('href', /^https:\/\/wa\.me\/905321112244\?text=/)
+})
+
+test('contact: without saved settings no phone, WhatsApp or email is invented', async (t) => {
+  const { page } = await open(t, 'contact')
+  await expect(page.getByText(translations.tr.contactPage.officeHours, { exact: true })).toBeVisible({ timeout: 45000 })
+  await expect(page.locator('a[href^="tel:"], a[href^="https://wa.me/"], a[href^="mailto:"]')).toHaveCount(0)
 })
 
 // ── Reset password ───────────────────────────────────────────────────────
@@ -754,14 +763,13 @@ test('studio palette: names follow a language change, and an admin-saved list is
 
 // ── Homepage sample testimonials ─────────────────────────────────────────
 for (const lang of LANGS) {
-  test(`homepage: linked Maps excerpts survive missing CMS reviews without showing examples in ${lang}`, async (t) => {
+  test(`homepage: with no published reviews, no review cards and no sample testimonials appear in ${lang}`, async (t) => {
+    // F3: every public review is an admin-managed record; nothing is added in code.
     const { page } = await open(t, 'home', { language: lang })
     await expect(page.locator('.vk-home-hero h1')).toBeVisible({ timeout: 45000 })
     await expect(page.locator('html')).toHaveAttribute('dir', direction(lang))
-    const reviews = page.locator('#reviews')
-    await expect(reviews.locator('.vk-position')).toHaveText('01 / 12')
-    await expect(reviews.locator('.vk-review-source')).toHaveAttribute('href', /^https:\/\/maps\.app\.goo\.gl\//)
-    await expect(reviews.locator('.vk-feedback')).toHaveCount(1)
+    await expect(page.locator('#reviews')).toHaveCount(0)
+    await expect(page.locator('a[href^="https://maps.app.goo.gl/"]')).toHaveCount(0)
     const text = await bodyText(page)
     for (const item of [...translations[lang].testimonials.items, ...translations.en.testimonials.items]) {
       assert.ok(!text.includes(item.text), `${lang}: sample testimonial rendered`)
@@ -771,7 +779,7 @@ for (const lang of LANGS) {
   })
 }
 
-test('homepage: switching off testimonials hides both Maps and CMS cards', async t => {
+test('homepage: switching off testimonials hides the review cards', async t => {
   const { page } = await open(t, 'home', { pageContent: {
     success: true, fields: { heroHeading1: { type: 'text', tr: 'Gizli yorumlar' } }, sections: { testimonials: false },
   } })
@@ -862,8 +870,9 @@ const heroWithMeta = Object.fromEntries(Object.entries(HERO_CONTENT).map(([key, 
 for (const lang of LANGS) {
   test(`homepage hero renders the same with or without translation state in ${lang}`, async (t) => {
     const expected = {
-      label: HERO_CONTENT.heroLabel[lang] || 'İstanbul · Beylikdüzü',
-      button: HERO_CONTENT.heroCtaPrimary[lang] || translations[lang].constructionPage.ctaPrimary,
+      // Saved fields: a missing language reads the catalogue translation of the stored wording.
+      label: HERO_CONTENT.heroLabel[lang] || translations[lang].hero.label,
+      button: HERO_CONTENT.heroCtaPrimary[lang] || translations[lang].hero.ctaPrimary,
     }
     const rendered = []
     for (const fields of [HERO_CONTENT, heroWithMeta]) {

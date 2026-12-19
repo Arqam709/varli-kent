@@ -104,7 +104,12 @@ test('the first response is useful even before the app or its sign-in libraries 
   const linked = [...home.matchAll(/<a href="(\/[^"]*)">/g)].map(m => m[1])
   const sitemap = [...text('public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]).pathname)
   assert.deepEqual(new Set(linked), new Set(sitemap))
-  assert.match(home, /tel:\+905331664910/)
+  // F2: the build cannot read Site Settings, so the static first view invents no
+  // phone or email. React shows the admin's saved contacts as soon as it boots.
+  for (const path of ['/index.html', ...[...pages.keys()]]) {
+    const html = path === '/index.html' ? home : pages.get(path)
+    assert.doesNotMatch(html, /href="(tel:|mailto:)/, path)
+  }
   assert.doesNotMatch(home, /undefined|noindex/)
   // The build-time view is removed after boot. Never style the React hero with it.
   assert.match(home, /<main id="vk-initial-html"/)

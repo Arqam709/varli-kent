@@ -78,20 +78,15 @@ export function initialInterest(interests, requested) {
     || findContactInterest(interests, 'general') || interests[0])?.value ?? ''
 }
 
-// Keep custom panel copy, replacing only the original demo captions.
-export function revisedCopy(saved, next, ...previous) {
-  const normalize = text => text?.trim().replace(/[—·]/g, '·').replace(/\s+/g, ' ')
-  return !saved || previous.some(text => normalize(text) === normalize(saved)) ? next : saved
-}
-
-
-// Old CMS seeds can still be stored in the English slot. A note is optional:
-// only display a locally available editor's note, never the previous template.
-const studioSeeds = {
-  label: 'Why VarliKent',
-  heading: 'A refined approach to property — from design to delivery.',
-  body: 'We bring together market intelligence, architectural expertise, and exceptional service — guiding clients through every stage of the property journey with precision and care.',
-}
-export function studioNoteField(key, saved, builtIn) {
-  return revisedCopy(saved, key === 'label' ? builtIn : '', builtIn, studioSeeds[key])
+// The homepage's built-in copy for a field nobody has saved in Page Content.
+// A saved value is always shown as saved; this never replaces one. The studio
+// note heading and body are optional, so they have no built-in text.
+export function homeDefault(key, t, language) {
+  const copy = enquiryCopy[language] || enquiryCopy.en
+  return {
+    heroHeading1: copy.heading[0], heroHeading2: copy.heading[1], heroHeading3: copy.heading[2],
+    heroLabel: 'İstanbul · Beylikdüzü',
+    heroCtaPrimary: t.constructionPage.ctaPrimary, ctaBrowse: t.constructionPage.ctaPrimary,
+    trustHeading: '', trustBody: '',
+  }[key]
 }

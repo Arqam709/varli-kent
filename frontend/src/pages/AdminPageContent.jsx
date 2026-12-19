@@ -12,6 +12,7 @@ import { describeFieldTranslations } from '../lib/pageContentTranslationStatus'
 import { FieldTranslationStatus, PageTranslationSummary } from '../components/PageContentTranslationStatus'
 import { useLanguage } from '../contexts/LanguageContext'
 import ContactInterestsManager from '../components/ContactInterestsManager'
+import { visitorLanguageNote } from '../lib/pageContentShipped.js'
 
 const GOLD = '#C9A35A'
 const GREEN = '#4b6741'
@@ -270,8 +271,6 @@ const AdminPageContent = () => {
     if (pageKey === 'home') {
       read('/about', 'about', data => data?.about)
       read('/partners', 'partners', data => (data?.partners || []).filter(p => p?.visible !== false && p?.name))
-    } else if (pageKey === 'construction') {
-      read('/projects/featured', 'project', data => data?.project)
     } else if (pageKey === 'renovation') {
       read('/showroom/renovation', 'conceptGallery', data =>
         data?.success !== false && Array.isArray(data?.images) && data.images.length === 0)
@@ -547,6 +546,7 @@ const AdminPageContent = () => {
           <p className="mt-1 text-sm text-slate-500">
             {pc.subtitle || 'Show or hide sections and edit their text and images. Write in English, Turkish or Arabic — it is translated into the other languages automatically when you save.'}
           </p>
+          <p data-testid="visitor-language-note" className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-500">{visitorLanguageNote(language)}</p>
         </div>
 
         <div className="flex flex-wrap gap-2">

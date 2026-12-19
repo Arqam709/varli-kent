@@ -386,7 +386,7 @@ const AdminShowroom = () => {
                   <input className={inputCls} disabled={uploading || saving} value={form.url} onChange={e => setForm(f => ({ ...f, ...emptyCrop, url: e.target.value }))} placeholder="https://res.cloudinary.com/..." />
                 </div>
 
-                {activeTab !== 'construction' && (
+                {(
                   <div className="rounded-lg bg-slate-50 p-3">
                     {projectTitles.length > 0 && (
                       <label>
