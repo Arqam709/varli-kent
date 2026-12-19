@@ -128,10 +128,7 @@ export default function PropertyMapView({ properties = [], labels = {} }) {
           <MapContainer
             center={points[0] || ISTANBUL_CENTER}
             zoom={SINGLE_MARKER_ZOOM}
-            // The map sits inside a long scrolling results page; capturing the
-            // wheel there is the single most irritating thing an embedded map
-            // can do. Dragging and the +/- controls still work normally.
-            scrollWheelZoom={false}
+            scrollWheelZoom
             style={{ height: '100%', width: '100%' }}
           >
             <TileLayer
@@ -210,7 +207,7 @@ export function SinglePropertyMap({ property, labels = {} }) {
         <MapContainer
           center={position}
           zoom={DETAIL_ZOOM}
-          scrollWheelZoom={false}
+          scrollWheelZoom
           style={{ height: '100%', width: '100%' }}
         >
           <TileLayer

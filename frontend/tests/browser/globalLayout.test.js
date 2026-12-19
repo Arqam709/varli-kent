@@ -19,12 +19,18 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { LanguageProvider } from '/src/contexts/LanguageContext.jsx';
 import { AuthProvider } from '/src/contexts/AuthContext.jsx';
+import { ThemeProvider, useTheme } from '/src/contexts/ThemeContext.jsx';
 import AdminLayout from '/src/components/AdminLayout.jsx';
 import Navbar from '/src/components/Navbar.jsx';
 import '/src/index.css';
 const e = React.createElement;
+function ThemeButton() {
+  const { setTheme } = useTheme();
+  return e('button', { onClick: () => setTheme('navy') }, 'Choose navy')
+}
 function Harness() {
   window.batch4Navigate = useNavigate();
+  if (location.search.includes('blocked-palette')) return e(ThemeProvider, null, e(ThemeButton))
   return location.search.includes('admin')
     ? e(AdminLayout, null, e('div', {style: {height: 1800}}, 'Long admin content'))
     : e(React.Fragment, null, e(Navbar), e('div', {style: {height: 2200, background: 'var(--vk-section-dark)', paddingTop: 100, color: 'white'}}, 'Public page fixture'));
@@ -50,11 +56,11 @@ before(async () => {
         return source
       }
       if (mutation === 'restore-fixed-accent' && id.endsWith('/navbar.css')) {
-        return (await readFile(id, 'utf8')).replaceAll('var(--vk-green-brand)', '#4b6741')
+        return (await readFile(id, 'utf8')).replaceAll(/var\(--vk-action(?:, var\(--vk-green-brand\))?\)/g, '#4b6741')
       }
       if (!id.replaceAll('\\', '/').endsWith('/src/index.css')) return
       let css = await readFile(id, 'utf8')
-      if (mutation === 'remove-scrollbar') css = css.replace(/\.vk-scroll-gold[\s\S]*$/, '')
+      if (mutation === 'remove-scrollbar') css = css.replace(/\.vk-scroll-gold\s*\{[^}]+\}/g, '')
       if (mutation === 'global-scrollbar') css += '\n* { scrollbar-width: thin; }'
       return css.replace('@import "tailwindcss";', '@import "tailwindcss" source(none);\n@source ".";')
     } }, { name: 'batch4-harness', configureServer(vite) {
@@ -109,7 +115,7 @@ async function checkScrollbar(locator) {
   assert.ok(await locator.evaluate(el => {
     const s = getComputedStyle(el)
     const probe = document.createElement('span')
-    probe.style.color = 'var(--vk-gold)'
+    probe.style.color = 'var(--vk-scroll-gold)'
     el.append(probe)
     const gold = getComputedStyle(probe).color
     probe.remove()
@@ -196,32 +202,44 @@ test('mobile scroll, close, document unlock, and service disclosure reset surviv
   await page.screenshot({ path: join(screenshots, 'navbar-mobile-closed.png') })
 })
 
-test('navbar and selection accents follow every existing theme without global scroll styling', async t => {
+test('navbar, text selection, page and nested scrollbars follow every theme', async t => {
   const page = await setup(t)
   await page.locator('[aria-controls="vk-nav-languages"]').click()
   const themes = ['default', 'forest', 'earth', 'navy', 'gold-white', 'sand-travertine', 'rosewood-blush', 'blush-ivory']
   for (const theme of themes) {
     await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme)
     const accent = await page.evaluate(() => {
-      const el = document.createElement('span'); el.style.color = 'var(--vk-green-brand)'; document.body.append(el)
+      const el = document.createElement('span'); el.style.color = 'var(--vk-action)'; document.body.append(el)
       const color = getComputedStyle(el).color; el.remove(); return color
     })
     await expect(page.getByRole('button', { name: 'Switch to EN', exact: true })).toHaveCSS('background-color', accent)
     const values = await page.getByRole('button', { name: 'Switch to EN', exact: true }).evaluate(el => {
       const probe = document.createElement('span')
-      probe.style.color = 'var(--vk-green-brand)'
+      probe.style.color = 'var(--vk-action)'
       document.body.append(probe)
       const accent = getComputedStyle(probe).color
+      probe.style.color = 'var(--vk-scroll-gold)'
+      const gold = getComputedStyle(probe).color
+      probe.style.color = 'var(--vk-section-dark)'
+      const track = getComputedStyle(probe).color
       probe.remove()
+      const box = document.createElement('textarea')
+      document.body.append(box)
+      const nested = getComputedStyle(box).scrollbarColor
+      box.remove()
       return {
         accent, selected: getComputedStyle(el).backgroundColor,
         selection: getComputedStyle(el, '::selection').backgroundColor,
         bodyScrollbar: getComputedStyle(document.body).scrollbarWidth,
+        viewport: getComputedStyle(document.documentElement).scrollbarColor,
+        nested, expected: gold + ' ' + track,
       }
     })
     assert.equal(values.selected, values.accent, theme + ' selected language')
     assert.equal(values.selection, values.accent, theme + ' selection')
-    assert.equal(values.bodyScrollbar, 'auto', 'public body keeps native scrollbar')
+    assert.equal(values.bodyScrollbar, 'auto', 'public body retains native scrollbar width')
+    assert.equal(values.viewport, values.expected, theme + ' viewport scrollbar')
+    assert.equal(values.nested, values.expected, theme + ' nested scrollbar')
   }
   await page.getByRole('button', { name: 'Batch', exact: false }).click()
   const nav = page.getByRole('navigation', { name: 'Main navigation', exact: true })
@@ -229,7 +247,11 @@ test('navbar and selection accents follow every existing theme without global sc
   await favourite.hover()
   await expect(favourite).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.08)')
   await page.evaluate(() => window.batch4Navigate('/favourites'))
-  await expect(nav).toHaveCSS('backdrop-filter', 'blur(14px) saturate(1.4)')
+  await expect(nav).toHaveCSS('backdrop-filter', 'none')
+  await expect.poll(() => nav.evaluate(el => {
+    const color = getComputedStyle(el).backgroundColor
+    return color.startsWith('rgba') ? parseFloat(color.split(',')[3]) : 1
+  })).toBeGreaterThanOrEqual(.9)
   await page.screenshot({ path: join(screenshots, 'navbar-desktop.png') })
 })
 
@@ -299,4 +321,21 @@ test('desktop and mobile keep admin, owner, agent and ordinary-user portal behav
     await expect.poll(() => page.evaluate(() => localStorage.getItem('varlikent_token'))).toBeNull()
     await page.close()
   }
+})
+
+test('theme stays usable in memory if the browser rejects preference storage', async t => {
+  const page = await setup(t, { role: null })
+  await page.addInitScript(() => {
+    for (const method of ['getItem', 'setItem']) {
+      const original = Storage.prototype[method]
+      Storage.prototype[method] = function (...args) {
+        if (args[0] === 'vk_theme') throw new DOMException('Blocked', 'SecurityError')
+        return original.apply(this, args)
+      }
+    }
+  })
+  await page.goto(base + '/__batch4.html?blocked-palette')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'default')
+  await page.getByRole('button', { name: 'Choose navy' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'navy')
 })

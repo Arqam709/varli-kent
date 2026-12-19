@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useRef } from 'react'
 import api from '../lib/api'
+import { publicChatPages, serverPageKey } from '../lib/chatPages.js'
 import { useLanguage } from './LanguageContext'
 
 const ChatContext = createContext(null)
@@ -7,6 +8,7 @@ const ChatContext = createContext(null)
 const normalizePageKey = (pageKey) => {
   if (!pageKey) return 'properties'
 
+  if (pageKey === '/') return 'home'
   if (pageKey === '/properties') return 'properties'
   if (pageKey === '/sale') return 'sale'
   if (pageKey === '/rent') return 'rent'
@@ -26,7 +28,7 @@ const isPropertyPage = (pageKey) => {
 }
 
 const cleanHistoryForBackend = (messages = []) => {
-  return messages.map((msg) => ({
+  return messages.filter(msg => !msg.localOnly).map((msg) => ({
     role: msg.role,
     text: msg.text,
   }))
@@ -91,7 +93,7 @@ const mapSavedMessage = (message) => {
 }
 
 export const ChatProvider = ({ children }) => {
-  const { language } = useLanguage()
+  const { language, t } = useLanguage()
 
   const [open, setOpen] = useState(false)
   const [chats, setChats] = useState({})
@@ -397,17 +399,18 @@ export const ChatProvider = ({ children }) => {
   }
 
   const sendMessage = async (pageKey, text) => {
-    const key = normalizePageKey(pageKey)
+    const bucket = normalizePageKey(pageKey)
+    const key = serverPageKey(bucket)
     const messageText = text?.trim()
 
     if (!messageText || loading) return
-    if (!isPropertyPage(key)) return
+    if (!isPropertyPage(bucket) && !publicChatPages.includes(bucket)) return
 
-    const previousMessages = chats[key] || []
+    const previousMessages = chats[bucket] || []
 
     const currentFilters =
-      filtersByPage[key] && Object.keys(filtersByPage[key]).length > 0
-        ? filtersByPage[key]
+      filtersByPage[bucket] && Object.keys(filtersByPage[bucket]).length > 0
+        ? filtersByPage[bucket]
         : getLastParsedFromMessages(previousMessages)
 
     const shownPropertyIds = getShownPropertyIds(previousMessages)
@@ -422,7 +425,7 @@ export const ChatProvider = ({ children }) => {
 
     setChats((prev) => ({
       ...prev,
-      [key]: updatedMessages,
+      [bucket]: updatedMessages,
     }))
 
     setLoading(true)
@@ -432,9 +435,29 @@ export const ChatProvider = ({ children }) => {
     // actually typed into, and the generation check below detects if the
     // user has since moved on (pressed New) before the response arrives.
     const requestGeneration = conversationGenerationRef.current
-    const requestConversationId = selectedConversationId
+    const requestConversationId = selectedConversationKeyRef.current === bucket ? selectedConversationId : null
+
+    // Keep local service guidance out of the model history, including the
+    // visitor's question. The CTA only opens an editable form.
+    let plan
+    const showGuide = () => setChats(prev => ({
+      ...prev,
+      [bucket]: [
+        ...previousMessages,
+        { ...userMessage, localOnly: true },
+        { ...plan, guide: plan.askServer ? '' : plan.guide, role: 'assistant', localOnly: true },
+      ],
+    }))
 
     try {
+      const { planServiceTurn } = await import('../lib/serviceChat.js')
+      if (conversationGenerationRef.current !== requestGeneration) return
+      plan = planServiceTurn({
+        page: bucket, message: messageText, previous: previousMessages.at(-1),
+        filters: currentFilters, language, t,
+      })
+      if (plan && !plan.askServer) return showGuide()
+
       const historyForBackend = cleanHistoryForBackend(updatedMessages).slice(-10)
 
       const res = await api.post('/chat', {
@@ -455,9 +478,14 @@ export const ChatProvider = ({ children }) => {
         return
       }
 
+      if (plan && (!res.data.reply || res.data.properties?.length || res.data.parsed?.intentType === 'property_search')) {
+        return showGuide()
+      }
+
       const assistantMessage = {
+        ...(plan && { topic: plan.topic, to: plan.to, label: plan.label }),
         role: 'assistant',
-        text: res.data.reply || 'I checked the property database.',
+        text: res.data.reply || t.chatbot.pages.contact.welcome,
         properties: res.data.properties || [],
         parsed: res.data.parsed || null,
         exactMatch: res.data.exactMatch,
@@ -465,27 +493,30 @@ export const ChatProvider = ({ children }) => {
 
       setChats((prev) => ({
         ...prev,
-        [key]: [...(prev[key] || []), assistantMessage],
+        [bucket]: [...(prev[bucket] || []), assistantMessage],
       }))
 
       if (res.data.parsed) {
         setFiltersByPage((prev) => ({
           ...prev,
-          [key]: res.data.parsed,
+          [bucket]: res.data.parsed,
         }))
       }
 
       if (res.data.conversationId) {
         setSelectedConversationId(res.data.conversationId)
+        selectedConversationKeyRef.current = bucket
       }
     } catch (err) {
       if (conversationGenerationRef.current !== requestGeneration) {
         return
       }
 
+      if (plan) return showGuide()
       const status = err.response?.status
-      const errorText =
-        status === 400 || status === 404
+      const errorText = !isPropertyPage(bucket)
+        ? t.chatbot.transcript.error
+        : status === 400 || status === 404
           ? 'Something went wrong with this conversation. Please try again or start a new chat.'
           : 'Sorry, I could not connect to the property database right now. Please try again.'
 
@@ -496,7 +527,7 @@ export const ChatProvider = ({ children }) => {
 
       setChats((prev) => ({
         ...prev,
-        [key]: [...(prev[key] || []), errorMessage],
+        [bucket]: [...(prev[bucket] || []), errorMessage],
       }))
     } finally {
       setLoading(false)

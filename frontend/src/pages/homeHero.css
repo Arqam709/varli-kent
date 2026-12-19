@@ -1,0 +1,85 @@
+/* overflow:hidden would make the homepage a scroll container, breaking sticky. */
+.vk-home { overflow-x:hidden; overflow-x:clip; }
+.vk-home-hero { position:relative; }
+.vk-hero-photo, .vk-hero-photo::after, .vk-hero-shade, .vk-hero-mist {
+  position:absolute; inset:0; pointer-events:none;
+}
+.vk-hero-photo::after {
+  content:"";
+  background:
+    linear-gradient(to right,rgba(var(--vk-dark-rgb),.4), transparent 28% 72%,rgba(var(--vk-dark-rgb),.4)),
+    linear-gradient(rgba(var(--vk-dark-rgb),.15),rgba(var(--vk-dark-rgb),.52) 42%,rgba(var(--vk-dark-rgb),.97));
+}
+.vk-hero-shade { background:rgba(var(--vk-dark-rgb),.45); opacity:.45; }
+.vk-hero-mist {
+  opacity:0; top:35%;
+  background:
+    radial-gradient(ellipse 120% 93% at 50% 100%,rgba(var(--vk-green-rgb),.32),transparent 65%),
+    radial-gradient(ellipse 80% 62% at 20% 80%,rgba(var(--vk-gold-rgb),.08),transparent 60%);
+}
+
+/* The track stays in normal flow, including if the user changes languages,
+   enables reduced motion or opens a deep link. Only the hero sticks. */
+.vk-hero-track[data-motion] {
+  --hold: 145vh;
+  --hold: 145svh;
+  view-timeline-name: --vk-hero;
+  view-timeline-inset: 0;
+}
+@media (max-width:980px) {
+  .vk-hero-track[data-motion] { --hold: 90vh; --hold: 90svh; }
+}
+.vk-hero-track[data-motion]::after { content:""; display:block; height:var(--hold); }
+.vk-hero-track[data-motion] .vk-home-hero {
+  position:sticky;
+  min-height:100vh;
+  min-height:100dvh;
+  /* Allow the last shortcut to scroll fully into view on short screens. */
+  top:min(0px,calc(100vh - var(--hero-height)));
+  top:min(0px,calc(100dvh - var(--hero-height)));
+}
+
+/* Opacity and transforms drive the reveal. The static title
+   colour, text shadows and gradient textures can be reused between frames. */
+.vk-hero-photo { --reveal: vk-hero-zoom; }
+.vk-hero-shade { --reveal: vk-hero-dim; }
+.vk-hero-mist { --reveal: vk-hero-light; }
+.vk-home-hero .vk-first { --reveal: vk-hero-leave; }
+.vk-brand-reveal { --reveal: vk-hero-brand; }
+.vk-brand-tagline { --reveal: vk-hero-tagline; }
+
+.vk-hero-track[data-motion] :is(.vk-hero-photo,.vk-hero-shade,.vk-hero-mist,.vk-first,.vk-brand-reveal,.vk-brand-tagline) {
+  animation: var(--reveal) 1s linear both paused;
+}
+.vk-hero-track[data-motion=native] :is(.vk-hero-photo,.vk-hero-shade,.vk-hero-mist,.vk-first,.vk-brand-reveal,.vk-brand-tagline) {
+  animation-play-state:running;
+  animation-duration:auto;
+  animation-timeline: --vk-hero;
+  animation-range: contain calc(100% - var(--hold)) contain 100%;
+}
+@keyframes vk-hero-zoom {
+  from { transform:scale(1); }
+  78%,to { transform:scale(1.1); }
+}
+@keyframes vk-hero-dim {
+  0%,26% { opacity:.45; }
+  55%,to { opacity:.85; }
+}
+@keyframes vk-hero-light {
+  0%,48% { opacity:0; }
+  82%,to { opacity:1; }
+}
+@keyframes vk-hero-leave {
+  0% { opacity:1; transform:none; visibility:visible; animation-timing-function:ease-in; }
+  29%,to { opacity:0; transform:translateY(-64px); visibility:hidden; }
+}
+@keyframes vk-hero-brand {
+  0%,28% { opacity:0; transform:translateY(58px) scale(.96); animation-timing-function:ease-out; }
+  56%,84% { opacity:1; transform:none; }
+  to { opacity:0; transform:none; }
+}
+@keyframes vk-hero-tagline {
+  0%,38% { opacity:0; transform:translateY(24px); animation-timing-function:ease-out; }
+  60%,84% { opacity:1; transform:none; }
+  to { opacity:0; transform:none; }
+}

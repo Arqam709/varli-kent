@@ -80,7 +80,7 @@ html[data-theme="forest"] {
 
   --vk-green:       #8EA286;  /* secondary accent, light step — icons/hairlines on light bg */
   --vk-green-deep:  #4A5B43;  /* secondary accent, dark step — hover/pressed */
-  --vk-green-brand: #698160;  /* secondary accent, mid step — balanced for text-on-dark & fills-under-white-text */
+  --vk-green-brand: #536D4A;  /* interactive fill */
 
   --vk-gold:        #B08D57;  /* accent — aged brass */
   --vk-gold-hover:  #907447;  /* aged brass, hover/pressed (darker) */
@@ -100,7 +100,7 @@ html[data-theme="forest"] {
   --vk-shadow:       0 2px 16px rgba(20,38,28,0.10);
 
   --vk-gold-rgb:    176, 141, 87;
-  --vk-green-rgb:   105, 129, 96;
+  --vk-green-rgb:   83, 109, 74;
   --vk-dark-rgb:    14, 25, 18;
 
   --t-accent:       var(--vk-green-brand);
@@ -131,7 +131,7 @@ html[data-theme="earth"] {
 
   --vk-green:       #C69662;  /* secondary accent, light step */
   --vk-green-deep:  #785126;  /* secondary accent, dark step */
-  --vk-green-brand: #AB7336;  /* secondary accent, mid step (antique bronze family) */
+  --vk-green-brand: #8A5827;  /* secondary accent, mid step (antique bronze family) */
 
   --vk-gold:        #C1652E;  /* accent — terracotta */
   --vk-gold-hover:  #B85C29;  /* terracotta button fill, hover/pressed */
@@ -151,7 +151,7 @@ html[data-theme="earth"] {
   --vk-shadow:       0 2px 16px rgba(42,29,21,0.10);
 
   --vk-gold-rgb:    193, 101, 46;
-  --vk-green-rgb:   171, 115, 54;
+  --vk-green-rgb:   138, 88, 39;
   --vk-dark-rgb:    42, 29, 21;
 
   --t-accent:       var(--vk-green-brand);
@@ -181,7 +181,7 @@ html[data-theme="navy"] {
 
   --vk-green:       #64A2C9;  /* secondary accent, light step (ice-blue family) */
   --vk-green-deep:  #255C7E;  /* secondary accent, dark step */
-  --vk-green-brand: #3581B1;  /* secondary accent, mid step — balanced for text-on-dark & fills-under-white-text */
+  --vk-green-brand: #286B94;  /* interactive fill */
 
   --vk-gold:        #C3A46B;  /* accent — Vintage Gold */
   --vk-gold-hover:  #A08658;  /* Vintage Gold, hover/pressed (darker) */
@@ -201,7 +201,7 @@ html[data-theme="navy"] {
   --vk-shadow:       0 2px 16px rgba(16,30,46,0.10);
 
   --vk-gold-rgb:    195, 164, 107;
-  --vk-green-rgb:   53, 129, 177;
+  --vk-green-rgb:   40, 107, 148;
   --vk-dark-rgb:    11, 20, 33;
 
   --t-accent:       var(--vk-green-brand);
@@ -268,7 +268,7 @@ html[data-theme="gold-white"] {
 
   --vk-green:       #C59172;  /* secondary accent, light step (copper/bronze family — NOT green) */
   --vk-green-deep:  #7F4D2F;  /* secondary accent, dark step */
-  --vk-green-brand: #AF6A41;  /* secondary accent, mid step — balanced for text-on-dark & fills-under-white-text */
+  --vk-green-brand: #92542E;  /* interactive fill */
 
   --vk-gold:        #B8863B;  /* accent — antique brass */
   --vk-gold-hover:  #976E30;  /* antique brass, hover/pressed (darker) */
@@ -288,7 +288,7 @@ html[data-theme="gold-white"] {
   --vk-shadow:       0 2px 16px rgba(36,27,18,0.10);
 
   --vk-gold-rgb:    184, 134, 59;
-  --vk-green-rgb:   175, 106, 65;
+  --vk-green-rgb:   146, 84, 46;
   --vk-dark-rgb:    33, 18, 20;
 
   --t-accent:       var(--vk-green-brand);
@@ -314,7 +314,7 @@ html[data-theme="sand-travertine"] {
 
   --vk-green:       #C7B49E;
   --vk-green-deep:  #6B5843;
-  --vk-green-brand: #8E7458;
+  --vk-green-brand: #775F46;
 
   --vk-gold:        #B76E54;
   --vk-gold-hover:  #A15E45;
@@ -334,7 +334,7 @@ html[data-theme="sand-travertine"] {
   --vk-shadow:       0 2px 16px rgba(43,33,23,0.10);
 
   --vk-gold-rgb:    183, 110, 84;
-  --vk-green-rgb:   142, 116, 88;
+  --vk-green-rgb:   119, 95, 70;
   --vk-dark-rgb:    43, 36, 32;
 
   --t-accent:       var(--vk-green-brand);
@@ -359,7 +359,7 @@ html[data-theme="rosewood-blush"] {
   --vk-section-light-alt: #EFDDD5;
 
   --vk-green:       #D9DEC9;
-  --vk-green-deep:  #8B9678;
+  --vk-green-deep:  #474F37;
   --vk-green-brand: #5C6449;
 
   --vk-gold:        #B08968;
@@ -411,7 +411,7 @@ html[data-theme="blush-ivory"] {
   --vk-section-light-alt: #FADCE4;
 
   --vk-green:       #F3C6D3;
-  --vk-green-deep:  #B97690;
+  --vk-green-deep:  #7D3F56;
   --vk-green-brand: #9C5770;
 
   --vk-gold:        #B76E79;
@@ -419,7 +419,7 @@ html[data-theme="blush-ivory"] {
   /* Same mid-value-gold situation as Blush & Rosewood — rose gold here reads
      as a warm pinkish copper, not a pale/bright gold, so white text on it
      fails contrast (~2.6:1). Dark anchor color for gold-button labels. */
-  --vk-gold-text:   #2B1E22;
+  --vk-gold-text:   #180D12;
 
   --vk-nav-bg:      #FFFBFC;
 
@@ -462,12 +462,22 @@ h1, h2, h3, h4 {
   font-family: 'Cinzel', serif;
 }
 
+/* Shared roles for controls and typography. In particular the pale decorative
+   swatch --vk-green must never be used as a background for white text. */
 html {
+  --vk-action: var(--vk-green-brand);
+  --vk-action-hover: var(--vk-green-deep);
+  --vk-on-light: var(--vk-green-deep);
+  --vk-on-dark: color-mix(in srgb, var(--vk-gold) 52%, white);
+  --vk-gold-ink: color-mix(in srgb, var(--vk-gold) 50%, var(--vk-section-dark));
+  --vk-muted-ink: color-mix(in srgb, var(--vk-text-muted) 72%, var(--vk-text));
+  --vk-field-border: color-mix(in srgb, var(--vk-text) 52%, var(--vk-input-bg));
+  --vk-tint: color-mix(in srgb, var(--vk-gold) 16%, var(--vk-card-bg));
   scroll-behavior: smooth;
 }
 
 ::selection {
-  background: var(--vk-green-brand);
+  background: var(--vk-action);
   color: white;
 }
 
@@ -501,6 +511,7 @@ html {
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
@@ -523,24 +534,29 @@ html {
   to { transform: translateX(-50%); }
 }
 
-/* Opt-in scrollbar polish for the admin shell and mobile navigation.
-   Keep native scrolling/direction; theme tokens follow Studio Palette. */
-.vk-scroll-gold {
-  scrollbar-width: thin;
-  scrollbar-color: var(--vk-gold) rgba(255,255,255,0.08);
-}
-.vk-scroll-gold::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-.vk-scroll-gold::-webkit-scrollbar-track {
-  background: rgba(255,255,255,0.08);
-  border-radius: 999px;
-}
-.vk-scroll-gold::-webkit-scrollbar-thumb {
-  background-color: var(--vk-gold);
-  border-radius: 999px;
-}
-.vk-scroll-gold::-webkit-scrollbar-thumb:hover {
-  background-color: var(--vk-gold-hover);
+/* Scrollbar colour inherits into drawers, forms, menus and dialogs. Keep
+   native page width and the deliberately hidden rails on touch galleries. */
+html { --vk-scroll-gold: var(--vk-gold); }
+/* On copper and pink palettes the accent itself is not gold. */
+html[data-theme="earth"], html[data-theme="sand-travertine"] { --vk-scroll-gold: #CEAA69; }
+html[data-theme="rosewood-blush"], html[data-theme="blush-ivory"] { --vk-scroll-gold: #D9B57C; }
+
+@media (forced-colors: none) {
+  html { scrollbar-color: var(--vk-scroll-gold) var(--vk-section-dark); }
+
+  @supports not (scrollbar-color: gold black) {
+    ::-webkit-scrollbar { width: 12px; height: 12px; }
+    ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: var(--vk-section-dark); }
+    ::-webkit-scrollbar-thumb {
+      background: var(--vk-scroll-gold);
+      border-radius: 999px;
+      border: 2px solid var(--vk-section-dark);
+    }
+    ::-webkit-scrollbar-thumb:hover { background: var(--vk-on-dark); }
+  }
+
+  .vk-scroll-gold { scrollbar-width: thin; }
+  @supports not (scrollbar-color: gold black) {
+    .vk-scroll-gold::-webkit-scrollbar { width: 8px; height: 8px; }
+  }
 }

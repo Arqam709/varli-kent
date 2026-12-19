@@ -30,7 +30,7 @@
 }
 .vr-studio figure { min-width:0; margin:0; }
 .vr-studio figcaption { margin-top:.75rem; font-size:.92rem; line-height:1.45; text-align:center; opacity:.84; }
-.vr-slider { position:relative; overflow:hidden; border-radius:6px; background:#b19974; user-select:none; }
+.vr-slider { contain:paint; position:relative; overflow:hidden; border-radius:6px; background:#b19974; user-select:none; }
 .vr-slider:focus-within { outline:3px solid var(--vi-accent); outline-offset:4px; }
 .vr-slider > svg, .vr-result > svg { display:block; width:100%; height:auto; }
 .vr-result, .vr-tint, .vr-slider input {
@@ -55,10 +55,11 @@
 .vr-tools fieldset + fieldset { margin-top:1rem; }
 .vr-tools legend { width:100%; padding:0; font-size:1rem; font-weight:600; line-height:1.5; margin-bottom:.48rem; }
 .vr-tools legend span { margin-inline-start:.8rem; color:var(--vi-accent); font-size:.96rem; font-weight:450; }
-.vr-tools fieldset button { color:inherit; background:none; font:inherit; border:0; padding:0; cursor:pointer; }
+.vr-tools fieldset button { cursor:pointer; touch-action:manipulation; }
+.vr-swatches button { color:inherit; background:none; font:inherit; border:0; padding:0; }
 .vr-tools button:focus-visible { outline:2px solid var(--vi-accent); outline-offset:3px; }
 .vr-swatches { display:flex; flex-wrap:wrap; }
-.vr-swatches button { width:clamp(44px,3.65vw,51px); height:clamp(44px,3.65vw,51px); }
+.vr-swatches button { width:clamp(38px,11%,49px); height:clamp(44px,3.65vw,51px); }
 .vr-swatches span {
   display:block; width:72%; height:0; padding-bottom:72%; margin:auto; border-radius:50%;
   box-shadow:0 0 0 1px #91856666 inset;
@@ -77,20 +78,27 @@
 .vi-page #renovation-studio, .vi-page #renovation-portfolio { scroll-margin-top:5.7rem; }
 .vr-moods { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
 .vr-moods button {
+  color:inherit; background:none;
   padding:.46rem .73rem; border-radius:5px; min-height:44px;
   border:1px solid var(--vi-line); font-size:.94rem; line-height:1.32;
 }
-.vr-moods [aria-pressed=true] { background:var(--vi-accent); color:var(--vk-section-light-alt,#fffdf6); }
-.vi-band[data-tone=dark] .vr-moods [aria-pressed=true] { color:#1e201b; }
+.vr-moods [aria-pressed=true] { background:var(--vi-accent); color:white; }
+.vi-band[data-tone=dark] .vr-moods [aria-pressed=true] { color:var(--vk-section-dark); }
 @media (hover:hover) {
   .vr-swatches button:hover span { transform:scale(1.06); }
   .vr-moods button:hover { border-color:currentColor; }
 }
 @media (prefers-reduced-motion:no-preference) {
-  .vr-result [data-vr-fill] { transition:fill .28s ease; }
-  .vr-result { transition:filter .3s; }
-  .vr-tint, .vr-moods button { transition:background-color .25s; }
-  .vr-swatches span { transition:transform .2s; }
+  .vr-moods button { transition:background-color .12s; }
+  .vr-swatches span { transition:transform .12s; }
+}
+/* Keep the comparison visible alongside a long admin-supplied palette. */
+@media (min-width:981px) and (min-height:650px) {
+  .vr-studio figure { position:sticky; top:6rem; align-self:start; }
+}
+@media (min-width:681px) and (max-width:980px) {
+  .vr-lighting { grid-column:1/-1; }
+  .vr-moods { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
 @media (max-width:980px) {
   .vr-compare { grid-template-columns:minmax(0,1fr); }
@@ -118,5 +126,9 @@
   .vr-before { left:.52rem; }
   .vr-after { right:.52rem; }
   .vr-tools legend { margin-bottom:.32rem; }
-  .vr-swatches button { width:max(40px,min(12.5%,44px)); }
+}
+@media (max-width:388px), (min-width:681px) and (max-width:805px) {
+  /* Keep the nine upper finishes in two balanced rows on narrow screens. */
+  .vr-swatches:has(> button:nth-child(9):last-child) { display:grid; grid-template-columns:repeat(5,44px); }
+  .vr-swatches button { width:44px; }
 }

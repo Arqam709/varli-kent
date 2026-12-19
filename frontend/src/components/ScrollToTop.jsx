@@ -42,7 +42,8 @@ export default function ScrollToTop() {
 
   // Keep same-page anchors and the homepage's own scroll handling intact.
   useEffect(() => {
-    window.scrollTo(0, 0)
+    // A new route should not scroll through the previous page's entire height.
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   }, [pathname])
 
   useEffect(() => {

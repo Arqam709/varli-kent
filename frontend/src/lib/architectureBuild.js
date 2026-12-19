@@ -228,10 +228,12 @@ export function constructionLayers() {
   for (let i = 0; i < 4; i++) block(84,-28+i*7,1,42,7,1+i*1.7,...concrete)
   start(1)
   block(-4,-4,0,218,128,8,...concrete,trim)
-  start(1,1)
-  for (const y of [114,58,2]) for (const x of [202,136,68,2]) {
-    block(x,y,8,6,5,6,'#5c5749','#534e44','#968b6b')
-    for (const dx of [0,6]) line([[x+dx,y,14],[x+dx,y,29]],'none',trim)
+  for (const y of [114,58,2]) {
+    start(1,1)
+    for (const x of [202,136,68,2]) {
+      block(x,y,8,6,5,6,'#5c5749','#534e44','#968b6b')
+      for (const dx of [0,6]) line([[x+dx,y,14],[x+dx,y,29]],'none',trim)
+    }
   }
   for (let floor = 0; floor < 3; floor++) {
     const z = 8 + floor * 38
@@ -270,11 +272,14 @@ export function constructionLayers() {
   }
   start(4)
   block(-5,-5,122,220,130,5,'#c9ac74','#877343','#706d5c',trim)
+  start(4)
   block(78,52,127,53,33,12,...concrete,trim)
+  start(4)
   block(-3,-3,127,216,2,3,...concrete)
+  start(4)
   block(-3,-3,127,2,126,3,...concrete)
-  start(7)
   for (const [x,y,h] of [[-21,98,26],[-22,46,30],[-18,-15,26],[47,-24,19],[176,-21,25],[228,-17,31]]) {
+    start(7)
     block(x-1,y-1,0,2,2,14,'#a58957','#6f653e','#e2c799')
     line([[x-13,y,12],[x,y-9,12],[x,y,h+15]],'#798e52','#a2b271')
     line([[x,y-9,12],[x+13,y,12],[x,y,h+15]],'#496749','#a2b271')

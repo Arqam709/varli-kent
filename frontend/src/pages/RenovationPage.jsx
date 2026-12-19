@@ -4,7 +4,7 @@ import { chosenFinish, renovationMessage, studioPage } from '../lib/interiorStud
 import { renovationShowroom } from '../lib/renovationPortfolio.js'
 import { enquiryCopy } from '../lib/enquiry.js'
 import ServiceBrief from '../components/ServiceBrief'
-import { useState, useEffect, useMemo } from 'react'
+import { memo, useCallback, useState, useEffect, useMemo } from 'react'
 import { serviceMeta } from '../lib/serviceMeta.js'
 import './interiorDesign.css'
 import './renovation.css'
@@ -26,10 +26,10 @@ const DEFAULT_MATERIALS = [
   { id: 'calacattaMarble', color: '#f2ede8' },
   { id: 'rawConcrete', color: '#8a8a8a' },
   { id: 'darkWalnut', color: '#3d2b1f' },
-  { id: 'agedBrass', color: C.gold },
+  { id: 'agedBrass', color: '#c9a35a' },
   { id: 'neroStone', color: '#1a1a1a' },
   { id: 'linenWhite', color: '#f8f5f0' },
-  { id: 'forestGreen', color: C.green },
+  { id: 'forestGreen', color: '#4b6741' },
   { id: 'midnightNavy', color: '#202a36' },
 ]
 
@@ -341,18 +341,25 @@ function RenovationStudio({ p, materials, wallFinishes, floorFinishes, allowQuot
   const [selection, setSelection] = useState({})
   const [light, setLight] = useState(0)
   const mood = LIGHTING_MOOD_CONFIGS[light]
+  // Preserve the original oak illustration as a default option. A saved
+  // material list replaces the full palette, including this built-in finish.
+  const upperMaterials = useMemo(() => materials[0]?.id
+    ? [{ id: 'naturalOak', name: p.oakLabel, color: '#b27b48' }, ...materials]
+    : materials, [materials, p.oakLabel])
+  const upper = chosenFinish(upperMaterials, selection.upper)
   const material = chosenFinish(materials, selection.material)
   const wall = chosenFinish(wallFinishes, selection.wall, 1)
   const floor = chosenFinish(floorFinishes, selection.floor)
   // Moving the divider should only change the clip, not redraw both rooms.
   const before = useMemo(() => <Kitchen />, [])
+  const upperColor = upper.id === 'naturalOak' ? 'url(#vr-oak-new)' : upper.color
   const after = useMemo(() => (
-    <Kitchen renovated material={material.color} wall={wall.color} floor={floor.color} />
-  ), [material.color, wall.color, floor.color])
-  const select = (key, item) => {
-    setSelection(current => ({ ...current, [key]: item }))
-    if (reveal > 70) setReveal(50)
-  }
+    <Kitchen renovated upper={upperColor} material={material.color} wall={wall.color} floor={floor.color} />
+  ), [upperColor, material.color, wall.color, floor.color])
+  const select = useCallback((key, item) => {
+    setSelection(current => current[key] === item ? current : { ...current, [key]: item })
+    setReveal(position => position > 70 ? 50 : position)
+  }, [])
 
   return (
     <div className="vr-studio">
@@ -378,10 +385,11 @@ function RenovationStudio({ p, materials, wallFinishes, floorFinishes, allowQuot
         <figcaption>{p.dragLabel}</figcaption>
       </figure>
       <div className="vr-tools">
+        <Swatches customLabel={p.customLabel} name="upper" label={p.upperLabel} items={upperMaterials} value={upper} select={select} />
         <Swatches customLabel={p.customLabel} name="material" label={p.materialLabel} items={materials} value={material} select={select} />
         <Swatches customLabel={p.customLabel} name="wall" label={p.wallLabel} items={wallFinishes} value={wall} select={select} />
         <Swatches customLabel={p.customLabel} name="floor" label={p.floorLabel} items={floorFinishes} value={floor} select={select} />
-        <fieldset>
+        <fieldset className="vr-lighting">
           <legend>{p.lightingLabel}</legend>
           <div className="vr-moods">
             {LIGHTING_MOOD_CONFIGS.map(({ id, filter, tint }, i) => (
@@ -406,13 +414,13 @@ function RenovationStudio({ p, materials, wallFinishes, floorFinishes, allowQuot
       </div>
       {showQuote && allowQuote && (
         <HomeQuote requested="renovation" onClose={() => setShowQuote(false)}
-          renovationMessage={renovationMessage(p, greeting, material.name || material.label, wall.label, floor.label, p.lightingMoods[light])} />
+          renovationMessage={renovationMessage(p, greeting, material.name || material.label, wall.label, floor.label, p.lightingMoods[light], upper.name || upper.label)} />
       )}
     </div>
   )
 }
 
-function Swatches({ name, label, items, value, select, customLabel }) {
+const Swatches = memo(function Swatches({ name, label, items, value, select, customLabel }) {
   return (
     <fieldset data-vr-choice={name}>
       <legend>{label}<span aria-live="polite">{value.name || value.label}</span></legend>
@@ -427,11 +435,11 @@ function Swatches({ name, label, items, value, select, customLabel }) {
       <CustomFinish label={customLabel} heading={label} current={value} select={item => select(name, item)} />
     </fieldset>
   )
-}
+})
 
 // Both illustrations share the same viewpoint and cabinet positions so the
 // comparison line stays aligned at every screen size and in either direction.
-function Kitchen({ renovated = false, material, wall, floor }) {
+function Kitchen({ renovated = false, upper, material, wall, floor }) {
   const finish = renovated ? 'new' : 'old'
   return (
     <svg viewBox="0 0 760 480" width="100%" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -477,12 +485,14 @@ function Kitchen({ renovated = false, material, wall, floor }) {
       <path fill="#3d2c1d" d="M0 0H760V124H0ZM0 242H760V379H0Z" />
       {[0, 1, 2, 3, 4, 5].map(i => (
         <g key={i} transform={`translate(${i * 127} 0)`}>
-          <path fill={'url(#vr-oak-' + finish + ')'} d="M0 0H125V122H0Z" />
+          <path data-vr-fill="upper" fill={renovated ? upper : 'url(#vr-oak-old)'} d="M0 0H125V122H0Z" />
           <path data-vr-fill="material" fill={renovated ? material : 'url(#vr-oak-old)'} d="M0 245H125V378H0Z" />
           {renovated ? (
             <>
-              <path stroke="#f3d0a6" opacity=".4" d="M2 0V121M38 0V121M79 0V121M83 0V121M109 0V121" />
-              <path stroke="#51371d" opacity=".3" d="M6 0V121M17 0V121M48 0V121M89 0V121M122 0V121" />
+              {upper === 'url(#vr-oak-new)' && <>
+                <path stroke="#f3d0a6" opacity=".4" d="M2 0V121M38 0V121M79 0V121M83 0V121M109 0V121" />
+                <path stroke="#51371d" opacity=".3" d="M6 0V121M17 0V121M48 0V121M89 0V121M122 0V121" />
+              </>}
               <path fill="#9b733e" d="M38 254H87V258H38Z" />
               <path stroke="#efd3a2" d="M38 254H87" />
             </>

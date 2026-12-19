@@ -129,7 +129,7 @@ test('hero typography and rhythm scale with the viewport', async () => {
 test('scroll cue sits in the hero flow, not at an absolute offset', async () => {
   const src = await read('pages', 'HomePage.jsx')
 
-  const cue = src.match(/<div ref=\{scrollRef\}[^>]*>/)
+  const cue = src.match(/<div className="vk-scroll-cue"[^>]*>/)
   assert.ok(cue, 'scroll cue not found')
 
   assert.equal(
@@ -183,7 +183,7 @@ test('navbar ink never keys off the theme id', async () => {
     false,
     'navbar text colour is keyed off the theme again — white-on-white returns for Forest'
   )
-  assert.ok(src.includes('backdropFilter'), 'scrolled navbar lost its blur')
+  assert.doesNotMatch(src, /backdropFilter/i, 'fixed navigation must not blur the scrolling page')
 })
 
 test('navbar variant is driven by navSolid, not raw scroll state', async () => {
@@ -383,25 +383,18 @@ test('the Stage-3 wordmark uses the measured-safe responsive rule', async () => 
   )
 })
 
-test('nothing scales the brand reveal above its CSS size', async () => {
-  const src = await read('pages', 'HomePage.jsx')
+const revealKeyframes = async name => {
+  const css = await read('pages', 'homeHero.css')
+  const frames = css.split('@keyframes vk-hero-' + name + ' {')[1]?.split('\n}')[0]
+  assert.ok(frames, 'Missing hero animation ' + name)
+  return frames
+}
 
-  // The rendered width is font-size x tracking ONLY if GSAP never scales past
-  // 1. The reveal animates 0.96 -> 1; an overshooting ease or a scale > 1
-  // would make the measured width a lower bound instead of the real one.
-  const brandTween = src.match(/\.fromTo\(brandRef\.current,[\s\S]*?\)\s*,\s*0\.\d+\)/)
-  assert.ok(brandTween, 'brand reveal tween not found')
-  assert.ok(/scale: 0\.96/.test(brandTween[0]), 'brand reveal no longer starts under 1')
-  assert.equal(
-    /scale: (1\.\d|[2-9])/.test(brandTween[0]),
-    false,
-    'brand reveal now scales above 1 — the wordmark can exceed its measured width'
-  )
-  assert.equal(
-    /ease: '(back|elastic)/.test(brandTween[0]),
-    false,
-    'an overshooting ease would push the wordmark past its measured width'
-  )
+test('nothing scales the brand reveal above its CSS size', async () => {
+  const brand = await revealKeyframes('brand')
+  assert.match(brand, /scale\(\.96\)/)
+  for (const [, scale] of brand.matchAll(/scale\(([^)]+)\)/g)) assert.ok(Number(scale) <= 1)
+  assert.doesNotMatch(brand, /cubic-bezier|spring/)
 })
 
 test('the Stage-1 headline rule is untouched by the Stage-3 fix', async () => {
@@ -414,7 +407,7 @@ test('the Stage-1 headline rule is untouched by the Stage-3 fix', async () => {
 
 test('the Stage-3 tagline survives the resize', async () => {
   const src = await read('pages', 'HomePage.jsx')
-  assert.ok(src.includes('taglineRef'), 'Stage-3 tagline removed')
+  assert.ok(src.includes('vk-brand-tagline'), 'Stage-3 tagline removed')
   assert.ok(
     src.includes("fontSize: 'clamp(0.58rem, 1.5vw, 0.82rem)'"),
     'Stage-3 tagline lost its responsive size'
@@ -454,7 +447,8 @@ test('the scrolled navbar is a theme-tinted translucent surface', async () => {
   // Derived from the theme's own rgb tokens, so Studio Palette re-tints it.
   assert.ok(/rgba\(var\(--vk-dark-rgb\)/.test(s), 'nav tint is not built from --vk-dark-rgb')
   assert.ok(/rgba\(var\(--vk-green-rgb\)/.test(s), 'nav tint lost its theme green wash')
-  assert.ok(/backdropFilter/.test(s) && /blur\(/.test(s), 'nav lost its backdrop blur')
+  assert.doesNotMatch(s, /blur\(/)
+  assert.match(s, /backgroundColor: 'rgba\(var\(--vk-dark-rgb\), 0\.9\d*\)'/, 'keep enough contrast without a blur')
   assert.ok(/borderBottom/.test(s), 'nav lost its border')
   assert.ok(/boxShadow/.test(s), 'nav lost its shadow')
 
@@ -497,84 +491,29 @@ test('the Favourites first-paint fix survives the new surface', async () => {
   )
 })
 
-/* ══════════════════ HERO EXIT — DARK/GREEN, NOT WHITE ══════════════════ */
-//
-// The pinned hero used to end its timeline by fading the whole <section> to
-// opacity 0. Every dark layer it owns — the villa image, both static gradient
-// overlays, the animated charcoal overlay and the green fog — went transparent
-// at once, and nothing behind the pin is dark: ScrollTrigger's pin spacer is
-// transparent and <body> carries no background rule, so the browser default
-// white showed through. The exit read as a full-screen white/cream wash right
-// before the dark services section arrived.
-//
-// The donor never had this: it fades only brandRef and taglineRef, leaving the
-// dark treatment painted until the pin releases. These contracts pin that
-// shape.
-
-/** The hero timeline body, from `tl.to(` to the end of the gsap.context call. */
-const heroTimeline = async () => {
-  const src = await read('pages', 'HomePage.jsx')
-  const tl = src.match(/tl\s*\.to\(scrollRef\.current[\s\S]*?\n\s*\}, sectionRef\)/)
-  assert.ok(tl, 'pinned hero timeline not found')
-  return tl[0]
-}
-
+/* The foreground fades. The hero must keep its dark backdrop all the
+   way through the transition into the light studio section. */
 test('the hero timeline never fades the whole pinned section away', async () => {
-  const tl = await heroTimeline()
-
-  // The exact regression: any tween that targets sectionRef and drives opacity.
-  assert.equal(
-    /sectionRef\.current[^)]*opacity/.test(tl),
-    false,
-    'the hero timeline animates sectionRef opacity again — the whole dark stack ' +
-    'goes transparent and the browser-default white body shows through'
-  )
-  // sectionRef may still be the ScrollTrigger trigger; it must not be a tween target.
-  assert.equal(
-    /\.(to|from|fromTo|set)\(\s*sectionRef\.current/.test(tl),
-    false,
-    'sectionRef is a tween target again — it belongs only in scrollTrigger.trigger'
-  )
+  const css = await read('pages', 'homeHero.css')
+  assert.match(css, /\.vk-home-hero\s*\{\s*position:sticky/)
+  assert.doesNotMatch(css, /\.vk-home-hero\s*\{[^}]*(opacity|animation|--reveal):/)
+  assert.match(css, /animation-timeline:\s*--vk-hero/)
+  assert.doesNotMatch(css, /(?:backdrop-)?filter:|will-change:/)
+  const home = await read('pages', 'HomePage.jsx')
+  assert.doesNotMatch(home, /from 'gsap|ScrollTrigger|blur\(/)
 })
 
-test('the hero exit fades the foreground only', async () => {
-  const tl = await heroTimeline()
-
-  const brandExit = tl.match(/\.to\(\s*brandRef\.current,\s*\{[^}]*opacity: 0[^}]*\}[^)]*\)/)
-  assert.ok(brandExit, 'the Stage-3 wordmark no longer fades out at the hero exit')
-
-  const taglineExit = tl.match(/\.to\(\s*taglineRef\.current,\s*\{[^}]*opacity: 0[^}]*\}[^)]*\)/)
-  assert.ok(taglineExit, 'the Stage-3 tagline no longer fades out at the hero exit')
-
-  // Both must land in the last stretch of the timeline, after the fog is up
-  // (fog enters at 0.52), or the wordmark leaves before it has been read.
-  for (const [label, tween] of [['brand', brandExit[0]], ['tagline', taglineExit[0]]]) {
-    const pos = tween.match(/,\s*(0\.\d+)\)$/)
-    assert.ok(pos, `${label} exit has no explicit timeline position`)
-    assert.ok(
-      Number(pos[1]) >= 0.8,
-      `${label} exit starts at ${pos[1]}, too early to be the hero exit`
-    )
+test('brand and tagline have a reading pause through at least 80% then fade out', async () => {
+  for (const layer of ['brand', 'tagline']) {
+    const frames = await revealKeyframes(layer)
+    assert.match(frames, /,\s*[89]\d%\s*\{\s*opacity:1;/)
+    assert.match(frames, /to\s*\{\s*opacity:0;/)
   }
 })
 
 test('the dark and green layers survive the exit untouched', async () => {
-  const tl = await heroTimeline()
-
-  // The fog is the green tint and the overlay is the charcoal. Neither may be
-  // faded back down once raised, or the exit loses its colour again.
-  const fogTweens = tl.match(/(?:to|fromTo)\(\s*fogRef\.current[\s\S]*?,\s*0\.\d+\)/g) || []
-  assert.equal(fogTweens.length, 1, 'the fog is animated more than once — check the exit')
-  assert.ok(/opacity: 1/.test(fogTweens[0]), 'the fog no longer reaches full opacity')
-
-  const overlayTweens = tl.match(/(?:to|fromTo)\(\s*overlayRef\.current[\s\S]*?,\s*0\.\d+\)/g) || []
-  assert.equal(overlayTweens.length, 1, 'the overlay is animated more than once — check the exit')
-  const target = overlayTweens[0].match(/opacity: (0\.\d+)/)
-  assert.ok(target, 'overlay opacity target not found')
-  assert.ok(
-    Number(target[1]) >= 0.8,
-    `the overlay only darkens to ${target[1]} — the donor holds 0.85 through the exit`
-  )
+  assert.match(await revealKeyframes('light'), /to\s*\{\s*opacity:1;/)
+  assert.match(await revealKeyframes('dim'), /to\s*\{\s*opacity:\.[89]\d*;/)
 })
 
 test('nothing behind the pin needs to be light for the hero to read', async () => {

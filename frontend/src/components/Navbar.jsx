@@ -82,7 +82,14 @@ export default function Navbar() {
   const location = useLocation()
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 50)
+    // Only dispatch at the threshold. Avoid a React update on every scroll event.
+    let previous
+    const onScroll = () => {
+      const next = window.scrollY > 50
+      if (next === previous) return
+      previous = next
+      setScrolled(next)
+    }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
@@ -137,11 +144,10 @@ export default function Navbar() {
   )
 
   const solidNavStyle = {
-    backgroundColor: 'rgba(var(--vk-dark-rgb), 0.72)',
+    // Keep text legible without filtering every frame behind the fixed bar.
+    backgroundColor: 'rgba(var(--vk-dark-rgb), 0.93)',
     backgroundImage:
       'radial-gradient(ellipse 80% 180% at 50% -30%, rgba(var(--vk-green-rgb), 0.30) 0%, transparent 70%)',
-    backdropFilter: 'blur(14px) saturate(140%)',
-    WebkitBackdropFilter: 'blur(14px) saturate(140%)',
     borderBottom: '1px solid rgba(var(--vk-gold-rgb), 0.20)',
     boxShadow: '0 8px 30px rgba(var(--vk-dark-rgb), 0.30)',
   }

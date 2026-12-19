@@ -18,15 +18,13 @@ const TARGET_SIZE = 6
 
 function ClippedModel({ url, progress, onReady }) {
   const { scene } = useGLTF(url)
-  const { gl, camera } = useThree()
+  const invalidate = useThree(state => state.invalidate)
   const groupRef = useRef()
   const clipPlane = useRef(new THREE.Plane(new THREE.Vector3(0, -1, 0), 9999))
   const heightRef = useRef(1)
   const currentConstantRef = useRef(9999)
 
   useEffect(() => {
-    gl.localClippingEnabled = true
-
     const box = new THREE.Box3().setFromObject(scene)
     const size = new THREE.Vector3()
     box.getSize(size)
@@ -62,15 +60,27 @@ function ClippedModel({ url, progress, onReady }) {
         m.needsUpdate = true
       })
     })
-  }, [scene, gl, camera, onReady])
+  }, [scene, onReady])
 
+  // OrbitControls invalidates on camera change. The clip needs frames only
+  // while its height is catching up with a new slider value.
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      currentConstantRef.current = progress * heightRef.current + 0.02
+    }
+    invalidate()
+  }, [progress, invalidate])
   useFrame((_, delta) => {
     const target = progress * heightRef.current + 0.02
-    currentConstantRef.current = THREE.MathUtils.lerp(
-      currentConstantRef.current,
-      target,
-      1 - Math.exp(-5 * delta)
-    )
+    if (Math.abs(target - currentConstantRef.current) < .001) {
+      currentConstantRef.current = target
+    } else {
+      // The first frame after idle can be seconds long.
+      currentConstantRef.current = THREE.MathUtils.lerp(
+        currentConstantRef.current, target, 1 - Math.exp(-8 * Math.min(delta, .06))
+      )
+      invalidate()
+    }
     clipPlane.current.constant = currentConstantRef.current
   })
 
@@ -155,8 +165,11 @@ export default function ConstructionClipViewer({ height }) {
       {active && (
         <>
           <Canvas
+            frameloop="demand"
+            dpr={[1, 1.5]}
             camera={{ position: [4, 1.2, 4], fov: 50, near: 0.01, far: 1000 }}
-            gl={{ antialias: true, localClippingEnabled: true }}
+            gl={{ antialias: true }}
+            onCreated={({ gl }) => { gl.localClippingEnabled = true }}
             style={{ position: 'absolute', inset: 0 }}
           >
             <color attach="background" args={['#1E1E1C']} />

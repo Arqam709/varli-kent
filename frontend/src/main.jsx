@@ -18,9 +18,7 @@ function Root() {
     <>
       {!ready && <LoadingScreen onComplete={() => setReady(true)} />}
 
-      <div style={{ opacity: ready ? 1 : 0, transition: 'opacity 0.4s ease' }}>
-        <App ready={ready} />
-      </div>
+      <App ready={ready} />
     </>
   )
 }

@@ -2,6 +2,16 @@
 export default function FinishPreview({ wall, floor }) {
   return (
     <svg viewBox="0 0 760 480" width="100%" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <path data-vki-wall="" fill={wall} d="M0 0H760V332H0Z" />
+      <path data-vki-floor="" fill={floor} d="M0 332H760V480H0Z" />
+      {details}
+    </svg>
+  )
+}
+
+// Keep the gradients, furniture and shadows stable across swatch changes.
+const details = (
+    <>
       <defs>
         <linearGradient id="vki-light" x2="1" y2=".24">
           <stop stopColor="#352615" stopOpacity=".16" />
@@ -58,11 +68,9 @@ export default function FinishPreview({ wall, floor }) {
       </defs>
 
       {/* Plaster, skirting, and floorboards in one-point perspective. */}
-      <path data-vki-wall="" fill={wall} d="M0 0H760V332H0Z" />
       <path fill="url(#vki-light)" d="M0 0H760V332H0Z" />
       <path fill="#44362b" opacity=".14" d="M0 319H760V332H0Z" />
       <path stroke="#fff4da" opacity=".52" d="M0 319H760" />
-      <path data-vki-floor="" fill={floor} d="M0 332H760V480H0Z" />
       <path fill="none" stroke="#251507" strokeOpacity=".21"
         d="M78 332-133 480M164 332 13 480M250 332 159 480M337 332 307 480M423 332 453 480M510 332 601 480M596 332 747 480M682 332 893 480M183 441H315M530 364H629M49 352H144M436 395H549" />
       <path fill="url(#vki-floor-shade)" d="M0 332H760V480H0Z" />
@@ -126,6 +134,5 @@ export default function FinishPreview({ wall, floor }) {
       <path fill="#77805b" d="M630 188Q612 161 630 140Q638 162 630 188M641 222Q666 218 680 203Q656 199 641 222M615 184Q612 158 600 148Q594 166 615 184M663 162Q680 141 698 151Q687 164 663 162" />
       <path fill="url(#vki-moss)" d="M625 239H647L646 250Q646 254 653 259Q666 270 651 289Q637 292 621 289Q605 272 618 260Q626 254 626 250Z" />
       <ellipse cx="636" cy="239" rx="11" ry="1.5" fill="#303324" />
-    </svg>
-  )
-}
+    </>
+)

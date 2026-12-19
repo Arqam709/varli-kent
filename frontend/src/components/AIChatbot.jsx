@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { C } from '../contexts/ThemeContext'
 import { useChat } from '../contexts/ChatContext'
 import { useAuth } from '../contexts/AuthContext'
 import DataNotice from './DataNotice'
 import { useLanguage } from '../contexts/LanguageContext'
+import { chatConfig, publicChatPages, renewalPath } from '../lib/chatPages.js'
 import { propertyTypeLabel } from '../lib/enumLabels'
 
 const HistoryIcon = () => (
@@ -94,7 +95,7 @@ const EmptyHistoryIcon = () => (
 // formatting follows the chosen website language rather than silently
 // deferring to the browser/OS locale (the previous `undefined`-locale
 // behavior).
-const LOCALE_MAP = { en: 'en-US', tr: 'tr-TR', ar: 'ar', de: 'de-DE', ru: 'ru-RU', ur: 'ur-PK' }
+const LOCALE_MAP = { en: 'en-US', tr: 'tr-TR', ar: 'ar', de: 'de-DE', ru: 'ru-RU', ur: 'ur-PK', es: 'es-ES', zh: 'zh-CN', ja: 'ja-JP' }
 
 // Same right-to-left set LanguageContext stamps on <html dir>. The panel sets
 // its own `dir`, so leaving a language out here would force it back to LTR.
@@ -192,8 +193,10 @@ export default function AIChatbot() {
   const [deleting, setDeleting] = useState(false)
 
   const pageKey = useMemo(() => {
-    const path = location.pathname
+    const path = location.pathname.replace(/\/+$/, '') || '/'
 
+    if (path === '/') return 'home'
+    if (path === renewalPath) return 'renewal'
     if (path.startsWith('/properties/')) return path
     if (path === '/properties') return 'properties'
     if (path === '/sale') return 'sale'
@@ -215,54 +218,21 @@ export default function AIChatbot() {
       ? isLoggedIn()
       : Boolean(isLoggedIn || user)
 
-  // Property Details (/properties/:id) is deliberately NOT in this allow-list
-  // — the chatbot should not appear there (that page has its own contact
-  // form). pageKey itself still resolves to the literal path on that route
-  // (see the useMemo above) so the rest of the infrastructure (backend
-  // pageKey support, chatLeadFlow.js's resolvePropertyFromPage, the
-  // propertyDetail translation config) stays intact and this can be
-  // restored later by just re-adding the clause below.
-  //
-  // Wave 11C adds the four service pages and /contact — the visitor reading
-  // /renovation is the one most likely to ask what renovation includes, and
-  // there is now a curated answer for that. The backend's own gate
-  // (routes/chat.js SERVICE_PAGE_KEYS) accepts exactly these same keys.
-  const chatbotAllowed =
-    pageKey === 'properties' ||
-    pageKey === 'sale' ||
-    pageKey === 'rent' ||
-    pageKey === 'architecture' ||
-    pageKey === 'construction' ||
-    pageKey === 'renovation' ||
-    pageKey === 'interior_design' ||
-    pageKey === 'contact'
-
-  const pageConfig = useMemo(() => {
-    const pages = c.pages || {}
-    const fallback = { welcome: '', quickQuestions: [], placeholder: '' }
-
-    if (pageKey === 'sale') return pages.sale || fallback
-    if (pageKey === 'rent') return pages.rent || fallback
-    // Wave 11C. Without these the service pages would fall through to
-    // pages.default, whose welcome asks for a budget and district — which
-    // would steer a visitor on /renovation away from the very question this
-    // wave taught the bot to answer.
-    if (pageKey === 'architecture') return pages.architecture || fallback
-    if (pageKey === 'construction') return pages.construction || fallback
-    if (pageKey === 'renovation') return pages.renovation || fallback
-    if (pageKey === 'interior_design') return pages.interiorDesign || fallback
-    if (pageKey === 'contact') return pages.contact || fallback
-    if (pageKey.startsWith('/properties/')) return pages.propertyDetail || fallback
-
-    return pages.default || fallback
-    // `c` changes identity whenever `language` changes (t = translations[language]),
-    // so depending on it here is what makes pageConfig re-derive in the new
-    // language — including a not-yet-started chat's welcome text (see the
-    // resetChat effect below), while an already-active conversation's past
-    // messages are untouched, since that effect only reseeds when empty.
-  }, [pageKey, c])
-
+  // Listing details keep their dedicated agent form. Account and admin
+  // screens are not chat destinations.
+  const chatbotAllowed = ['properties', 'sale', 'rent', ...publicChatPages].includes(pageKey)
+  const pageConfig = useMemo(() => chatConfig(pageKey, t, language), [pageKey, t, language])
+  const messagePane = useRef(null)
   const messages = getMessages(pageKey)
+
+  useEffect(() => {
+    const pane = messagePane.current
+    // Align the start of a long answer instead of hiding it below the fold.
+    if (pane?.lastElementChild) {
+      const last = pane.lastElementChild.getBoundingClientRect()
+      pane.scrollTop += last.top - pane.getBoundingClientRect().top - 12
+    }
+  }, [open, activeScreen, pageKey, messages.length, loading])
 
   useEffect(() => {
     if (!userIsLoggedIn || !chatbotAllowed) return
@@ -294,8 +264,8 @@ export default function AIChatbot() {
 
     if (!text || loading) return
 
+    if (!quickText) setInput('')
     await sendMessage(pageKey, text)
-    setInput('')
   }
 
   const handleOpenHistory = () => {
@@ -379,6 +349,7 @@ export default function AIChatbot() {
       {!open && (
         <button
           onClick={openChat}
+          aria-label={c.toggleButton}
           dir={isRTL ? 'rtl' : 'ltr'}
           className="fixed bottom-6 right-4 sm:right-6 z-[9998] flex items-center gap-3 rounded-full px-4 sm:px-5 py-3.5 text-xs font-semibold uppercase tracking-widest shadow-2xl transition-all duration-300 hover:-translate-y-1"
           style={{
@@ -407,7 +378,9 @@ export default function AIChatbot() {
         <div
           dir={isRTL ? 'rtl' : 'ltr'}
           data-chat-window=""
-          className="fixed bottom-6 right-4 sm:right-6 z-[9998] flex h-[540px] w-[380px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl shadow-2xl"
+          role="dialog"
+          aria-label={c.header?.assistantName}
+          className="fixed bottom-6 right-4 sm:right-6 z-[9998] flex h-[560px] w-[380px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl shadow-2xl"
           style={{
             backgroundColor: C.cardBg,
             border: `1px solid ${C.border}`,
@@ -460,8 +433,8 @@ export default function AIChatbot() {
                       {c.header?.assistantName || 'VarliKent Assistant'}
                     </h3>
 
-                    <p className="mt-1 text-xs" style={{ color: C.muted }}>
-                      {c.header?.propertyFinder || 'Property Finder'}
+                    <p className="mt-1 text-xs" style={{ color: C.textLight, opacity: .82 }}>
+                      {pageConfig.subtitle || c.header?.propertyFinder || 'Property Finder'}
                     </p>
                   </>
                 )}
@@ -694,6 +667,9 @@ export default function AIChatbot() {
           {/* Messages */}
           <div
             data-chat-messages=""
+            ref={messagePane}
+            role="log"
+            aria-live="polite"
             className="vk-scroll-gold flex-1 space-y-4 overflow-y-auto px-4 py-5"
             style={{ backgroundColor: C.softWhite }}
           >
@@ -706,7 +682,7 @@ export default function AIChatbot() {
                   className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
-                    className="max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm"
+                    className="min-w-0 max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm"
                     style={{
                       backgroundColor: isUser ? C.accent : C.cardBg,
                       color: isUser ? C.textLight : C.textDark,
@@ -716,7 +692,22 @@ export default function AIChatbot() {
                     {/* dir="auto" only — content-based direction detection for
                         mixed-language text. msg.text itself is untouched:
                         backend replies stay exactly as received. */}
-                    <p className="whitespace-pre-line" dir="auto">{msg.text}</p>
+                    <p className="whitespace-pre-line [overflow-wrap:anywhere]" dir="auto">{msg.text}</p>
+
+                    {!isUser && msg.to && (
+                      <>
+                        <Link
+                          to={msg.to}
+                          state={msg.state}
+                          onClick={handleClose}
+                          className="mt-3 inline-flex rounded-full px-3 py-2 text-xs font-semibold"
+                          style={{ color: C.textLight, backgroundColor: C.accent }}
+                        >
+                          {msg.label} ↗
+                        </Link>
+                        {msg.guide && <small className="mt-2 block text-[11px]">{msg.guide}</small>}
+                      </>
+                    )}
 
                     {!isUser && msg.properties?.length > 0 && (
                       <div className="mt-3 space-y-3">
@@ -880,7 +871,7 @@ export default function AIChatbot() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') handleSend()
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleSend()
               }}
               placeholder={pageConfig.placeholder}
               disabled={loading}

@@ -20,11 +20,15 @@ import {FavouritesProvider} from '/src/contexts/FavouritesContext.jsx'; import {
 import AIChatbot from '/src/components/AIChatbot.jsx'; import PropertyDetailsPage from '/src/pages/PropertyDetailsPage.jsx'; import '/src/index.css';
 import {ToastContainer} from 'react-toastify';
 import ContactPage from '/src/pages/ContactPage.jsx';
+import RenewalPage from '/src/pages/RenewalPage.jsx';
 const e=React.createElement, q=new URLSearchParams(location.search), chat=q.get('mode')==='chat';
 function Detail(){const {id}=useParams();return e('p',null,'Detail route '+id)}
 function Nav(){window.batch8Navigate=useNavigate();return e(ToastContainer)}
 const routes=chat
-  ? e(Routes,null,e(Route,{path:'/properties',element:e('p',null,'Listings fixture')}),e(Route,{path:'/properties/:id',element:e(Detail)}))
+  ? e(Routes,null,e(Route,{path:'/properties',element:e('p',null,'Listings fixture')}),e(Route,{path:'/properties/:id',element:e(Detail)}),
+      e(Route,{path:'/contact',element:e(ContactPage)}),
+      e(Route,{path:'/kentsel-donusum-kat-karsiligi',element:e(RenewalPage)}),
+      e(Route,{path:'*',element:e('p',null,'Services fixture')}))
   : e(Routes,null,e(Route,{path:'/properties/:id',element:e(PropertyDetailsPage)}),e(Route,{path:'/contact',element:e(ContactPage)}),e(Route,{path:'*',element:e('p',null,'Other route')}));
 createRoot(document.getElementById('root')).render(e(MemoryRouter,{initialEntries:[chat?'/properties':q.get('mode')==='contact'?'/contact?interest=construction':'/properties/'+q.get('id')]},e(LanguageProvider,null,e(AuthProvider,null,e(ThemeProvider,null,e(FavouritesProvider,null,e(ChatProvider,null,e(Nav),routes,chat?e(AIChatbot):null)))))));
 </script></body></html>`
@@ -112,6 +116,7 @@ async function setup(t, { mode = 'chat', id = '', language = 'en', theme = 'defa
     if (path === '/chat' && method === 'POST') {
       if (state.chatDelay) await wait(state.chatDelay)
       if (state.chatFail) return reply({ status: 500, json: { message: 'Fixture outage' } })
+      if (state.serviceReply) return reply({ json: { reply: state.serviceReply, properties: [], parsed: { intentType: 'knowledge_question' }, conversationId: 'conv-service' } })
       const n = state.calls.filter((c) => c.path === '/chat').length
       return reply({ json: { reply: 'Fixture reply ' + n, properties: [n === 1 ? CARD('p1', 'Fixture Flat') : CARD('p2', 'Second Flat')], parsed: { listingType: 'Sale', district: 'Kadikoy', beds: 2 }, conversationId: 'conv-live' } })
     }
@@ -414,4 +419,69 @@ test('unavailable listings clear structured data, noindex only on a permanent mi
   await page.evaluate(() => window.batch8Navigate('/properties/approx'))
   await expect(structured).toHaveCount(1)
   await expect(robots).toHaveAttribute('content', 'index, follow')
+})
+
+test('chat sends service questions through the existing AI, keeps page buckets separate and hands off quotes', async t => {
+  const { page, state, errors } = await setup(t, { language: 'tr' })
+  await toggle(page).click({ timeout: 90000 })
+  const input = panel(page).locator('input')
+  await input.fill('Beylikdüzü satılık')
+  await input.press('Enter')
+  await expect(panel(page).getByText('Fixture Flat', { exact: true })).toBeVisible()
+  state.serviceReply = 'Projeye dair doğrulanmış bilgiler'
+  for (const [path, key] of [['architecture','architecture'],['renovation','renovation'],['construction','construction'],['interior-design','interior_design']]) {
+    await page.evaluate(path => window.batch8Navigate('/' + path), path)
+    const copy = translations.tr.chatbot.pages[key === 'interior_design' ? 'interiorDesign' : key]
+    await expect(input).toHaveAttribute('placeholder', copy.placeholder)
+    await panel(page).getByText(copy.quickQuestions[0], { exact: true }).click()
+    await expect(panel(page).getByText(state.serviceReply, { exact: true })).toBeVisible()
+    const req = state.calls.filter(call => call.path === '/chat').at(-1)
+    assert.equal(req.data.pageKey, key)
+    assert.equal(req.data.message, copy.quickQuestions[0])
+    assert.equal(req.data.conversationId, null)
+    assert.equal(req.data.shownPropertyIds.length, 0)
+  }
+  await input.fill('Maliyeti ne olur?')
+  await input.press('Enter')
+  await expect(panel(page).getByText(/Fiyat ve süre/)).toBeVisible()
+  await panel(page).locator('a[href="/contact?interest=interior_design"]').last().click()
+  await expect(panel(page)).toBeHidden()
+  await expect(page.locator('#interestType')).toHaveValue('Interior Design')
+  assert.equal(state.calls.filter(c => c.path === '/chat').length, 5)
+  assert.equal(state.calls.some(c => c.method === 'POST' && c.path === '/contact'), false)
+  assert.deepEqual(errors, [])
+})
+
+test('home service guidance handles typed follow-ups and opens the matching parcel form on mobile', async t => {
+  const { page, state, errors } = await setup(t, { language: 'tr', viewport: { width: 360, height: 640 } })
+  await toggle(page).click({ timeout: 90000 })
+  await page.evaluate(() => window.batch8Navigate('/'))
+  const input = panel(page).locator('input')
+  await expect(input).toHaveAttribute('placeholder', translations.tr.chatbot.pages.contact.placeholder)
+  for (const message of ['Mutfak tadilatı istiyorum', '12 m² ne kadar tutar?', 'Kat karşılığı inşaatı konuşalım']) {
+    await input.fill(message)
+    await input.press('Enter')
+    await expect(input).toBeEnabled()
+  }
+  await expect(panel(page).getByText(/Fiyat ve süre/)).toHaveCount(1)
+  await panel(page).locator('a[href$="#renewal-form"]').click()
+  await expect(page.locator('.vku-form [data-intent=land]')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.vku-form [name=area]')).toBeVisible()
+  assert.equal(state.calls.some(c => c.method === 'POST'), false)
+  assert.deepEqual(errors, [])
+})
+
+test('unsaved service exchanges stay out of subsequent property requests', async t => {
+  const { page, state } = await setup(t, { language: 'tr' })
+  await toggle(page).click({ timeout: 90000 })
+  const input = panel(page).locator('input')
+  await input.fill('Kat karşılığı için 453 ada 11 parsel ile ilgileniyorum')
+  await input.press('Enter')
+  await expect(panel(page).locator('a[href$="#renewal-form"]')).toBeVisible()
+  await input.fill('Şimdi satılık daireleri göster')
+  await input.press('Enter')
+  await expect(panel(page).getByText('Fixture Flat', { exact: true })).toBeVisible()
+  const posts = state.calls.filter(c => c.path === '/chat')
+  assert.equal(posts.length, 1)
+  assert.doesNotMatch(JSON.stringify(posts[0].data), /453 ada|parcelIntent|kat karşılığı/i)
 })

@@ -16,10 +16,34 @@ import './interiorDesign.css'
 import './construction.css'
 
 const ConstructionClipViewer = lazy(() => import('../components/three/ConstructionClipViewer'))
-const layers = constructionLayers()
+
+// Keep the projected faces stable while scrubbing. The drawing order already
+// runs bottom to top, so columns land before the slab they support.
+function diagramPieces(layers) {
+  const totals = new Map()
+  const next = new Map()
+  for (const { from } of layers) totals.set(from, (totals.get(from) || 0) + 1)
+  return layers.map(({ from, to, faces }) => {
+    const i = next.get(from) || 0
+    next.set(from, i + 1)
+    return {
+      from, to,
+      style: {
+        '--vc-lag': Math.round(120 * i / Math.max(1, totals.get(from) - 1)) + 'ms',
+        '--vc-shift': i === 0 ? '0px' : i % 2 ? '-16px' : '16px',
+      },
+      paths: faces.map((face, n) => <path key={n} {...face} />),
+    }
+  })
+}
+const pieces = diagramPieces(constructionLayers())
 
 function ConstructionDiagram({ guide, heading, label, description, viewerTitle }) {
-  const [step, select] = useState(2)
+  const [{ step, moving }, setStage] = useState({ step: 2, moving: null })
+  // On jumps, animate just the destination's new pieces (or the departing
+  // stage in reverse). Never queue intermediate stages behind the slider.
+  const select = next => setStage(current => next === current.step ? current :
+    { step: next, moving: Math.max(next, current.step) })
   const [viewModel, setViewModel] = useState(false)
   const stages = guide.steps
   const last = stages.length - 1
@@ -44,10 +68,11 @@ function ConstructionDiagram({ guide, heading, label, description, viewerTitle }
         <figure className="vc-diagram">
           <b aria-hidden="true" dir="ltr">{number(step)} / {number(last)}</b>
           <svg viewBox="0 0 512 320" aria-hidden="true" fill="none" strokeLinejoin="round" strokeWidth="1.1">
-            {layers.map(({ from, to, faces }, i) => (
-              <g key={i} data-vc-from={from} data-vc-to={to}
-                display={from <= step && step <= to ? 'inline' : 'none'}>
-                {faces.map((face, n) => <path key={n} {...face} />)}
+            {pieces.map(({ from, to, style, paths }, i) => (
+              <g key={i} data-vc-from={from} data-vc-to={to} style={style}
+                className={from === moving ? 'vc-piece' : undefined}
+                visibility={from <= step && step <= to ? 'visible' : 'hidden'}>
+                {paths}
               </g>
             ))}
           </svg>

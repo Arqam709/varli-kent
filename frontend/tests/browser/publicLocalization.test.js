@@ -178,6 +178,7 @@ async function open(t, screen, { language = 'tr', resetReply, loginReply, regist
     if (path === '/about') return route.fulfill({ json: { success: true, about: replies.about || null } })
     if (path === '/users/favourites') return route.fulfill({ json: { favourites: [] } })
     if (path === '/chat/conversations') return route.fulfill({ json: { conversations: [] } })
+    if (path === '/showroom/interior') return route.fulfill({ json: { success: true, images: replies.images || [] } })
     if (path.startsWith('/studio-palette/')) return route.fulfill({ json: { success: true, palette: palettes[path.split('/').pop()] || null } })
     if (path === '/properties') return route.fulfill({ json: { success: true, properties: [] } })
     if (path.startsWith('/page-content/')) return route.fulfill({ json: pageContent || { fields: {}, sections: {} } })
@@ -884,3 +885,104 @@ for (const lang of LANGS) {
     assert.deepEqual(rendered[1], rendered[0], 'the page is the same either way')
   })
 }
+
+test('interior swatches update in place even with a matching gallery and rapid picker changes', async t => {
+  const images = ['warm', 'coastal', ''].map((style, i) => ({ _id: String(i), style, url: '/favicon.svg' }))
+  const { page } = await open(t, 'interior', { replies: { images } })
+  const rail = page.locator('.vwg-rail')
+  await expect(rail.locator('.vwg-card')).toHaveCount(3, { timeout: 45000 })
+  // Choosing a style with no tagged work should preserve the gallery and its position.
+  const original = await rail.elementHandle()
+  await page.locator('[data-vi-style=japandi]').click()
+  await expect(page.locator('[data-vi-style=japandi]')).toHaveAttribute('aria-pressed', 'true')
+  assert.equal(await original.evaluate(node => node.isConnected), true)
+  await page.locator('[data-vi-style=warm]').click()
+  await expect(rail.locator('.vwg-card')).toHaveCount(2)
+  const wall = page.locator('[data-finish=wall]')
+  const wallPath = page.locator('[data-vki-wall]')
+  await wall.locator('button').first().click()
+  await expect(wallPath).toHaveCSS('fill', 'rgb(245, 240, 232)')
+  assert.equal(await wallPath.evaluate(el => el.getAnimations().length), 0)
+  await wall.locator('input[type=color]').evaluate(input => {
+    for (const color of ['#112233', '#445566', '#776655']) {
+      input.value = color
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+  })
+  await expect(wallPath).toHaveAttribute('fill', '#776655')
+  await page.locator('[data-finish=floor] input[type=text]').fill('ABCDEF')
+  await expect(page.locator('[data-vki-floor]')).toHaveAttribute('fill', '#ABCDEF')
+  await page.locator('[data-vi-request]').click()
+  const draft = await page.locator('.vk-home-quote textarea').inputValue()
+  assert.ok(draft.includes(translations.tr.interiorPage.styles.warm.label))
+  assert.ok(draft.includes('#ABCDEF') && draft.includes('#776655'))
+  await page.locator('.vq-close').click()
+  await page.locator('[data-vi-reset]').click()
+  await expect(wallPath).toHaveAttribute('fill', '#e8ddd0')
+  await expect(wall.locator('input[type=color]')).toHaveValue('#e8ddd0')
+})
+
+test('renovation keeps upper and base cabinets independent through custom colour, language, quote and reset', async t => {
+  const materials = [{ name: 'Duman', color: '#474747' }, { name: 'Buz', color: '#cee8ea' }]
+  const { page } = await open(t, 'renovation', { palettes: { renovation: { materials } } })
+  const upper = page.locator('[data-vr-choice=upper]')
+  const base = page.locator('[data-vr-choice=material]')
+  const upperPath = page.locator('.vr-result [data-vr-fill=upper]').first()
+  const basePath = page.locator('.vr-result [data-vr-fill=material]').first()
+  await expect(upper.locator('button')).toHaveCount(2, { timeout: 45000 })
+  await expect(base.locator('button')).toHaveCount(2)
+  await page.locator('.vr-slider input').fill('95')
+  await upper.getByTitle('Buz').click()
+  await expect(page.locator('.vr-slider input')).toHaveValue('50')
+  await expect(upperPath).toHaveAttribute('fill', '#cee8ea')
+  await expect(basePath).toHaveAttribute('fill', '#474747')
+  await upper.locator('input[type=text]').fill('44AA88')
+  await base.getByTitle('Buz').click()
+  await expect(upperPath).toHaveAttribute('fill', '#44AA88')
+  await expect(basePath).toHaveAttribute('fill', '#cee8ea')
+  await page.locator('[data-vr-request]').click()
+  const draft = await page.locator('.vk-home-quote textarea').inputValue()
+  assert.ok(draft.includes('Üst dolaplar · #44AA88'))
+  assert.ok(draft.includes('Alt dolaplar · Buz'))
+  await page.locator('.vq-close').click()
+  await page.locator('#set-ar').click()
+  await page.setViewportSize({ width: 320, height: 680 })
+  await expect(upper.locator('legend')).toContainText('الخزائن العلوية')
+  await expect(upperPath).toHaveAttribute('fill', '#44AA88')
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true)
+  await page.locator('[data-vr-reset]').click()
+  await expect(upperPath).toHaveAttribute('fill', '#474747')
+  await expect(basePath).toHaveAttribute('fill', '#474747')
+})
+
+test('construction assembles the selected stage, reverses cleanly and respects reduced motion', async t => {
+  const { page } = await open(t, 'construction')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const svg = page.locator('.vc-diagram svg')
+  await expect(svg).toBeVisible({ timeout: 45000 })
+  const change = step => svg.evaluate(async (drawing, stage) => {
+    document.querySelector('[data-vc-step="' + stage + '"]').click()
+    await Promise.resolve()
+    const motion = drawing.getAnimations({ subtree: true })
+    const pieces = motion.filter(a => a.transitionProperty === 'transform')
+    const result = pieces.map(a => ({
+      stage: Number(a.effect.target.dataset.vcFrom),
+      end: a.effect.getComputedTiming().endTime,
+    }))
+    for (const animation of motion) animation.finish()
+    return result
+  }, step)
+  for (const step of [4, 3]) {
+    const moving = await change(step)
+    assert.ok(moving.length > 1 && moving.every(p => p.stage === 4 && p.end <= 400))
+    await expect(page.locator('.vc-controls input')).toHaveValue(String(step))
+    await expect(page.locator('[data-vc-caption="' + step + '"]')).toBeVisible()
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  assert.deepEqual(await change(7), [])
+  await expect(svg.locator('[data-vc-from="7"]').last()).toBeVisible()
+  await page.locator('.vc-controls input').fill('0')
+  await expect(svg.locator('[data-vc-from="7"]').last()).toBeHidden()
+  await expect(page.locator('[data-vc-step="0"]')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.vc-webgl canvas')).toHaveCount(0)
+})
