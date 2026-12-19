@@ -1,3 +1,5 @@
+import { roomCopy } from './roomDesign.js'
+
 // Keep the editor's order, including untagged work in every style.
 export function interiorGallery(images, style) {
   if (!Array.isArray(images)) return []
@@ -254,12 +256,15 @@ const studioTexts = {
 export function studioPage(page, language, key) {
   const copy = studioTexts[language] || studioTexts.en
   const services = copy[key]?.map(([title, desc], index) => ({ num: '0' + (index + 1), title, desc })) || page.services
-  const result = { ...page, services, customLabel: copy.customLabel }
+  const rooms = roomCopy(language)
+  const [upperLabel, materialLabel, oakLabel] = cabinetLabels[language] || cabinetLabels.en
+  const result = { ...page, services, customLabel: copy.customLabel, rooms, upperLabel, materialLabel, oakLabel }
   if (key === 'renovation') {
-    const [upperLabel, materialLabel, oakLabel] = cabinetLabels[language] || cabinetLabels.en
-    Object.assign(result, { upperLabel, materialLabel, oakLabel })
+    result.studioDesc = rooms.intro
     result.transformLabel = copy.kitchen || page.transformLabel
   } else {
+    result.finishesHeading = rooms.title
+    result.previewLabel = rooms.preview
     result.styleCount = copy.styleCount
     result.stylesFilterHint = copy.hint || page.stylesFilterHint
     result.styles = { ...page.styles }

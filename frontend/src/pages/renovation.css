@@ -1,6 +1,6 @@
 /* Keep the hero's shaded wall behind the copy in either reading direction. */
 [dir=rtl] [data-vr-hero] .vi-hero-photo { transform:scaleX(-1); }
-/* The comparison photo and the interactive kitchen both read left to right. */
+/* The comparison photo and the interactive room both read left to right. */
 .vr-compare {
   display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.35fr);
   align-items:center; gap:clamp(1.5rem,5vw,5rem);
@@ -51,24 +51,10 @@
   position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
   width:44px; height:44px; max-width:none; filter:drop-shadow(0 1px 5px #24180355);
 }
-.vr-tools fieldset { border:0; padding:0; margin:0; min-width:0; }
-.vr-tools fieldset + fieldset { margin-top:1rem; }
-.vr-tools legend { width:100%; padding:0; font-size:1rem; font-weight:600; line-height:1.5; margin-bottom:.48rem; }
-.vr-tools legend span { margin-inline-start:.8rem; color:var(--vi-accent); font-size:.96rem; font-weight:450; }
+.vr-lighting { border:0; padding:0; margin:0; min-width:0; }
+.vr-tools .vr-lighting { margin-top:1rem; }
+.vr-lighting legend { width:100%; padding:0; font-size:1rem; font-weight:600; line-height:1.5; margin-bottom:.48rem; }
 .vr-tools fieldset button { cursor:pointer; touch-action:manipulation; }
-.vr-swatches button { color:inherit; background:none; font:inherit; border:0; padding:0; }
-.vr-tools button:focus-visible { outline:2px solid var(--vi-accent); outline-offset:3px; }
-.vr-swatches { display:flex; flex-wrap:wrap; }
-.vr-swatches button { width:clamp(38px,11%,49px); height:clamp(44px,3.65vw,51px); }
-.vr-swatches span {
-  display:block; width:72%; height:0; padding-bottom:72%; margin:auto; border-radius:50%;
-  box-shadow:0 0 0 1px #91856666 inset;
-}
-.vr-swatches [aria-pressed=true] span { box-shadow:0 0 0 2px #7c766d44 inset, 0 0 0 3px var(--vr-ring), 0 0 0 5px var(--vi-accent); }
-.vi-band[data-tone=dark] .vr-swatches { --vr-ring:var(--vk-section-dark,#1e1e1c); }
-.vi-band[data-tone=light] .vr-swatches { --vr-ring:var(--vk-section-light-alt,#f6f3ed); }
-.vr-tools .vi-custom { margin-top:.36rem; }
-.vr-tools .vi-picker-caption { font-size:.87rem; }
 .vr-actions {
   display:flex; align-items:center; justify-content:space-between; gap:.75rem;
   flex-wrap:wrap; grid-column:1/-1; margin-top:1.2rem; padding-top:1.2rem; border-top:1px solid var(--vi-line);
@@ -85,19 +71,17 @@
 .vr-moods [aria-pressed=true] { background:var(--vi-accent); color:white; }
 .vi-band[data-tone=dark] .vr-moods [aria-pressed=true] { color:var(--vk-section-dark); }
 @media (hover:hover) {
-  .vr-swatches button:hover span { transform:scale(1.06); }
   .vr-moods button:hover { border-color:currentColor; }
 }
 @media (prefers-reduced-motion:no-preference) {
   .vr-moods button { transition:background-color .12s; }
-  .vr-swatches span { transition:transform .12s; }
 }
 /* Keep the comparison visible alongside a long admin-supplied palette. */
 @media (min-width:981px) and (min-height:650px) {
   .vr-studio figure { position:sticky; top:6rem; align-self:start; }
 }
 @media (min-width:681px) and (max-width:980px) {
-  .vr-lighting { grid-column:1/-1; }
+  .vr-tools .vr-lighting { margin-top:0; }
   .vr-moods { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
 @media (max-width:980px) {
@@ -118,6 +102,7 @@
   .vi-page [data-vr-hero]::before {
     background:linear-gradient(180deg,#0c130fb8,#10160f30 28%,#0d130ebb 57%,#0d130ed1);
   }
+  .vr-tools .vrs-field + .vrs-field { margin-top:0; }
   .vr-tools { width:100%; max-width:36rem; margin:auto; grid-template-columns:minmax(0,1fr); gap:1rem; }
   .vr-compare th, .vr-compare td { font-size:.94rem; padding:.58rem 0; }
   .vr-actions { justify-content:center; padding-top:.85rem; gap:.32rem; }
@@ -125,10 +110,5 @@
   .vr-before, .vr-after { font-size:.74rem; top:.52rem; padding:.22rem .55rem; }
   .vr-before { left:.52rem; }
   .vr-after { right:.52rem; }
-  .vr-tools legend { margin-bottom:.32rem; }
-}
-@media (max-width:388px), (min-width:681px) and (max-width:805px) {
-  /* Keep the nine upper finishes in two balanced rows on narrow screens. */
-  .vr-swatches:has(> button:nth-child(9):last-child) { display:grid; grid-template-columns:repeat(5,44px); }
-  .vr-swatches button { width:44px; }
+  .vr-lighting legend { margin-bottom:.32rem; }
 }

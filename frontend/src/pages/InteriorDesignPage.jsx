@@ -1,10 +1,11 @@
 import ServiceBrief from '../components/ServiceBrief'
 import { enquiryCopy } from '../lib/enquiry'
-import CustomFinish from '../components/CustomFinish'
-import { chosenFinish, interiorGallery, interiorMessage, moveStyleRail, studioPage } from '../lib/interiorStudio.js'
+import useRoomStudio from '../lib/useRoomStudio'
+import { RoomSelector, FinishChoices, RoomPreview } from '../components/RoomControls'
+import { roomQuote } from '../lib/roomDesign.js'
+import { interiorGallery, interiorMessage, moveStyleRail, studioPage } from '../lib/interiorStudio.js'
 import { interiorLineup } from '../lib/homeShowcase.js'
 import { serviceMeta } from '../lib/serviceMeta.js'
-import FinishPreview from '../components/FinishPreview'
 import HomeQuote from './HomeQuote'
 import './interiorDesign.css'
 import { memo, useDeferredValue, useState, useEffect, useMemo, useRef } from 'react'
@@ -283,7 +284,7 @@ export default function InteriorDesignPage() {
         <section id="interior-finishes" className="vi-band vi-finishes" data-tone={bandFor('finishes')}
           style={{ backgroundColor: bg('finishes'), color: fg('finishes') }}>
           <InteriorFinishes p={p} language={language} cms={cms} styleName={styleName}
-            wallFinishes={wallFinishes} floorFinishes={floorFinishes} allowQuote={allowQuote} />
+            materials={materials} wallFinishes={wallFinishes} floorFinishes={floorFinishes} allowQuote={allowQuote} />
         </section>
       )}
 
@@ -350,11 +351,10 @@ export default function InteriorDesignPage() {
 
 // Keep rapid picker updates local. They must not rebuild the gallery, restart
 // its resize observer, or update the page metadata and style rail.
-function InteriorFinishes({ p, language, cms, styleName, wallFinishes, floorFinishes, allowQuote }) {
-  const [wallChoice, setWallChoice] = useState(null)
-  const [floorChoice, setFloorChoice] = useState(null)
-  const wall = useMemo(() => chosenFinish(wallFinishes, wallChoice, 1), [wallFinishes, wallChoice])
-  const floor = useMemo(() => chosenFinish(floorFinishes, floorChoice), [floorFinishes, floorChoice])
+function InteriorFinishes({ p, language, cms, styleName, materials, wallFinishes, floorFinishes, allowQuote }) {
+  const { room, setRoom, select, fields, colors, Scene, near, retry, reset } = useRoomStudio(
+    'living', p, materials, wallFinishes, floorFinishes,
+  )
   return (
     <div className="vi-wrap">
       <div className="vi-heading">
@@ -362,30 +362,35 @@ function InteriorFinishes({ p, language, cms, styleName, wallFinishes, floorFini
           <p className="vi-label">{cms('finishesLabel', p.finishesLabel)}</p>
           <h2>{cms('finishesHeading', p.finishesHeading)}</h2>
         </div>
-        <button type="button" className="vi-text-link" data-vi-reset="" onClick={() => { setWallChoice(null); setFloorChoice(null) }}>
+        <button type="button" className="vi-text-link" data-vi-reset="" onClick={reset}>
           <span aria-hidden="true">↺</span> {p.resetFinishes}
         </button>
       </div>
-      <div className="vi-studio">
+      <div ref={near} className="vi-studio">
         <figure>
-          <FinishPreview wall={wall.color} floor={floor.color} />
-          <figcaption>{cms('previewLabel', p.previewLabel)}</figcaption>
+          <RoomSelector room={room} setRoom={setRoom} copy={p.rooms} groupLabel={p.finishesHeading} />
+          <RoomPreview Scene={Scene} colors={colors} />
+          <figcaption>
+            {retry ? <button type="button" onClick={retry}>{p.rooms.retry}</button>
+              : <>{p.rooms[room]} · {cms('previewLabel', p.previewLabel)}</>}
+          </figcaption>
         </figure>
         <div className="vi-controls">
-          <FinishOptions customLabel={p.customLabel} name="wall" label={p.wallLabel} items={wallFinishes} current={wall} select={setWallChoice} />
-          <FinishOptions customLabel={p.customLabel} name="floor" label={p.floorLabel} items={floorFinishes} current={floor} select={setFloorChoice} />
-          <p className="vi-choice" aria-live="polite" aria-atomic="true">
+          {fields.map(field => (
+            <FinishChoices key={field.name} {...field} customLabel={p.customLabel} select={select} />
+          ))}
+          <p className="vi-choice">
             <span>{p.selections}</span>
-            <strong>{[styleName, wall.label, floor.label].filter(Boolean).join(' · ')}</strong>
+            <strong>{[styleName, p.rooms[room]].filter(Boolean).join(' · ')}</strong>
           </p>
-          {allowQuote && <InteriorQuote p={p} language={language} styleName={styleName} wall={wall.label} floor={floor.label} />}
+          {allowQuote && <InteriorQuote p={p} language={language} styleName={styleName} room={room} fields={fields} />}
         </div>
       </div>
     </div>
   )
 }
 
-function InteriorQuote({ p, language, styleName, wall, floor }) {
+function InteriorQuote({ p, language, styleName, room, fields }) {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -394,25 +399,10 @@ function InteriorQuote({ p, language, styleName, wall, floor }) {
         {p.addToQuote}<span aria-hidden="true">↗</span>
       </button>
       {open && <HomeQuote requested="interior_design" onClose={() => setOpen(false)}
-        interiorMessage={interiorMessage(p, (enquiryCopy[language] || enquiryCopy.en).message, styleName, wall, floor)} />}
+        interiorMessage={[
+          interiorMessage(p, (enquiryCopy[language] || enquiryCopy.en).message, styleName),
+          room && roomQuote(p.rooms[room], fields),
+        ].filter(Boolean).join('\n')} />}
     </>
   )
 }
-
-const FinishOptions = memo(function FinishOptions({ name, label, items, current, select, customLabel }) {
-  return (
-    <fieldset className="vi-options" data-finish={name}>
-      <legend>{label}</legend>
-      <div>
-        {items.map((item, i) => (
-          <button key={i} type="button" data-color={item.color} aria-pressed={current === item}
-            onClick={() => select(item)} title={item.label}>
-            <span style={{ backgroundColor: item.color }} aria-hidden="true" />
-            {item.label}
-          </button>
-        ))}
-      </div>
-      <CustomFinish label={customLabel} heading={label} current={current} select={select} />
-    </fieldset>
-  )
-})

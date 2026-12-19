@@ -986,3 +986,56 @@ test('construction assembles the selected stage, reverses cleanly and respects r
   await expect(page.locator('[data-vc-step="0"]')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.vc-webgl canvas')).toHaveCount(0)
 })
+
+for (const screen of ['interior', 'renovation']) {
+  test(`${screen}: four rooms keep separate colours and quote only the active room`, async t => {
+    const { page, calls } = await open(t, screen)
+    const interior = screen === 'interior'
+    const field = interior ? 'data-finish' : 'data-vr-choice'
+    const action = interior ? 'data-vi' : 'data-vr'
+    const scene = page.locator(interior ? '.vi-studio figure' : '.vr-result')
+    const surface = key => scene.locator(`[data-vr-fill="${key}"]`).first()
+    const input = key => page.locator(`[${field}="${key}"] input[type=text]`)
+    const button = room => page.locator(`button[data-room="${room}"]`)
+    const initial = interior ? 'living' : 'kitchen'
+    await expect(button(initial)).toHaveAttribute('aria-pressed', 'true', { timeout: 45000 })
+
+    const extras = { living: ['sofa', 'rug'], kitchen: ['upper', 'material'], bathroom: ['vanity', 'tiles'], bedroom: ['headboard', 'bedding'] }
+    for (const [room, specific] of Object.entries(extras)) {
+      await button(room).click()
+      await expect(button(room)).toHaveAttribute('aria-pressed', 'true')
+      const keys = ['wall', 'floor', 'ceiling', ...specific]
+      const rendered = await page.locator(`[${field}]`).evaluateAll((nodes, attr) => nodes.map(n => n.getAttribute(attr)), field)
+      assert.deepEqual(rendered.sort(), keys.sort())
+      for (const key of specific) await expect(surface(key)).toBeAttached()
+      if (room === 'bathroom') {
+        await input('wall').fill('AA8899')
+        await expect(surface('wall')).toHaveAttribute('fill', '#AA8899')
+      }
+    }
+
+    await expect(surface('wall')).not.toHaveAttribute('fill', '#AA8899')
+    const colours = { wall: '#126744', floor: '#674321', ceiling: '#BBCCDD', headboard: '#661133', bedding: '#228855' }
+    for (const [key, colour] of Object.entries(colours)) await input(key).fill(colour)
+    await button('bathroom').click()
+    await expect(surface('wall')).toHaveAttribute('fill', '#AA8899')
+    await button('bedroom').click()
+    if (interior) {
+      await page.locator('#set-ar').click()
+      await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+    }
+    for (const [key, colour] of Object.entries(colours)) await expect(surface(key)).toHaveAttribute('fill', colour)
+    const roomName = (await button('bedroom').textContent()).trim()
+    await page.locator(`[${action}-request]`).click()
+    const draft = await page.locator('.vk-home-quote textarea').inputValue()
+    assert.ok(roomName && draft.includes(roomName))
+    for (const colour of Object.values(colours)) assert.ok(draft.includes(colour), colour)
+    assert.ok(!draft.includes('#AA8899'))
+    await page.locator('.vq-close').click()
+    await page.locator(`[${action}-reset]`).click()
+    for (const [key, colour] of Object.entries(colours)) await expect(surface(key)).not.toHaveAttribute('fill', colour)
+    await button('bathroom').click()
+    await expect(surface('wall')).toHaveAttribute('fill', '#AA8899')
+    assert.equal(calls.some(call => call.path === '/contact' && call.method === 'POST'), false)
+  })
+}

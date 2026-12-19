@@ -34,7 +34,7 @@ export default function CustomFinish({ label, heading, current, select }) {
   }
   return (
     <div className="vi-custom" data-active={current.custom ? 'yes' : 'no'}>
-      <label className="vi-picker-wrap">
+      <label className="vi-picker-wrap" title={label}>
         <span className="vi-picker" aria-hidden="true" style={{ backgroundColor: current.color }} />
         <input type="color" aria-label={description} ref={picker} defaultValue={current.color}
           onInput={schedule} onChange={schedule} onBlur={flush} />
