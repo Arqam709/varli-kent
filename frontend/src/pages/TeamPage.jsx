@@ -2,20 +2,21 @@ import { useState, useEffect, useRef } from 'react'
 // eslint-disable-next-line no-unused-vars -- motion is used in JSX member expressions.
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { useLanguage } from '../contexts/LanguageContext'
-import { editableText, localizedText } from '../lib/localizedText.js'
+import { localizedText } from '../lib/localizedText.js'
 import usePageContent from '../lib/usePageContent'
 import useTeamMembers from '../lib/useTeamMembers.js'
-import { teamWorkLabels } from '../locales/teamWork.js'
+import { teamWorkLabels, teamImageCount } from '../locales/teamWork.js'
 import { C } from '../contexts/ThemeContext'
 import useSeo from '../lib/useSeo'
 import TeamWorkPortfolio, { TeamWorkImageDialog } from '../components/TeamWorkPortfolio'
 import { studioPortfolioText } from '../lib/studioPortfolio.js'
-import { teamWorkView } from '../lib/teamWork'
+import { safeWorkUrl, teamWorkView } from '../lib/teamWork'
 import { memberInitials, companyValues } from '../lib/companyProfiles.js'
 import { linkedWorkId, selectedProjects, profileField } from '../lib/memberLinks.js'
 import { useProfileProjects } from './useProfileProjects'
 import { WorkDialog } from '../components/WorkGallery.jsx'
 import './companyPages.css'
+import './teamCards.css'
 
 const GoldDivider = () => (
   <div style={{ height: 1, background: 'linear-gradient(90deg, transparent, var(--vk-gold) 25%, var(--vk-gold) 75%, transparent)', opacity: 0.5 }} />
@@ -25,9 +26,6 @@ const fadeUp = {
   hidden: { opacity: 0, y: 36 },
   visible: (i = 0) => ({ opacity: 1, y: 0, transition: { duration: 0.65, delay: i * 0.09, ease: [0.22, 1, 0.36, 1] } }),
 }
-
-// The team API requires a non-empty title even for a name-only card.
-const hideTitle = member => !profileField(member, 'role', 'tr', editableText(member.role))
 
 function Portrait({ member, original, image }) {
   const [failed, setFailed] = useState(false)
@@ -45,24 +43,33 @@ function Portrait({ member, original, image }) {
   )
 }
 
-function MemberModal({ member, onClose, t, language }) {
+// The card and the dialog must agree on what is actually published. A
+// portrait already on the card, or a link to a hidden project, adds no detail.
+function profileDetails(member, language, published, bio, role) {
+  const loc = (value) => localizedText(value, language)
+  const longBio = studioPortfolioText(member.longBio, language, loc(member.longBio))
+  const allImages = Array.isArray(member.workImages) ? member.workImages : []
+  const workImages = allImages.filter(url => !linkedWorkId(url) && safeWorkUrl(url))
+  const linked = selectedProjects(allImages, published)
+  const { sections, files } = teamWorkView(member, language)
+  const hasWork = workImages.length > 0 || sections.length > 0 || files.length > 0
+  const hasAbout = Boolean(longBio || bio || linked.length)
+  const hasPortrait = safeWorkUrl(member.secondaryPhoto) && member.secondaryPhoto !== member.photo
+  const imageCount = sections.reduce((total, section) => total + section.items.length, workImages.length)
+  return {
+    role, bio, longBio, workImages, linked, sections, files, hasWork, hasAbout,
+    interactive: hasAbout || hasWork || Boolean(hasPortrait),
+    imageLabel: imageCount ? teamImageCount(language, imageCount) : '',
+  }
+}
+
+function MemberModal({ member, profile, onClose, t, language }) {
   const [tab, setTab] = useState('about')
   const [workIndex, setWorkIndex] = useState(null)
   const [activeItem, setActiveItem] = useState(null)
   const closeButton = useRef(null)
   const reduceMotion = useReducedMotion()
-  const loc = (value) => localizedText(value, language)
-
-  const allImages = Array.isArray(member.workImages) ? member.workImages : []
-  const workImages = allImages.filter(url => !linkedWorkId(url))
-  const published = useProfileProjects(allImages.some(linkedWorkId))
-  const linked = selectedProjects(allImages, published)
-  const { sections, files } = teamWorkView(member, language)
-  const hasWork = workImages.length > 0 || sections.length > 0 || files.length > 0
-
-  const role = profileField(member, 'role', language)
-  const bio = profileField(member, 'bio', language)
-  const longBio = studioPortfolioText(member.longBio, language, loc(member.longBio))
+  const { role, bio, longBio, workImages, linked, sections, files, hasWork, hasAbout } = profile
 
   // The secondary photo is the profile portrait when one exists, otherwise
   // the card photo. Never a placeholder URL — a member with neither gets the
@@ -146,6 +153,7 @@ function MemberModal({ member, onClose, t, language }) {
           </div>
 
           {hasWork && (
+            hasAbout ? (
             <div className="vk-team-tabs mt-6 flex max-w-full flex-wrap gap-2 rounded-2xl p-1" style={{ background: 'rgba(255,255,255,0.05)', width: 'fit-content' }}>
               <button
                 type="button"
@@ -166,14 +174,15 @@ function MemberModal({ member, onClose, t, language }) {
                 {t.teamPage?.workTab || 'Their Work'}
               </button>
             </div>
+            ) : <h4 className="vk-person-work-label">{t.teamPage.workTab}</h4>
           )}
 
-          <div className="mt-6">
-            {tab === 'about' || !hasWork ? (
+          {(hasWork || hasAbout) && <div className="mt-6">
+            {hasAbout && (tab === 'about' || !hasWork) ? (
               <>
-                {(longBio || bio || (!hasWork && !linked.length && !hideTitle(member))) && (
+                {(longBio || bio) && (
                   <p className="whitespace-pre-line text-sm leading-relaxed" style={{ color: 'rgba(246,243,237,0.8)' }}>
-                    {longBio || bio || t.teamPage?.noBio}
+                    {longBio || bio}
                   </p>
                 )}
                 {linked.length > 0 && (
@@ -211,7 +220,7 @@ function MemberModal({ member, onClose, t, language }) {
               </div>
               </TeamWorkPortfolio>
             )}
-          </div>
+          </div>}
         </div>
       </motion.div>
       {workIndex !== null && linked[workIndex] && (
@@ -247,10 +256,18 @@ export default function TeamPage() {
   const { members, loading, failed, retry } = useTeamMembers()
   const labels = teamWorkLabels(language)
   const [selected, setSelected] = useState(null)
+  // Resolve shared showroom links once, only for teams that use them.
+  const published = useProfileProjects(members.some(m => Array.isArray(m.workImages) && m.workImages.some(linkedWorkId)))
+  const profiles = new Map(members.map(m => [m, profileDetails(
+    m, language, published,
+    profileField(m, 'bio', language, loc(m.bio)),
+    profileField(m, 'role', language, loc(m.role)),
+  )]))
 
   // Resolved from the live list, so a member that disappears from a refetch
   // closes the modal instead of leaving stale data on screen.
   const selectedMember = selected ? members.find((m) => m._id === selected._id) || null : null
+  const selectedProfile = profiles.get(selectedMember)
 
   return (
     <div className="vk-company" style={{ minHeight: '100vh', backgroundColor: C.charcoal }}>
@@ -305,31 +322,41 @@ export default function TeamPage() {
             <p className="vk-team-invitation vk-team-intro">{cms('emptyText', t.teamPage.empty)}</p>
           ) : (
             <div className="vk-person-grid" data-count={members.length}>
-              {members.map((m, i) => (
-                <motion.button
-                  key={m._id}
-                  type="button"
-                  variants={fadeUp}
-                  initial={initial}
-                  whileInView="visible"
-                  viewport={{ once: true }}
-                  custom={i % 4}
-                  onClick={() => setSelected(m)}
-                  aria-label={`${m.name} — ${t.teamPage?.viewProfile || 'View Profile'}`}
-                  aria-haspopup="dialog"
-                  aria-description={profileField(m, 'bio', language, loc(m.bio)) || undefined}
-                  className="vk-person-card"
-                >
-                  <Portrait member={m} image={m.photoCropUrl || m.photo} original={m.photo} />
+              {members.map((m, i) => {
+                const { interactive, imageLabel, role, bio } = profiles.get(m)
+                const card = {
+                  className: 'vk-person-card', variants: fadeUp, initial,
+                  whileInView: 'visible', viewport: { once: true }, custom: i % 4,
+                }
+                const content = <>
+                  <Portrait key={m.photoCropUrl || m.photo} member={m} image={m.photoCropUrl || m.photo} original={m.photo} />
                   <span className="vk-person-caption">
                     <span>
                       <b dir="auto">{m.name}</b>
-                      {!hideTitle(m) && <small>{profileField(m, 'role', language, loc(m.role))}</small>}
+                      {role && <small>{role}</small>}
+                      {imageLabel && (
+                        <span className="vk-person-image-count">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="16" rx="3" />
+                            <circle cx="9" cy="9" r="1.5" />
+                            <path d="m4 18 5-5 3 3 5-6 4 5" />
+                          </svg>
+                          {imageLabel}
+                        </span>
+                      )}
                     </span>
-                    <span className="vk-person-more" aria-hidden="true">↗</span>
+                    {interactive && <span className="vk-person-more" aria-hidden="true">↗</span>}
                   </span>
-                </motion.button>
-              ))}
+                </>
+                return interactive ? (
+                  <motion.button {...card} key={m._id} type="button"
+                    onClick={() => setSelected(m)}
+                    aria-label={`${m.name} — ${t.teamPage?.viewProfile || 'View Profile'}`}
+                    aria-haspopup="dialog"
+                    aria-description={[role, imageLabel, bio].filter(Boolean).join(' · ') || undefined}
+                  >{content}</motion.button>
+                ) : <motion.div {...card} key={m._id}>{content}</motion.div>
+              })}
             </div>
           )}
         </div>
@@ -341,8 +368,8 @@ export default function TeamPage() {
        * resolved against the CURRENT list rather than the captured object.
        */}
       <AnimatePresence>
-        {selectedMember && (
-          <MemberModal member={selectedMember} onClose={() => setSelected(null)} t={t} language={language} />
+        {selectedProfile?.interactive && (
+          <MemberModal member={selectedMember} profile={selectedProfile} onClose={() => setSelected(null)} t={t} language={language} />
         )}
       </AnimatePresence>
     </div>

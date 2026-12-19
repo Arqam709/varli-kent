@@ -14,7 +14,7 @@ import './homeQuote.css'
 
 const propertyInterests = ['buying', 'selling', 'renting', 'realestate', 'real_estate', 'general']
 
-export default function HomeQuote({ requested, onClose, interiorMessage = '', renovationMessage = '', architectureMessage = '', renewalMessage = '' }) {
+export default function HomeQuote({ requested, onClose, interiorMessage = '', renovationMessage = '', architectureMessage = '', renewalMessage = '', searchSummary = '' }) {
   const { language, t } = useLanguage()
   const { settings } = useSiteSettings()
   const ui = homeUI(language)
@@ -29,11 +29,13 @@ export default function HomeQuote({ requested, onClose, interiorMessage = '', re
   // Keep the same value/label contract as the full contact page, even if
   // the admin's list arrives after the visitor has started typing.
   const interests = useContactInterests()
-  const intent = homeIntent(language, requested)
   const property = requested === 'realestate'
   const renewal = requested === 'renewal'
   const target = renewal ? 'construction'
     : property && findContactInterest(interests, 'real_estate') ? 'real_estate' : requested
+  const intent = property && searchSummary
+    ? { target, subject: t.services.items.realestate.label, message: ui.realEstateMessage }
+    : homeIntent(language, requested)
   const preferred = intent ? intentInterest(intent, interests)?.value : initialInterest(interests, target)
   const selection = interests.find(item => item.value === choice)
     || interests.find(item => item.value === preferred)
@@ -42,21 +44,23 @@ export default function HomeQuote({ requested, onClose, interiorMessage = '', re
     ? [...interests.filter(isProperty), ...interests.filter(item => !isProperty(item))]
     : interests
   const inRenewal = renewal && selection?.value === preferred
-  const inProperty = property && selection && isProperty(selection)
-  // Only the original selection gets the suggested draft. Once the visitor
-  // types (or clears) a message, their own text always wins over suggestions.
-  const active = selection && selection.value === preferred ? intent : null
+  const inProperty = property && !searchSummary && selection && isProperty(selection)
+  // Keep search criteria when switching between buying and renting, never
+  // on a sale or unrelated service. User edits (even clearing) always win.
+  const active = selection && selection.value === preferred ? intent
+    : searchSummary && ['buying', 'renting'].includes(selection?.id) ? homeIntent(language, selection.id) : null
   const pageDraft = requested === 'interior_design' ? interiorMessage
     : requested === 'renovation' ? renovationMessage
       : requested === 'architecture' ? architectureMessage : ''
   const studio = selection?.id === requested && pageDraft
   const studioLabel = requested === 'renovation' ? t.renovationPage.h1
     : requested === 'architecture' ? t.architecturePage.h1 : t.interiorPage.h1
-  const prefill = studio || (active ? active.message : inRenewal ? renewalMessage || ui.renewalMessage : inProperty ? ui.realEstateMessage : '')
+  const suggested = active && [active.message, searchSummary].filter(Boolean).join('\n')
+  const prefill = studio || suggested || (inRenewal ? renewalMessage || ui.renewalMessage : inProperty ? ui.realEstateMessage : '')
   const subject = studio ? studioLabel : active ? active.subject : inRenewal ? ui.renewal : inProperty ? t.services.items.realestate.label : c.label
 
-  const propertyRequest = active && ['selling', 'buying', 'renting'].includes(requested)
-    ? t.highlights[requested === 'renting' ? 'buying' : requested] : null
+  const propertyRequest = active && (searchSummary || ['selling', 'buying', 'renting'].includes(requested))
+    ? t.highlights[requested === 'selling' ? 'selling' : 'buying'] : null
 
   useLayoutEffect(() => {
     const node = dialog.current
@@ -77,7 +81,8 @@ export default function HomeQuote({ requested, onClose, interiorMessage = '', re
     // Build the external link only on this explicit action. Contact inputs
     // stay with the website form and the visitor reviews the draft in WhatsApp.
     const draft = (message ?? prefill).trim() || copy.message
-    window.open(whatsAppUrl(settings, topic, draft), '_blank', 'noopener,noreferrer')
+    const url = whatsAppUrl(settings, topic, draft)
+    if (url) window.open(url, '_blank', 'noopener,noreferrer')
   }
 
   async function submit(event) {
@@ -155,7 +160,7 @@ export default function HomeQuote({ requested, onClose, interiorMessage = '', re
               </label>
             </div>
             <label>{c.messageLabel}
-              <textarea name="message" rows={studio || (inRenewal && renewalMessage) ? 6 : 3} required value={message ?? prefill}
+              <textarea name="message" rows={studio || (active && searchSummary) || (inRenewal && renewalMessage) ? 6 : 3} required value={message ?? prefill}
                 onChange={event => setMessage(event.target.value)} aria-describedby="home-quote-hint" />
             </label>
             <p id="home-quote-hint">{propertyRequest?.desc || copy.hint}</p>

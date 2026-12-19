@@ -23,10 +23,11 @@ import AdminShowroom from '/src/pages/AdminShowroom.jsx';
 import ShowroomCarousel from '/src/components/ShowroomCarousel.jsx';
 import AdminTeam from '/src/pages/AdminTeam.jsx';
 import TeamPage from '/src/pages/TeamPage.jsx';
+import { SiteSettingsProvider } from '/src/contexts/SiteSettingsContext.jsx';
 import '/src/index.css';
 const e = React.createElement;
 window.showCarousel = images => createRoot(document.getElementById('root')).render(e(LanguageProvider, null, e(ShowroomCarousel, { images })));
-if (location.search.includes('team-public')) createRoot(document.getElementById('root')).render(e(MemoryRouter, null, e(LanguageProvider, null, e(TeamPage))));
+if (location.search.includes('team-public')) createRoot(document.getElementById('root')).render(e(MemoryRouter, null, e(LanguageProvider, null, e(SiteSettingsProvider, null, e(TeamPage)))));
 else if (!location.search.includes('public')) createRoot(document.getElementById('root')).render(e(MemoryRouter, null, e(LanguageProvider, null, e(AuthProvider, null, e(location.search.includes('team-admin') ? AdminTeam : AdminShowroom)))));
 </script></body></html>`
 
@@ -49,10 +50,10 @@ before(async () => {
 })
 after(async () => { await browser?.close(); await server?.close() })
 
-async function setup(t, { viewport = { width: 1366, height: 768 }, language = 'en', publicPage = false, mode = '', members = [], failTeamRead = false } = {}) {
+async function setup(t, { viewport = { width: 1366, height: 768 }, language = 'en', publicPage = false, mode = '', members = [], failTeamRead = false, projects = [] } = {}) {
   const page = await browser.newPage({ viewport })
   t.after(() => page.close())
-  const state = { uploads: [], saves: [], images: [], members, failUpload: false }
+  const state = { uploads: [], saves: [], images: [], members, failUpload: false, galleryReads: [] }
   await page.addInitScript(({ language }) => {
     // Explicit marker: these fixtures mean "the user chose this language", which
     // LanguageContext now requires for 'en' — a bare vk_lang='en' is treated as the
@@ -75,7 +76,12 @@ async function setup(t, { viewport = { width: 1366, height: 768 }, language = 'e
       }
       let json = { success: true }
       if (url.pathname.endsWith('/auth/me')) json.user = { role: 'owner', name: 'Test Owner' }
-      else if (url.pathname.endsWith('/upload')) {
+      else if (mode === 'team-public' && url.pathname.endsWith('/settings')) {
+        json.settings = { _id: 'settings', showroomEnabled: { architecture: true, interior: false, renovation: false } }
+      } else if (mode === 'team-public' && url.pathname.includes('/showroom/')) {
+        state.galleryReads.push(url.pathname)
+        json.images = projects
+      } else if (url.pathname.endsWith('/upload')) {
         const body = route.request().postDataBuffer()
         const cropped = body.includes(Buffer.from('filename="cropped.jpg"'))
         state.uploads.push({ cropped, body })
@@ -280,8 +286,77 @@ test('Team editor creates, reorders, crops, attaches documents, saves and reopen
   await expect(page.getByLabel('Image description', { exact: true })).toHaveValue('Marble details')
 })
 
+test('Team cards keep names, titles and portraits but only open when published details exist', async t => {
+  const { page, state } = await setup(t, { mode: 'team-public', members: [
+    { _id: 'blank', name: 'Tuna', role: 'Varlı Kent', bio: '  ' },
+    { _id: 'card', name: 'Lina', role: 'Architect', photo: base + '/original.png', photoCropUrl: base + '/crop.png',
+      workImages: [null, ''], workSections: [{ items: [{}] }], workFiles: [{}] },
+    { _id: 'portrait', name: 'Derya', secondaryPhoto: base + '/original.png' },
+  ] })
+  const cards = page.locator('.vk-person-card')
+  await expect(cards).toHaveCount(3)
+  await expect(cards.first()).not.toContainText('Varlı Kent')
+  await expect(cards.nth(1).locator('img')).toHaveAttribute('src', base + '/crop.png')
+  await expect(cards.nth(1)).toContainText('Architect')
+  await expect(page.locator('button.vk-person-card')).toHaveCount(1)
+  await expect(page.locator('.vk-person-more')).toHaveCount(1)
+  await cards.nth(1).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await cards.last().focus()
+  await page.keyboard.press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'Derya' })
+  await expect(dialog.locator('img')).toHaveAttribute('src', base + '/original.png')
+  await expect(dialog.getByText(translations.en.teamPage.noBio)).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(cards.last()).toBeFocused()
+  assert.deepEqual(state.galleryReads, [])
+})
+
+test('Team media-only profiles open directly on mobile and count only visible portfolio images', async t => {
+  const fixture = teamFixture()
+  const section = fixture.workSections[0]
+  const items = Array.from({ length: 18 }, (_, index) => ({ ...section.items[0], _id: 'slide' + index, title: 'View ' + index }))
+  const { page } = await setup(t, { mode: 'team-public', language: 'tr', viewport: { width: 360, height: 780 }, members: [
+    { _id: 'member', name: 'Meryem Gamze Varlı', role: 'İç Mimar', workSections: [{ ...section, items: [...items, { url: '' }] }] },
+    { _id: 'document', name: 'Nehir', workFiles: fixture.workFiles },
+    { _id: 'legacy', name: 'Ali', workImages: fixture.workImages },
+  ] })
+  const cards = page.locator('button.vk-person-card')
+  await expect(cards).toHaveCount(3)
+  await expect(cards.first().locator('.vk-person-image-count')).toHaveText('18 görsel')
+  await expect(cards.first().locator('.vk-person-more')).toBeVisible()
+  await expect(cards.nth(1).locator('.vk-person-image-count')).toHaveCount(0)
+  await expect(cards.last().locator('.vk-person-image-count')).toHaveText('1 görsel')
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  for (let index = 0; index < 3; index++) {
+    await cards.nth(index).click()
+    await expect(page.getByTestId('team-work-portfolio')).toBeVisible()
+    await expect(page.locator('.vk-team-tabs')).toHaveCount(0)
+    if (index === 0) await expect(page.getByRole('button', { name: /^View / })).toHaveCount(18)
+    if (index === 1) await expect(page.getByRole('link', { name: /Portfolio/ })).toBeVisible()
+    if (index === 2) await expect(page.getByRole('button', { name: 'Ali — 1', exact: true })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+})
+
+test('Team project links resolve once per page and hidden projects cannot open empty profiles', async t => {
+  const projects = ['Published', 'Hidden'].map((title, index) => ({
+    _id: String(index + 1).repeat(24), title, url: base + '/original.png', visible: index === 0,
+  }))
+  const members = projects.map(({ _id, title, url }) => ({ _id, name: title, workImages: [url + '#vk-project=' + _id] }))
+  const { page, state } = await setup(t, { mode: 'team-public', members, projects })
+  await expect(page.locator('button.vk-person-card')).toHaveCount(1)
+  await expect(page.locator('div.vk-person-card')).toContainText('Hidden')
+  await page.locator('button.vk-person-card').click()
+  await expect(page.locator('.vk-person-projects button')).toHaveText('Published')
+  await expect(page.locator('.vk-person-image-count')).toHaveCount(0)
+  assert.equal(state.galleryReads.length, 1)
+})
+
 test('Team public profile renders work, files and legacy gallery; Escape closes only the work image', async t => {
   const { page } = await setup(t, { mode: 'team-public', members: [teamFixture()] })
+  await expect(page.locator('.vk-person-image-count')).toHaveText('2 images')
   await page.getByRole('button', { name: 'Ada — View Profile', exact: true }).click()
   await expect(page.getByRole('dialog').getByText('Full biography', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Their Work', exact: true }).click()

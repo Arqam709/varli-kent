@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import api from '../lib/api'
 import PropertyCard from '../components/PropertyCard'
@@ -6,22 +6,10 @@ import PropertyMapView from '../components/PropertyMapView'
 import { useLanguage } from '../contexts/LanguageContext'
 import { PROPERTY_TYPES, propertyTypeLabel } from '../lib/enumLabels'
 import { listingCategory, listingFieldAllowed, listingInSelection, listingSearch, propertyFilterCopy } from '../lib/propertyFilters.js'
+import { ROOM_OPTIONS, propertySearchSummary, roomLabel } from '../lib/propertyRequest.js'
 import useSeo from '../lib/useSeo'
 import HomeQuote from './HomeQuote'
 import './propertyBrowse.css'
-
-const ROOM_OPTIONS = [
-  'Studio (1+0)','1+1','1.5+1','2+0','2+1','2.5+1','2+2',
-  '3+0','3+1','3.5+1','3+2','3+3',
-  '4+0','4+1','4.5+1','4.5+2','4+2','4+3','4+4',
-  '5+1','5.5+1','5+2','5+3','5+4',
-  '6+1','6+2','6.5+1','6+3','6+4',
-  '7+1','7+2','7+3',
-  '8+1','8+2','8+3','8+4',
-  '9+1','9+2','9+3','9+4','9+5','9+6',
-  '10+1','10+2','Out of 10',
-]
-
 
 /*
  * Compatibility union, not a preference.
@@ -149,17 +137,17 @@ const PropertiesPage = () => {
   })
   const [sourceParams, setSearchParams] = useSearchParams()
   const searchParams = useMemo(() => listingSearch(sourceParams), [sourceParams])
-  const [records, setProperties] = useState([])
-  const [loadError, setLoadError] = useState(false)
-  const propertiesRequest = useRef(0)
+  const [result, setResult] = useState(null)
+  const [attempt, setAttempt] = useState(0)
   const [areas, setAreas] = useState([])
-  const [loading, setLoading] = useState(true)
-  const category = searchParams.get('category') || ''
+  // Reset category in the same render as the remaining filters. Otherwise
+  // URL sync can restore the previous category into a newly cleared search.
+  const [category, setCategory] = useState(searchParams.get('category') || '')
   const copy = propertyFilterCopy(language, propertyTypeLabel('Land', language))
   const [minFee, setMinFee] = useState(searchParams.get('minFee') || '')
   const [maxFee, setMaxFee] = useState(searchParams.get('maxFee') || '')
-  const properties = useMemo(() => records.filter(item =>
-    listingInSelection(item, category, minFee, maxFee)), [records, category, minFee, maxFee])
+  const properties = useMemo(() => (result?.records ?? []).filter(item =>
+    listingInSelection(item, category, minFee, maxFee)), [result, category, minFee, maxFee])
   const total = properties.length
   const allows = key => listingFieldAllowed(category, key)
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false)
@@ -235,6 +223,7 @@ const PropertiesPage = () => {
   const [restoredSearch, setRestoredSearch] = useState(urlSearch)
   if (urlSearch !== restoredSearch) {
     setRestoredSearch(urlSearch)
+    setCategory(searchParams.get('category') || '')
     setMinFee(searchParams.get('minFee') || '')
     setMaxFee(searchParams.get('maxFee') || '')
     setListingType(searchParams.get('listingType') || '')
@@ -361,27 +350,33 @@ const PropertiesPage = () => {
     [browserQuery]
   )
 
-  const fetchProperties = useCallback(() => {
-    const requestId = ++propertiesRequest.current
-    setLoading(true)
-    setLoadError(false)
-    return api.get(`/properties${queryString ? '?' + queryString : ''}`)
-      .then(r => {
-        if (requestId !== propertiesRequest.current) return
-        setProperties(Array.isArray(r.data.properties) ? r.data.properties : [])
-      })
-      .catch(() => {
-        if (requestId !== propertiesRequest.current) return
-        setLoadError(true)
-      })
-      .finally(() => { if (requestId === propertiesRequest.current) setLoading(false) })
-  }, [queryString])
+  // A visitor searching across both tabs hasn't chosen to buy or rent yet.
+  const requestSearch = () => setRequested(listingType === 'Rent' ? 'renting'
+    : listingType === 'Sale' || !activeFilterCount ? 'buying' : 'realestate')
+
+  // A response belongs to one search, even after A → B → A or a retry.
+  // Cancel obsolete downloads as soon as a filter changes or the page closes.
+  const search = useMemo(() => ({ queryString, attempt }), [queryString, attempt])
+  const loading = result?.search !== search
+  const loadError = !loading && result.error
 
   useEffect(() => {
-    fetchProperties()
-    const requests = propertiesRequest
-    return () => { requests.current++ }
-  }, [fetchProperties])
+    const controller = new AbortController()
+    const { signal } = controller
+    api.get(`/properties${queryString ? '?' + queryString : ''}`, { signal, timeout: 18000 })
+      .then(({ data }) => {
+        if (signal.aborted) return
+        if (data?.success === false || !Array.isArray(data?.properties)) {
+          setResult({ search, error: true })
+          return
+        }
+        setResult({ search, records: data.properties })
+      })
+      .catch(() => {
+        if (!signal.aborted) setResult({ search, error: true })
+      })
+    return () => controller.abort()
+  }, [queryString, search])
 
   /*
    * Keeps the address bar in step, so a filtered search survives a refresh and
@@ -395,6 +390,7 @@ const PropertiesPage = () => {
 
 
   const clearFilters = () => {
+    setCategory('')
     setMinFee(''); setMaxFee('')
     setListingType(''); setDistrict(''); setPropertyType(''); setMinPrice(''); setMaxPrice('')
     setRooms(''); setMinSqm(''); setMaxSqm(''); setFloor(''); setTotalFloors('')
@@ -564,7 +560,7 @@ const PropertiesPage = () => {
           <label htmlFor={`${instanceId}-rooms-select`} className="sr-only">{t.propertiesPage?.rooms || 'Number of Rooms'}</label>
           <select id={`${instanceId}-rooms-select`} value={rooms} onChange={e => setRooms(e.target.value)} className={inp}>
             <option value="">{pp.any || 'Any'}</option>
-            {ROOM_OPTIONS.map(r => <option key={r} value={r}>{r === 'Studio (1+0)' ? copy.studio : r === 'Out of 10' ? copy.large : r}</option>)}
+            {ROOM_OPTIONS.map(r => <option key={r} value={r}>{roomLabel(r, copy)}</option>)}
           </select>
         </FilterSection>
       )}
@@ -781,7 +777,7 @@ const PropertiesPage = () => {
           <p>{pp.locationLabel}</p>
           <h1>{copy.heading}</h1>
           <div className="vpb-actions">
-            <button type="button" aria-haspopup="dialog" onClick={() => setRequested(listingType === 'Rent' ? 'renting' : 'buying')}>
+            <button type="button" aria-haspopup="dialog" onClick={requestSearch}>
               {t.highlights.buying.btn}
             </button>
             <button type="button" aria-haspopup="dialog" onClick={() => setRequested('selling')}>
@@ -855,7 +851,7 @@ const PropertiesPage = () => {
             ) : loadError ? (
               <div role="alert" className="rounded-2xl border p-8 text-center" style={{ borderColor: 'var(--vk-border)', color: 'var(--vk-text)' }}>
                 <p>{pp.loadError}</p>
-                <button type="button" onClick={fetchProperties} className="mt-3 underline cursor-pointer">{pp.retry}</button>
+                <button type="button" onClick={() => setAttempt(value => value + 1)} className="mt-3 underline cursor-pointer">{pp.retry}</button>
               </div>
             ) : properties.length === 0 ? (
               <div className="vpb-empty">
@@ -863,10 +859,14 @@ const PropertiesPage = () => {
                 <h2 className="mt-4 text-xl font-semibold text-slate-700">{pp.noResults}</h2>
                 <p className="mt-2 text-slate-500">{pp.noResultsHint}</p>
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-4">
-                  {activeFilterCount > 0 && <button type="button" className="vpb-action" onClick={clearFilters}>{pp.clearFilters}</button>}
-                  <Link className="py-3 underline underline-offset-4" to={listingType === 'Rent' ? '/contact?interest=renting' : listingType === 'Sale' ? '/contact?interest=buying' : '/contact'}>
-                    {t.contactPage.label}
-                  </Link>
+                  {activeFilterCount > 0 ? (
+                    <>
+                      <button type="button" className="vpb-action" aria-haspopup="dialog" onClick={requestSearch}>
+                        {t.highlights.buying.btn}
+                      </button>
+                      <button type="button" className="vpb-reset" onClick={clearFilters}>{pp.clearFilters}</button>
+                    </>
+                  ) : <Link className="py-3 underline underline-offset-4" to="/contact">{t.contactPage.label}</Link>}
                 </div>
               </div>
             ) : viewMode === 'map' ? (
@@ -899,7 +899,8 @@ const PropertiesPage = () => {
           </div>
         </dialog>
       )}
-      {requested && <HomeQuote requested={requested} onClose={() => setRequested(null)} />}
+      {requested && <HomeQuote requested={requested} onClose={() => setRequested(null)}
+        searchSummary={requested === 'selling' ? '' : propertySearchSummary(browserQuery, language, t)} />}
     </div>
   )
 }

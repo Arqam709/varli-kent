@@ -6,11 +6,11 @@ const base = 'https://res.cloudinary.com/test/image/upload/'
 const url = base + 'v17200/gallery/view.png'
 const cropUrl = base + 'v17201/gallery/crop.jpg'
 
-test('the grid uses the edited crop, with raw crop then original as finite fallbacks', () => {
+test('square grid previews use the edited crop, with raw crop then original as finite fallbacks', () => {
   const item = Object.freeze({ url, cropUrl })
   const [preview, ...fallbacks] = teamThumbnailSources(item)
-  assert.equal(preview.src, base + 'c_limit,w_320,f_auto,q_auto/v17201/gallery/crop.jpg')
-  assert.equal(preview.srcSet, preview.src + ' 320w, ' + base + 'c_limit,w_640,f_auto,q_auto/v17201/gallery/crop.jpg 640w')
+  assert.equal(preview.src, base + 'c_lfill,g_center,w_320,h_320,f_auto,q_auto/v17201/gallery/crop.jpg')
+  assert.equal(preview.srcSet, preview.src + ' 320w, ' + base + 'c_lfill,g_center,w_640,h_640,f_auto,q_auto/v17201/gallery/crop.jpg 640w')
   assert.ok(preview.sizes)
   assert.deepEqual(fallbacks, [{ src: cropUrl }, { src: url }])
 })
@@ -18,7 +18,8 @@ test('the grid uses the edited crop, with raw crop then original as finite fallb
 test('an uncropped work gets a preview and only one raw fallback', () => {
   for (const crop of [null, '', url]) {
     const [preview, ...fallbacks] = teamThumbnailSources({ url, cropUrl: crop })
-    assert.equal(preview.src, base + 'c_limit,w_320,f_auto,q_auto/v17200/gallery/view.png')
+    assert.equal(preview.src, base + 'c_lfill,g_center,w_320,h_320,f_auto,q_auto/v17200/gallery/view.png')
+    assert.equal(preview.srcSet, preview.src + ' 320w, ' + base + 'c_lfill,g_center,w_640,h_640,f_auto,q_auto/v17200/gallery/view.png 640w')
     assert.deepEqual(fallbacks, [{ src: url }])
   }
 })

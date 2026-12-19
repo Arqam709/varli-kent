@@ -11,3 +11,19 @@ const translations = {
   ur: ['ان کے کام', 'سیکشن شامل کریں', 'سیکشن', 'بالائی لیبل', 'عنوان', 'تفصیل', 'اختتام', 'تصویر شامل کریں', 'تصویر کا عنوان', 'تصویر کی تفصیل', 'ہٹائیں', 'اوپر منتقل کریں', 'نیچے منتقل کریں', 'دستاویزات', 'دستاویز شامل کریں', 'فائل کا نام', 'فائل کی قسم', 'لنک', 'اپ لوڈ کریں', 'اپ لوڈ ناکام ہوا۔ دوبارہ کوشش کریں۔', '10 ایم بی تک کی PDF، Word یا PowerPoint فائل منتخب کریں۔', 'تصویر بند کریں', 'موجودہ گیلری', 'تصویر', 'زیادہ سے زیادہ 12 سیکشن، ہر سیکشن میں 24 تصاویر (کل 120) اور 12 دستاویزات۔', 'ٹیم کی معلومات لوڈ نہیں ہو سکیں۔', 'دوبارہ کوشش کریں', 'تجویز استعمال کریں'],
 }
 export const teamWorkLabels = language => Object.fromEntries(keys.map((key, i) => [key, (translations[language] || translations.en)[i]]))
+
+// Count portfolio images, not projects. The Turkish and Russian nouns stay
+// unchanged after a number, while Arabic uses a labelled total.
+export function teamImageCount(language, count) {
+  switch (language) {
+    case 'tr': return `${count} görsel`
+    case 'de': return `${count} ${count === 1 ? 'Bild' : 'Bilder'}`
+    case 'es': return `${count} ${count === 1 ? 'imagen' : 'imágenes'}`
+    case 'ru': return `${count} фото`
+    case 'ar': return `الصور · ${count.toLocaleString('ar-EG')}`
+    case 'ur': return `${count} ${count === 1 ? 'تصویر' : 'تصاویر'}`
+    case 'zh': return `${count} 张图片`
+    case 'ja': return `画像${count}枚`
+    default: return `${count} ${count === 1 ? 'image' : 'images'}`
+  }
+}

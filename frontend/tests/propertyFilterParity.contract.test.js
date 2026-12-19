@@ -445,7 +445,7 @@ test('the address bar extends the same server query with only category and month
   const src = await propertiesPage()
 
   // Two separate serialisers would let the URL and the request disagree.
-  assert.ok(/api\.get\(`\/properties\$\{queryString \? '\?' \+ queryString : ''\}`\)/.test(src),
+  assert.ok(/api\.get\(`\/properties\$\{queryString \? '\?' \+ queryString : ''\}`, \{ signal, timeout: \d+ \}\)/.test(src),
     'the request no longer uses the shared query string')
   assert.match(src, /setSearchParams\(browserQuery, \{ replace: true \}\)/)
   const url = src.match(/const browserQuery = useMemo\(\(\) => \{([\s\S]+?)\n\s*\},/)

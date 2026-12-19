@@ -123,6 +123,22 @@ function ContactContent({ requested }) {
   const inputCls = 'w-full rounded-xl border border-white/10 bg-white/5 px-5 py-3.5 text-base md:text-sm text-white placeholder-white/55 focus:outline-none focus:ring-1 focus:ring-[#4b6741] focus:border-[#4b6741] transition-colors'
   const selectCls = inputCls + ' [&>option]:bg-[#1E1E1C] [&>option]:text-white'
 
+  // Keep the active service in the draft. Never include private form fields.
+  const whatsappLink = wa && <a
+    href={`${wa}?text=${encodeURIComponent(whatsappText)}`}
+    target="_blank" rel="noreferrer"
+    className={isQuote
+       ? 'inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full border border-white/20 px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90'
+       : 'flex w-full items-center justify-center gap-3 rounded-2xl py-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer'}
+    style={{ backgroundColor: '#176443' }}
+  >
+    <svg aria-hidden="true" className="h-5 w-5 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
+      <path d="M12 0C5.373 0 0 5.373 0 12c0 2.124.553 4.12 1.523 5.851L.057 23.535a.75.75 0 00.937.93l5.815-1.484A11.946 11.946 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.75a9.698 9.698 0 01-4.964-1.364l-.356-.213-3.694.943.975-3.605-.232-.371A9.705 9.705 0 012.25 12C2.25 6.615 6.615 2.25 12 2.25S21.75 6.615 21.75 12 17.385 21.75 12 21.75z"/>
+    </svg>
+    {c.whatsappBtn || 'Chat on WhatsApp'}
+  </a>
+
   return (
     <div className="vk-company vk-contact-page min-h-screen" style={{ backgroundColor: C.charcoal, color: '#f5f0e8' }}>
 
@@ -140,9 +156,13 @@ function ContactContent({ requested }) {
         <Motion.p initial={initial} animate="show" variants={fadeUp(0.14)} className="vk-company-lede">
           {isQuote ? copy.hint : cms('heroSubtitle', c.subtitle)}
         </Motion.p>
-        <a className="vk-contact-jump" href={isQuote ? '#contact-office' : '#contact-form'}>
-          {isQuote ? cms('officeLocationLabel', c.officeLocation) : c.formHeading} <span aria-hidden="true">↓</span>
-        </a>
+        <div className={isQuote && wa ? 'mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-1' : undefined}>
+          {isQuote && whatsappLink}
+          <a className="vk-contact-jump" style={isQuote && wa ? { marginTop: 0 } : undefined}
+            href={isQuote ? '#contact-office' : '#contact-form'}>
+            {isQuote ? cms('officeLocationLabel', c.officeLocation) : c.formHeading} <span aria-hidden="true">↓</span>
+          </a>
+        </div>
         </div>
       </div>
 
@@ -206,19 +226,7 @@ function ContactContent({ requested }) {
               </div>
             </div>}
 
-            {/* WhatsApp */}
-            {wa && <a
-              href={`${wa}?text=${encodeURIComponent(whatsappText)}`}
-              target="_blank" rel="noreferrer"
-              className="flex w-full items-center justify-center gap-3 rounded-2xl py-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer"
-              style={{ backgroundColor: '#176443' }}
-            >
-              <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
-                <path d="M12 0C5.373 0 0 5.373 0 12c0 2.124.553 4.12 1.523 5.851L.057 23.535a.75.75 0 00.937.93l5.815-1.484A11.946 11.946 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.75a9.698 9.698 0 01-4.964-1.364l-.356-.213-3.694.943.975-3.605-.232-.371A9.705 9.705 0 012.25 12C2.25 6.615 6.615 2.25 12 2.25S21.75 6.615 21.75 12 17.385 21.75 12 21.75z"/>
-              </svg>
-              {c.whatsappBtn || 'Chat on WhatsApp'}
-            </a>}
+            {!isQuote && whatsappLink}
 
             {/* Hours */}
             <div className="rounded-2xl p-6" style={{ backgroundColor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>

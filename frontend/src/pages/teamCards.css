@@ -1,0 +1,39 @@
+/* Preserve the grid and portrait layout for people without a public profile. */
+div.vk-person-card { cursor: default; }
+div.vk-person-card:hover img { transform: none; }
+button.vk-person-card:focus-visible {
+  outline: 2px solid var(--vk-action);
+  outline-offset: 4px;
+}
+.vk-person-image-count {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  max-width: 100%;
+  margin-top: .65rem;
+  padding: .29rem .6rem;
+  border-radius: 1rem;
+  color: var(--vk-on-light);
+  background: var(--vk-section-light);
+  font-size: .78rem;
+  line-height: 1.35;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.vk-person-image-count svg { flex: none; }
+
+/* The caption stays full-width on narrow screens, with the arrow still
+   identifying cards that can be opened even when there is no gallery. */
+@media (max-width: 730px) {
+  button.vk-person-card { position: relative; }
+  button.vk-person-card .vk-person-more {
+    position: absolute;
+    display: grid;
+    top: .5rem;
+    inset-inline-end: .5rem;
+    width: 1.6rem;
+    height: 1.6rem;
+    font-size: 1rem;
+  }
+  .vk-person-image-count { font-size: .75rem; padding-inline: .45rem; }
+}

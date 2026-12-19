@@ -10,8 +10,8 @@ const services = {
 
 const copy = {
   es: {
-    "label": "Proyectos",
-    "intro": "Descubra cómo resolvemos cada encargo.",
+    "label": "Proyecto de ejemplo",
+    "intro": "Es un ejemplo de encargo; las imágenes son ilustrativas.",
     "back": "Volver a los proyectos",
     "next": "Siguiente proyecto",
     "quote": "Pedir presupuesto para un proyecto similar",
@@ -66,8 +66,8 @@ const copy = {
     }
   },
   zh: {
-    "label": "项目案例",
-    "intro": "了解我们如何应对不同项目需求。",
+    "label": "示例项目",
+    "intro": "此为示例项目，图片仅供参考。",
     "back": "返回项目列表",
     "next": "下一个项目",
     "quote": "获取同类项目报价",
@@ -122,8 +122,8 @@ const copy = {
     }
   },
   ja: {
-    "label": "プロジェクト",
-    "intro": "ご要望に合わせたご提案をご覧ください。",
+    "label": "事例サンプル",
+    "intro": "これはサンプルの事例です。画像はイメージです。",
     "back": "事例一覧に戻る",
     "next": "次の事例",
     "quote": "同様の工事の見積もりを依頼",
