@@ -13,8 +13,8 @@ test.describe('Navbar', () => {
   })
 
   test('primary links and service links stay in the advertised order', async ({ page }) => {
-    await expect(page.locator('.vk-nav-links > a')).toHaveCount(pages.length)
-    expect(await destinations(page.locator('.vk-nav-links > a'))).toEqual(pages)
+    await expect(page.locator('.vk-nav-links > a, .vk-nav-links > .vk-contact-menu > a')).toHaveCount(pages.length)
+    expect(await destinations(page.locator('.vk-nav-links > a, .vk-nav-links > .vk-contact-menu > a'))).toEqual(pages)
     const button = toggle(page, 'vk-nav-services')
     await expect(button).toHaveAttribute('aria-expanded', 'false')
     await button.click()
@@ -65,10 +65,10 @@ test.describe('Navbar', () => {
     await menu.click()
     const drawer = page.locator('#vk-nav-drawer')
     await expect(drawer).toBeVisible()
-    await expect(drawer.locator('[lang]')).toHaveCount(6)
+    expect(await drawer.locator('[lang]').evaluateAll(nodes => nodes.map(n => n.lang).sort())).toEqual(['ar','de','en','es','ja','ru','tr','zh'])
     await toggle(page, 'vk-drawer-services').click()
     expect(await destinations(drawer.locator('#vk-drawer-services a'))).toEqual(services)
-    expect(await destinations(drawer.locator('nav > a'))).toEqual(pages)
+    expect(await destinations(drawer.locator('nav > a, nav > .vk-contact-menu > a'))).toEqual(pages)
     await page.keyboard.press('Escape')
     await expect(drawer).toBeHidden()
     await expect(menu).toBeFocused()

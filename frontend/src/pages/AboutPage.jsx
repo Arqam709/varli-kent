@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import './companyPages.css'
-import { profileField } from '../lib/memberLinks.js'
 import { companyValues } from '../lib/companyProfiles.js'
 import { publicAboutContent, statementFields } from '../lib/aboutContent.js'
 import api from '../lib/api'
@@ -12,7 +11,6 @@ import { C } from '../contexts/ThemeContext'
 
 // The seed rows only identify placeholders. They are filtered before display.
 const DEFAULT_STAT_VALUES = ['10+', '500+', '120+', '50+']
-const DEFAULT_TEAM_NAMES = ['Selin Kaya', 'Mert Demir', 'Lina Öztürk']
 
 const defaultsFor = (copy) => ({
   heroLabel: copy.heroLabel,
@@ -23,10 +21,7 @@ const defaultsFor = (copy) => ({
   missionParagraph1: copy.missionParagraph1,
   missionParagraph2: copy.missionParagraph2,
   missionImage: '',
-  teamLabel: copy.teamLabel,
-  teamHeading: copy.teamHeading,
   stats: DEFAULT_STAT_VALUES.map((value, i) => ({ value, label: copy.stats[i] })),
-  team: DEFAULT_TEAM_NAMES.map((name, i) => ({ name, role: copy.teamRoles[i], avatar: '' })),
 })
 
 const isVideo = (url) => typeof url === 'string' && (url.includes('/video/') || /\.(mp4|mov|webm|avi)(?:[?#]|$)/i.test(url))
@@ -52,9 +47,11 @@ const AboutPage = () => {
   const [about, setAbout] = useState(null)
 
   useEffect(() => {
-    api.get('/about').then(res => {
+    const controller = new AbortController()
+    api.get('/about', { signal: controller.signal, timeout: 45000 }).then(res => {
       if (res.data?.about) setAbout(res.data.about)
-    }).catch(() => {})
+    }).catch(() => {}) // Keep translated site copy when the CMS is unavailable.
+    return () => controller.abort()
   }, [])
 
   const data = { ...defaults, ...about }
@@ -63,7 +60,7 @@ const AboutPage = () => {
     statementFields(data.contentBlocks, language).map(field => [field.key, field.text]),
   ) }
   const loc = (value, fallback = '') => localizedText(value, language, fallback)
-  const { team: sortedTeam, contentBlocks: sortedBlocks } = content
+  const { contentBlocks: sortedBlocks } = content
 
   return (
     <div className="vk-company" style={{ minHeight: '100vh', backgroundColor: C.charcoal }}>
@@ -208,41 +205,6 @@ const AboutPage = () => {
           </div>
         )
       })}
-
-      {/* ── Team — WHITE (light cards, dark text) ─────────────────────────── */}
-      {sortedTeam.length > 0 && (
-        <section className="py-12 md:py-24" style={{ backgroundColor: C.softWhite }}>
-          <div className="container mx-auto px-6">
-            <div className="mb-14 text-center">
-              <p className="text-xs uppercase tracking-[0.4em] font-medium mb-4" style={{ color: C.accent }}>
-                {loc(content.teamLabel, defaults.teamLabel)}
-              </p>
-              <h2 style={{ fontFamily: 'Cinzel, serif', color: C.charcoal }} className="text-4xl font-semibold">
-                {loc(content.teamHeading, defaults.teamHeading)}
-              </h2>
-            </div>
-            <div className={`grid gap-8 ${sortedTeam.length === 1 ? 'max-w-sm mx-auto' : sortedTeam.length === 2 ? 'md:grid-cols-2 max-w-2xl mx-auto' : 'md:grid-cols-3'}`}>
-              {sortedTeam.map((m, i) => (
-                <div key={i} className="rounded-2xl p-8 text-center transition-all" style={{ backgroundColor: '#fff', border: '1px solid rgba(var(--vk-dark-rgb), 0.08)', boxShadow: '0 2px 16px rgba(0,0,0,0.06)' }}>
-                  <div className="mx-auto mb-4 h-24 w-24 overflow-hidden rounded-full" style={{ border: '2px solid rgba(var(--vk-green-rgb), 0.35)' }}>
-                    {m.avatar ? (
-                      <img src={m.avatar} alt="" loading="lazy" className="h-full w-full object-cover" />
-                    ) : (
-                      <span aria-hidden="true" className="grid h-full place-items-center text-3xl" style={{ color: C.marble, background: C.charcoal, fontFamily: 'Cinzel, serif' }}>
-                        {m.name.trim()[0]}
-                      </span>
-                    )}
-                  </div>
-                  <h3 style={{ fontFamily: 'Cinzel, serif', color: C.charcoal }} className="text-lg font-semibold">
-                    {m.name}
-                  </h3>
-                  <p className="mt-1 text-sm font-medium" style={{ color: C.accent }}>{profileField(m, 'role', language, loc(m.role))}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
 
     </div>
   )

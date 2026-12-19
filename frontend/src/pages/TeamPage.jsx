@@ -4,7 +4,8 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { useLanguage } from '../contexts/LanguageContext'
 import { editableText, localizedText } from '../lib/localizedText.js'
 import usePageContent from '../lib/usePageContent'
-import api from '../lib/api'
+import useTeamMembers from '../lib/useTeamMembers.js'
+import { teamWorkLabels } from '../locales/teamWork.js'
 import { C } from '../contexts/ThemeContext'
 import useSeo from '../lib/useSeo'
 import TeamWorkPortfolio, { TeamWorkImageDialog } from '../components/TeamWorkPortfolio'
@@ -243,22 +244,13 @@ export default function TeamPage() {
    * resolve unchanged, which is why no migration is required.
    */
   const loc = (value) => localizedText(value, language)
-  const [members, setMembers] = useState([])
+  const { members, loading, failed, retry } = useTeamMembers()
+  const labels = teamWorkLabels(language)
   const [selected, setSelected] = useState(null)
 
   // Resolved from the live list, so a member that disappears from a refetch
   // closes the modal instead of leaving stale data on screen.
   const selectedMember = selected ? members.find((m) => m._id === selected._id) || null : null
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    api.get('/team')
-      .then(r => setMembers(Array.isArray(r.data?.members)
-        ? r.data.members.filter(m => m && m.visible !== false && m.name?.trim())
-        : []))
-      .catch(() => setMembers([]))
-      .finally(() => setLoading(false))
-  }, [])
 
   return (
     <div className="vk-company" style={{ minHeight: '100vh', backgroundColor: C.charcoal }}>
@@ -301,6 +293,13 @@ export default function TeamPage() {
             <div className="flex justify-center py-24">
               <div className="h-10 w-10 animate-spin rounded-full border-2"
                 style={{ borderColor: C.gold, borderTopColor: 'transparent' }} />
+            </div>
+          ) : failed ? (
+            <div role="alert" className="py-12 text-center" style={{ color: C.charcoal }}>
+              <p>{labels.loadError}</p>
+              <button type="button" onClick={retry} className="mt-4 rounded-full border px-5 py-2 cursor-pointer">
+                {labels.retry}
+              </button>
             </div>
           ) : members.length === 0 ? (
             <p className="vk-team-invitation vk-team-intro">{cms('emptyText', t.teamPage.empty)}</p>

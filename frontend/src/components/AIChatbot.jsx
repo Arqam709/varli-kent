@@ -149,9 +149,14 @@ const formatMessageCount = (count, c = {}) => {
 }
 
 export default function AIChatbot() {
+  const { user, isLoggedIn } = useAuth()
+  // Draft text and delete confirmations must stay with their original owner.
+  return <ChatWidget key={user?._id ?? user?.id ?? user?.email ?? 'guest'} user={user} isLoggedIn={isLoggedIn} />
+}
+
+function ChatWidget({ user, isLoggedIn }) {
   const [input, setInput] = useState('')
   const location = useLocation()
-  const { user, isLoggedIn } = useAuth()
   const { language, t } = useLanguage()
 
   // Frontend-owned chatbot strings only — backend reply text (msg.text,
@@ -246,6 +251,7 @@ export default function AIChatbot() {
     pageKey,
     pageConfig.welcome,
     messages.length,
+    resetChat,
   ])
 
   // Keeps an untouched welcome message following the currently selected
@@ -257,12 +263,12 @@ export default function AIChatbot() {
     if (!userIsLoggedIn || !chatbotAllowed) return
 
     syncWelcomeLanguage(pageKey, pageConfig.welcome)
-  }, [userIsLoggedIn, chatbotAllowed, pageKey, pageConfig.welcome])
+  }, [userIsLoggedIn, chatbotAllowed, pageKey, pageConfig.welcome, syncWelcomeLanguage])
 
   const handleSend = async (quickText) => {
     const text = quickText || input.trim()
 
-    if (!text || loading) return
+    if (!text || loading || transcriptLoading) return
 
     if (!quickText) setInput('')
     await sendMessage(pageKey, text)
@@ -845,7 +851,7 @@ export default function AIChatbot() {
                 <button
                   key={question}
                   onClick={() => handleSend(question)}
-                  disabled={loading}
+                  disabled={loading || transcriptLoading}
                   className="whitespace-nowrap rounded-full px-3 py-2 text-[11px] transition hover:opacity-80 disabled:opacity-50"
                   style={{
                     color: C.textDark,
@@ -874,7 +880,7 @@ export default function AIChatbot() {
                 if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleSend()
               }}
               placeholder={pageConfig.placeholder}
-              disabled={loading}
+              disabled={loading || transcriptLoading}
               dir={isRTL ? 'rtl' : 'ltr'}
               className="min-w-0 flex-1 rounded-full px-4 py-3 text-sm outline-none disabled:opacity-60"
               style={{
@@ -886,7 +892,7 @@ export default function AIChatbot() {
 
             <button
               onClick={() => handleSend()}
-              disabled={loading}
+              disabled={loading || transcriptLoading}
               className="rounded-full px-5 py-3 text-xs font-semibold uppercase tracking-widest transition hover:opacity-90 disabled:opacity-50"
               style={{
                 backgroundColor: C.deepGreen,

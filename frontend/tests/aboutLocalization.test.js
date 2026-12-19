@@ -50,7 +50,9 @@ test('the About page resolves every CMS field with the selected language', async
   assert.ok(page.includes('localizedText(value, language, fallback)'))
 })
 
-test('the admin form still saves the whole document through PUT /about', async () => {
+test('the admin form saves only About changes via PUT /about and links to the permission-gated Team editor', async () => {
   const admin = await readFile(join(here, '..', 'src', 'pages', 'AdminAbout.jsx'), 'utf8')
-  assert.ok(admin.includes("await api.put('/about', form)"))
+  assert.match(admin, /hasPermission\('manage_team'\) && \(\s*<Link to="\/admin\/team"/)
+  assert.doesNotMatch(admin, /form\.team|teamHeading|teamLabel/)
+  assert.ok(admin.includes("await api.put('/about', changes)"))
 })

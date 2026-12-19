@@ -453,7 +453,7 @@ test('7. the helper that passes a server sentence through is used by the agent p
 
 test('7. the public property message form reports failure from the catalogue', async () => {
   const source = await read('pages/PropertyDetailsPage.jsx')
-  assert.match(source, /await api\.post\('\/contact', \{[\s\S]*?\}\)\s*if \(result\?\.success !== true\) throw new Error\(\)\s*toast\.success\(pd\.messageSent\)[\s\S]*?\} catch \{\s*toast\.error\(pd\.messageFailed\)/)
+  assert.match(source, /await api\.post\('\/contact', \{[\s\S]*?\}, contactOptions\)\s*if \(result\?\.success !== true\) throw new Error\(\)\s*toast\.success\(pd\.messageSent\)[\s\S]*?\} catch \(error\) \{\s*toast\.error\(deliveryUncertain\(error\) \? deliveryNotice\(language\) : pd\.messageFailed\)/)
   for (const lang of LANGS) assert.ok(isText(get(lang, 'propertyDetails.messageFailed')), lang)
   for (const lang of OTHERS) assert.notEqual(get(lang, 'propertyDetails.messageFailed'), get('en', 'propertyDetails.messageFailed'), lang)
 })
@@ -572,7 +572,7 @@ test('10. the Settings theme picker shows the translated name, keyed by the them
 })
 
 // ── 11. Sample testimonials on the homepage ────────────────────────────────
-test('11. the carousel uses published reviews and sourced Maps excerpts, never legacy examples', async () => {
+test('11. the carousel uses published reviews and links to Maps for empty states, never legacy examples', async () => {
   const english = translations.en.testimonials.items
   assert.equal(english.length, 3)
 
@@ -630,8 +630,9 @@ test('12. AboutPage builds its defaults from the catalogue and lets the saved re
   assert.match(source, /const data = \{ \.\.\.defaults, \.\.\.about \}/)
   assert.match(source, /if \(res\.data\?\.about\) setAbout\(res\.data\.about\)/)
   assert.doesNotMatch(source, /\bDEFAULT\./, 'no English default object is read')
-  for (const key of ABOUT_TEXT_KEYS) assert.ok(source.includes(`${key}: copy.${key},`), key)
-  assert.ok(source.includes('label: copy.stats[i]') && source.includes('role: copy.teamRoles[i]'))
+  for (const key of ABOUT_TEXT_KEYS.filter(k => !k.startsWith('team'))) assert.ok(source.includes(`${key}: copy.${key},`), key)
+  assert.ok(source.includes('label: copy.stats[i]'))
+  assert.ok(source.includes('<Link to="/team"') && !source.includes('copy.teamRoles'))
 })
 
 // ── 13. Small labels in the shared chrome ──────────────────────────────────

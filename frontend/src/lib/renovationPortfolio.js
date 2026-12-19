@@ -66,14 +66,18 @@ const renovationIdeas = {
   ],
 }
 
-// Only a successful, genuinely empty list can show the concepts. A failed
-// request, or one containing only hidden or invalid media, stays empty.
-export function renovationShowroom(language, records) {
-  if (!Array.isArray(records)) return { images: [] }
-  if (records.length) {
-    const images = records.filter(item => item?.visible !== false && typeof item?.url === 'string' && item.url.trim())
-    return { images }
-  }
+// Empty is a deliberate publishing choice. Never populate a public
+// portfolio with designs when editors remove or hide the final item.
+export function renovationShowroom(records) {
+  const images = Array.isArray(records)
+    ? records.filter(item => item?.visible !== false && typeof item?.url === 'string' && item.url.trim())
+    : []
+  return { images }
+}
+
+// Explicit offline design previews only. The public page and admin
+// translation previews both use the published portfolio exclusively.
+export function renovationConceptPreview(language) {
   const [label, heading, concept, ...copy] = renovationIdeas[language] || renovationIdeas.en
   const examples = renovationConcepts.map((assets, index) => {
     const [title, topic, detailText] = copy[index]

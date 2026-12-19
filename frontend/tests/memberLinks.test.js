@@ -3,6 +3,7 @@ import test from 'node:test'
 import { companyValues, companyPeople, memberInitials } from '../src/lib/companyProfiles.js'
 import { linkedWorkId, projectImageLink, selectedProjects, profileField } from '../src/lib/memberLinks.js'
 import { workProjects } from '../src/lib/workGallery.js'
+import { teamWorkLabels } from '../src/locales/teamWork.js'
 
 const photos = [
   { _id: 'a'.repeat(24), url: 'https://cdn.example/a.webp', title: 'Ev', service: 'interior' },
@@ -49,4 +50,13 @@ test('the public card fills missing preset languages without replacing an editor
   assert.equal(profileField({ ...person, bio: 'Another bio' }, 'bio', 'ja'), 'Another bio')
   assert.equal(profileField({ ...person, bio: { sourceLang: 'tr', tr: person.bio, ja: '変更済み' } }, 'bio', 'ja'), '変更済み')
   assert.equal(profileField({ name: 'Tuna Varlı', role: 'Varlı Kent' }, 'role', 'ja'), '')
+})
+
+test('team document and error prompts are localised for all supported languages, plus legacy Urdu', () => {
+  for (const lang of ['tr', 'en', 'es', 'zh', 'ja', 'de', 'ar', 'ru', 'ur']) {
+    const labels = teamWorkLabels(lang)
+    assert.match(labels.invalidFile, /\b10\b/)
+    assert.ok(labels.loadError && labels.retry && labels.useSuggestion)
+    if (lang !== 'en') assert.notEqual(labels.loadError, teamWorkLabels('en').loadError)
+  }
 })

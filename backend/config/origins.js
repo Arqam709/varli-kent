@@ -1,3 +1,5 @@
+import 'dotenv/config'
+
 // Which browser origins may talk to this backend.
 //
 // ── Why this file exists ────────────────────────────────────────────────
@@ -53,6 +55,28 @@ const extraOrigins = (process.env.EXTRA_CORS_ORIGINS || '')
   .map((origin) => origin.trim())
   .filter(Boolean)
 
+// Preview access is opt-in on the API host. Do not silently grant HTTP
+// access to every existing socket-only origin (including dev machines).
+export function browserOrigins({ FRONTEND_URL, WEB_PREVIEW_ORIGIN }) {
+  const primary = FRONTEND_URL || '*'
+  const candidate = WEB_PREVIEW_ORIGIN?.trim()
+  if (candidate && primary !== '*') {
+    try {
+      const url = new URL(candidate)
+      if (url.protocol === 'https:' && !url.host.includes('*') &&
+          (candidate === url.origin || candidate === url.origin + '/') && url.origin !== primary) {
+        return { http: [primary, url.origin], preview: [url.origin] }
+      }
+    } catch {
+      // Invalid optional configuration must not prevent normal startup.
+    }
+  }
+  return { http: primary, preview: [] }
+}
+
+const configured = browserOrigins(process.env)
+export const HTTP_ORIGINS = configured.http
+
 /**
  * The allowlist, deduplicated.
  *
@@ -63,7 +87,7 @@ const extraOrigins = (process.env.EXTRA_CORS_ORIGINS || '')
  * survives to production unnoticed.
  */
 export const ALLOWED_ORIGINS = [
-  ...new Set([process.env.FRONTEND_URL, ...DEV_ORIGINS, ...extraOrigins].filter(Boolean)),
+  ...new Set([process.env.FRONTEND_URL, ...DEV_ORIGINS, ...extraOrigins, ...configured.preview].filter(Boolean)),
 ]
 
 /**

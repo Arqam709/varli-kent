@@ -1,8 +1,19 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLanguage } from '../contexts/LanguageContext'
 import { teamWorkLabels } from '../locales/teamWork'
 import { C } from '../contexts/ThemeContext'
+import { teamThumbnailSources } from '../lib/teamWorkImages'
+
+function WorkThumbnail({ item, label, onOpen }) {
+  const [attempt, setAttempt] = useState(0)
+  const source = teamThumbnailSources(item)[attempt]
+  if (!source) return null
+  return <button type="button" onClick={() => onOpen(item)} aria-label={label} aria-haspopup="dialog" className="min-w-0 overflow-hidden rounded-lg">
+    <img key={attempt} alt={label} loading="lazy" decoding="async" className="aspect-square w-full object-cover"
+      onError={() => setAttempt(attempt + 1)} {...source} />
+  </button>
+}
 
 export default function TeamWorkPortfolio({ sections, files, onOpen, children }) {
   const { language } = useLanguage()
@@ -13,9 +24,8 @@ export default function TeamWorkPortfolio({ sections, files, onOpen, children })
       {section.title && <h4 className="text-lg font-semibold" style={{ color: C.marble }}>{section.title}</h4>}
       {section.description && <p className="whitespace-pre-line text-sm text-white/75">{section.description}</p>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {section.items.map((item, itemIndex) => <button key={item._id || itemIndex} type="button" onClick={() => onOpen(item)} aria-label={item.title || `${labels.image} ${itemIndex + 1}`} className="min-w-0 overflow-hidden rounded-lg">
-          <img src={item.url} alt={item.title || labels.image} loading="lazy" className="aspect-square w-full object-cover" onError={e => { e.currentTarget.style.display = 'none' }} />
-        </button>)}
+        {section.items.map((item, itemIndex) => <WorkThumbnail key={`${item._id || itemIndex}:${item.cropUrl}:${item.url}`}
+          item={item} label={item.title || `${labels.image} ${itemIndex + 1}`} onOpen={onOpen} />)}
       </div>
       {section.conclusion && <p className="whitespace-pre-line text-sm italic text-white/60">{section.conclusion}</p>}
     </section>)}

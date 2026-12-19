@@ -3,9 +3,9 @@ import { test, expect } from '@playwright/test'
 test.describe('Homepage', () => {
   test('loads and shows hero content', async ({ page }) => {
     await page.goto('/')
-    await expect(page).toHaveTitle(/varlikent|varli/i)
+    await expect(page).toHaveTitle(/varl[ıi]\s*kent/i)
     // Hero section visible
-    const hero = page.locator('section').first()
+    const hero = page.locator('main .vk-home-hero h1')
     await expect(hero).toBeVisible()
   })
 
@@ -57,14 +57,22 @@ test.describe('Homepage', () => {
   })
 
   test('no JS console errors on load', async ({ page }) => {
+    // Keep the test independent of a developer's API and of Google Fonts.
+    await page.route('**/api/**', route => route.fulfill({
+      json: { success: true, fields: {}, sections: {}, properties: [], reviews: [], partners: [], settings: null },
+    }))
+    await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }))
     const errors = []
-    page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
+    page.on('console', msg => {
+      if (msg.type() === 'error' && !/^Failed to preconnect to https:\/\/fonts\.(?:gstatic|googleapis)\.com\//.test(msg.text())) {
+        errors.push(msg.text())
+      }
+    })
     page.on('pageerror', err => errors.push(err.message))
     await page.goto('/')
+    await expect(page.locator('.vk-home-hero h1')).toBeVisible()
     await page.waitForTimeout(2000)
-    // Filter out known non-critical errors (network failures for API in test env)
-    const criticalErrors = errors.filter(e => !e.includes('api') && !e.includes('net::ERR') && !e.includes('fetch'))
-    expect(criticalErrors).toHaveLength(0)
+    expect(errors).toEqual([])
   })
 })
 
@@ -84,7 +92,7 @@ test('a project opens in place and starts a quote for the currently viewed servi
   await page.locator('#services').scrollIntoViewIfNeeded()
   await page.locator('#renewal').scrollIntoViewIfNeeded()
   await page.locator('#projects .vk-more').click()
-  await page.locator('.vk-published summary').click()
+  await expect(page.locator('.vk-published')).toBeVisible()
   const cards = page.locator('#home-work .vk-project')
   await expect(cards).toHaveCount(2)
   await cards.first().click()
@@ -166,4 +174,22 @@ test('example pages work without CMS projects and return to the six open cards',
   await expect(button).toHaveAttribute('aria-expanded', 'true')
   await button.click()
   await expect(cards.first()).toBeHidden()
+})
+
+test('the first viewport avoids unfiltered listing downloads and defers covers until scrolling', async ({ page }) => {
+  const requests = []
+  await page.route('**/api/**', route => {
+    requests.push(new URL(route.request().url()).pathname)
+    return route.fulfill({ json: { success: true, fields: {}, sections: {}, properties: [], reviews: [], partners: [], settings: null } })
+  })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await expect(page.locator('.vk-pick')).toHaveCount(6)
+  await expect(page.locator('.vk-pick img')).toHaveCount(0)
+  await page.locator('.vk-pick').first().scrollIntoViewIfNeeded()
+  await expect(page.locator('.vk-pick img')).toHaveCount(6)
+  await expect.poll(() => page.locator('.vk-pick img').first().evaluate(img => img.naturalWidth)).toBeGreaterThan(0)
+  expect(requests).toContain('/api/properties')
+  expect(requests).not.toContain('/api/properties/sale')
+  expect(requests).not.toContain('/api/properties/rent')
 })

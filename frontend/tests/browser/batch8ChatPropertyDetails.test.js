@@ -15,7 +15,7 @@ let server, browser, base
 const screenshots = join(tmpdir(), 'varlikent-batch8-visuals')
 const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div id="root"></div><script type="module">
 import React from 'react'; import {createRoot} from 'react-dom/client'; import {MemoryRouter,Routes,Route,useParams,useNavigate} from 'react-router-dom';
-import {LanguageProvider} from '/src/contexts/LanguageContext.jsx'; import {AuthProvider} from '/src/contexts/AuthContext.jsx'; import {ThemeProvider} from '/src/contexts/ThemeContext.jsx';
+import {LanguageProvider} from '/src/contexts/LanguageContext.jsx'; import {AuthProvider,useAuth} from '/src/contexts/AuthContext.jsx'; import {ThemeProvider} from '/src/contexts/ThemeContext.jsx';
 import {FavouritesProvider} from '/src/contexts/FavouritesContext.jsx'; import {ChatProvider} from '/src/contexts/ChatContext.jsx';
 import AIChatbot from '/src/components/AIChatbot.jsx'; import PropertyDetailsPage from '/src/pages/PropertyDetailsPage.jsx'; import '/src/index.css';
 import {ToastContainer} from 'react-toastify';
@@ -23,7 +23,7 @@ import ContactPage from '/src/pages/ContactPage.jsx';
 import RenewalPage from '/src/pages/RenewalPage.jsx';
 const e=React.createElement, q=new URLSearchParams(location.search), chat=q.get('mode')==='chat';
 function Detail(){const {id}=useParams();return e('p',null,'Detail route '+id)}
-function Nav(){window.batch8Navigate=useNavigate();return e(ToastContainer)}
+function Nav(){window.batch8Navigate=useNavigate();window.switchAccount=useAuth().loginWithToken;return e(ToastContainer)}
 const routes=chat
   ? e(Routes,null,e(Route,{path:'/properties',element:e('p',null,'Listings fixture')}),e(Route,{path:'/properties/:id',element:e(Detail)}),
       e(Route,{path:'/contact',element:e(ContactPage)}),
@@ -209,6 +209,53 @@ test('chat error state keeps the conversation usable', async (t) => {
   await expect(panel(page).getByText(/could not connect to the property database/)).toBeVisible()
   await expect(panel(page).locator('input')).toBeEnabled()
   await expect(panel(page).getByText('anything in Besiktas', { exact: true })).toBeVisible()
+  state.chatFail = false
+  await panel(page).locator('input').fill('Find a villa')
+  await panel(page).locator('input').press('Enter')
+  await expect(panel(page).getByText('Second Flat', { exact: true })).toBeVisible()
+  assert.doesNotMatch(JSON.stringify(state.calls.filter(call => call.path === '/chat').at(-1).data.history), /Besiktas|could not connect/i)
+})
+
+test('a new conversation releases a pending send and rejects its late answer', async t => {
+  const { page, state, errors } = await setup(t)
+  await toggle(page).click({ timeout: 90000 })
+  state.chatDelay = 2500
+  const input = panel(page).locator('input')
+  await input.fill('old request')
+  await input.press('Enter')
+  await expect.poll(() => state.calls.some(call => call.path === '/chat')).toBe(true)
+  await panel(page).getByRole('button', { name: translations.en.chatbot.aria.startNewConversation }).click()
+  await expect(input).toBeEnabled({ timeout: 1200 })
+  state.chatDelay = 0
+  await input.fill('new request')
+  await input.press('Enter')
+  await expect(panel(page).getByText('Second Flat', { exact: true })).toBeVisible()
+  assert.doesNotMatch(JSON.stringify(state.calls.filter(call => call.path === '/chat').at(-1).data.history), /old request/)
+  assert.deepEqual(errors, [])
+})
+
+test('switching account discards drafts, search filters and saved chat identifiers', async t => {
+  const { page, state, errors } = await setup(t)
+  await toggle(page).click({ timeout: 90000 })
+  const input = panel(page).locator('input')
+  await input.fill('First account request')
+  await input.press('Enter')
+  await expect(panel(page).getByText('Fixture Flat', { exact: true })).toBeVisible()
+  await input.fill('Private draft')
+  await page.evaluate(() => window.switchAccount({ _id: 'buyer-2', role: 'user' }, 'fixture-token-2'))
+  await expect(panel(page)).toBeHidden()
+  await toggle(page).press('Enter')
+  await expect(input).toHaveValue('')
+  await expect(panel(page)).not.toContainText('First account request')
+  await input.fill('second account')
+  await input.press('Enter')
+  await expect(panel(page).getByText('Second Flat', { exact: true })).toBeVisible()
+  const post = state.calls.filter(call => call.path === '/chat').at(-1).data
+  assert.equal(post.conversationId, null)
+  assert.deepEqual(post.shownPropertyIds, [])
+  assert.deepEqual(post.currentFilters, {})
+  assert.doesNotMatch(JSON.stringify(post.history), /First account|Private draft/)
+  assert.deepEqual(errors, [])
 })
 
 test('chat history and deletion work without runtime errors', async (t) => {

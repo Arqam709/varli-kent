@@ -1,9 +1,12 @@
-import { createContext, useContext, useState, useRef } from 'react'
+import { createContext, useContext, useState, useRef, useLayoutEffect, useCallback } from 'react'
 import api from '../lib/api'
 import { publicChatPages, serverPageKey } from '../lib/chatPages.js'
 import { useLanguage } from './LanguageContext'
+import { useAuth } from './AuthContext'
 
 const ChatContext = createContext(null)
+const HISTORY_TIMEOUT = 30000
+const CHAT_TIMEOUT = 60000
 
 const normalizePageKey = (pageKey) => {
   if (!pageKey) return 'properties'
@@ -94,6 +97,9 @@ const mapSavedMessage = (message) => {
 
 export const ChatProvider = ({ children }) => {
   const { language, t } = useLanguage()
+  const { user } = useAuth()
+  const account = user?._id ?? user?.id ?? user?.email ?? null
+  const [owner, setOwner] = useState(account)
 
   const [open, setOpen] = useState(false)
   const [chats, setChats] = useState({})
@@ -132,6 +138,49 @@ export const ChatProvider = ({ children }) => {
   // chat in the meantime and this response is stale — its id/messages must
   // not be applied.
   const conversationGenerationRef = useRef(0)
+  const sessionRef = useRef(null)
+  const sendRef = useRef(null)
+
+  // The provider survives SPA logouts. Cancel work for the departing
+  // account and discard even late responses on a shared device.
+  useLayoutEffect(() => {
+    const controller = new AbortController()
+    sessionRef.current = controller
+    return () => {
+      conversationGenerationRef.current += 1
+      conversationsRequestRef.current += 1
+      selectedConversationKeyRef.current = null
+      sendRef.current?.abort()
+      controller.abort()
+    }
+  }, [account])
+
+  // Clear before children render under a new account, without remounting
+  // the router or the rest of the app on login.
+  if (account !== owner) {
+    setOwner(account)
+    setOpen(false)
+    setChats({})
+    setFiltersByPage({})
+    setLoading(false)
+    setSelectedConversationId(null)
+    setConversations([])
+    setConversationsPagination(null)
+    setConversationsError(false)
+    setConversationsLoading(false)
+    setConversationsLoadingMore(false)
+    setTranscriptError(false)
+    setTranscriptLoading(false)
+  }
+
+  const resetPendingWork = () => {
+    sendRef.current?.abort()
+    setLoading(false)
+    setTranscriptLoading(false)
+    setTranscriptError(false)
+  }
+
+  const historyOptions = () => ({ timeout: HISTORY_TIMEOUT, signal: sessionRef.current?.signal })
 
   const openChat = () => setOpen(true)
   const closeChat = () => setOpen(false)
@@ -142,7 +191,7 @@ export const ChatProvider = ({ children }) => {
     return chats[key] || []
   }
 
-  const resetChat = (pageKey, welcomeMessage) => {
+  const resetChat = useCallback((pageKey, welcomeMessage) => {
     const key = normalizePageKey(pageKey)
 
     setChats((prev) => ({
@@ -160,7 +209,7 @@ export const ChatProvider = ({ children }) => {
       ...prev,
       [key]: {},
     }))
-  }
+  }, [])
 
   // Keeps the welcome message following the currently selected website
   // language. Deliberately narrow: only replaces the text of an untouched
@@ -168,7 +217,7 @@ export const ChatProvider = ({ children }) => {
   // Never touches filtersByPage, selectedConversationId, or
   // conversationGenerationRef — a real conversation (anything beyond the
   // single isWelcome message) is left completely alone.
-  const syncWelcomeLanguage = (pageKey, welcomeMessage) => {
+  const syncWelcomeLanguage = useCallback((pageKey, welcomeMessage) => {
     const key = normalizePageKey(pageKey)
 
     setChats((prev) => {
@@ -193,7 +242,7 @@ export const ChatProvider = ({ children }) => {
         ],
       }
     })
-  }
+  }, [])
 
   // Deliberate "New Chat" action — clears the local session and detaches it
   // from any backend conversation. shownPropertyIds/lastShownProperties need
@@ -202,6 +251,7 @@ export const ChatProvider = ({ children }) => {
   // messages to just the welcome message already clears them for free.
   const startNewConversation = (pageKey, welcomeMessage) => {
     conversationGenerationRef.current += 1
+    resetPendingWork()
     setSelectedConversationId(null)
     selectedConversationKeyRef.current = null
     resetChat(pageKey, welcomeMessage)
@@ -221,17 +271,18 @@ export const ChatProvider = ({ children }) => {
   const loadConversations = async ({ page = 1, append = false } = {}) => {
     const requestGeneration = ++conversationsRequestRef.current
 
-    if (append) setConversationsLoadingMore(true)
-    else setConversationsLoading(true)
+    setConversationsLoadingMore(append)
+    setConversationsLoading(!append)
     setConversationsError(false)
 
     try {
-      const res = await api.get('/chat/conversations', { params: { page } })
+      const res = await api.get('/chat/conversations', { params: { page }, ...historyOptions() })
 
       // A newer request has since been issued; this response is stale.
       if (conversationsRequestRef.current !== requestGeneration) return { success: false }
 
-      const incoming = res.data.conversations || []
+      const incoming = res.data?.conversations
+      if (!Array.isArray(incoming)) throw new Error('Invalid history response')
 
       setConversations((prev) => {
         if (!append) return incoming
@@ -281,6 +332,7 @@ export const ChatProvider = ({ children }) => {
     const key = selectedConversationKeyRef.current
 
     conversationGenerationRef.current += 1
+    resetPendingWork()
     setSelectedConversationId(null)
     selectedConversationKeyRef.current = null
 
@@ -307,7 +359,9 @@ export const ChatProvider = ({ children }) => {
    */
   const deleteConversation = async (conversationId) => {
     try {
-      await api.delete(`/chat/conversations/${conversationId}`)
+      const options = historyOptions()
+      await api.delete(`/chat/conversations/${conversationId}`, options)
+      if (options.signal?.aborted) return { success: false }
 
       setConversations((prev) => prev.filter((c) => c._id !== conversationId))
 
@@ -336,7 +390,9 @@ export const ChatProvider = ({ children }) => {
    */
   const deleteAllConversations = async () => {
     try {
-      const res = await api.delete('/chat/conversations')
+      const options = historyOptions()
+      const res = await api.delete('/chat/conversations', options)
+      if (options.signal?.aborted) return { success: false }
 
       setConversations([])
       setConversationsPagination(null)
@@ -369,17 +425,19 @@ export const ChatProvider = ({ children }) => {
     const key = normalizePageKey(pageKey)
 
     conversationGenerationRef.current += 1
+    resetPendingWork()
     const requestGeneration = conversationGenerationRef.current
 
     setTranscriptLoading(true)
     setTranscriptError(false)
 
     try {
-      const res = await api.get(`/chat/conversations/${conversationId}`)
+      const res = await api.get(`/chat/conversations/${conversationId}`, historyOptions())
 
       if (conversationGenerationRef.current !== requestGeneration) return { success: false }
 
-      const mappedMessages = (res.data.messages || []).map(mapSavedMessage)
+      if (!Array.isArray(res.data?.messages)) throw new Error('Invalid transcript response')
+      const mappedMessages = res.data.messages.map(mapSavedMessage)
 
       setChats((prev) => ({ ...prev, [key]: mappedMessages }))
       setFiltersByPage((prev) => ({ ...prev, [key]: {} }))
@@ -403,7 +461,7 @@ export const ChatProvider = ({ children }) => {
     const key = serverPageKey(bucket)
     const messageText = text?.trim()
 
-    if (!messageText || loading) return
+    if (!messageText || loading || transcriptLoading) return
     if (!isPropertyPage(bucket) && !publicChatPages.includes(bucket)) return
 
     const previousMessages = chats[bucket] || []
@@ -428,6 +486,8 @@ export const ChatProvider = ({ children }) => {
       [bucket]: updatedMessages,
     }))
 
+    const controller = new AbortController()
+    sendRef.current = controller
     setLoading(true)
 
     // Captured before the request goes out, not re-read afterward: the
@@ -469,7 +529,7 @@ export const ChatProvider = ({ children }) => {
         lastShownProperties,
         conversationId: requestConversationId,
         language,
-      })
+      }, { timeout: CHAT_TIMEOUT, signal: controller.signal })
 
       if (conversationGenerationRef.current !== requestGeneration) {
         // The user pressed "New" while this request was in flight — discard
@@ -478,14 +538,18 @@ export const ChatProvider = ({ children }) => {
         return
       }
 
-      if (plan && (!res.data.reply || res.data.properties?.length || res.data.parsed?.intentType === 'property_search')) {
+      if (res.data?.success === false || typeof res.data?.reply !== 'string' || !res.data.reply.trim()
+        || (res.data.properties != null && !Array.isArray(res.data.properties))) {
+        throw new Error('Invalid chat response')
+      }
+      if (plan && (res.data.properties?.length || res.data.parsed?.intentType === 'property_search')) {
         return showGuide()
       }
 
       const assistantMessage = {
         ...(plan && { topic: plan.topic, to: plan.to, label: plan.label }),
         role: 'assistant',
-        text: res.data.reply || t.chatbot.pages.contact.welcome,
+        text: res.data.reply,
         properties: res.data.properties || [],
         parsed: res.data.parsed || null,
         exactMatch: res.data.exactMatch,
@@ -514,8 +578,8 @@ export const ChatProvider = ({ children }) => {
 
       if (plan) return showGuide()
       const status = err.response?.status
-      const errorText = !isPropertyPage(bucket)
-        ? t.chatbot.transcript.error
+      const errorText = !isPropertyPage(bucket) || language !== 'en'
+        ? `${t.chatbot.transcript.error} ${t.chatbot.actions.retry}`
         : status === 400 || status === 404
           ? 'Something went wrong with this conversation. Please try again or start a new chat.'
           : 'Sorry, I could not connect to the property database right now. Please try again.'
@@ -523,14 +587,18 @@ export const ChatProvider = ({ children }) => {
       const errorMessage = {
         role: 'assistant',
         text: errorText,
+        localOnly: true,
       }
 
       setChats((prev) => ({
         ...prev,
-        [bucket]: [...(prev[bucket] || []), errorMessage],
+        [bucket]: [...previousMessages, { ...userMessage, localOnly: true }, errorMessage],
       }))
     } finally {
-      setLoading(false)
+      if (conversationGenerationRef.current === requestGeneration) {
+        sendRef.current = null
+        setLoading(false)
+      }
     }
   }
 

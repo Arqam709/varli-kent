@@ -1,3 +1,4 @@
+import { contactOptions, deliveryUncertain, deliveryNotice } from '../lib/contactDelivery.js'
 import { useState, useEffect, useMemo } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { toast } from 'react-toastify'
@@ -246,12 +247,12 @@ const PropertyDetailsPage = () => {
         phone: values.phone,
         interestType: property?.listingType === 'Rent' ? 'Renting' : 'Buying',
         message: `${property.title}\n${listingUrl}\n\n${values.message}`,
-      })
+      }, contactOptions)
       if (result?.success !== true) throw new Error()
       toast.success(pd.messageSent)
       form.reset()
-    } catch {
-      toast.error(pd.messageFailed)
+    } catch (error) {
+      toast.error(deliveryUncertain(error) ? deliveryNotice(language) : pd.messageFailed)
     } finally {
       setSending(false)
     }

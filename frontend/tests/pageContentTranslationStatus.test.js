@@ -15,7 +15,6 @@ import { dirname, join } from 'node:path'
 
 import translations, { visitorCodes } from '../src/locales/publicCatalog.js'
 import { buildingGuide } from '../src/lib/architectureBuild.js'
-import { renovationShowroom } from '../src/lib/renovationPortfolio.js'
 import { studioPage } from '../src/lib/interiorStudio.js'
 import { homeExamples } from '../src/lib/homeExamples.js'
 import { enquiryCopy } from '../src/lib/enquiry.js'
@@ -103,10 +102,8 @@ test('map: service wording follows the studio and building guides in each langua
     const work = studioPage(t.renovationPage, lang, 'renovation')
     assert.equal(catalogueText('interior-design', 'stylesFilterHint', lang), rooms.stylesFilterHint)
     assert.equal(catalogueText('renovation', 'transformLabel', lang), work.transformLabel)
-    const gallery = renovationShowroom(lang, [])
-    assert.equal(catalogueText('renovation', 'showroomLabel', lang, { conceptGallery: true }), gallery.label)
-    assert.equal(catalogueText('renovation', 'showroomHeading', lang, { conceptGallery: true }), gallery.heading)
-    assert.equal(catalogueText('renovation', 'showroomHeading', lang, { conceptGallery: false }), work.showroomHeading)
+    assert.equal(catalogueText('renovation', 'showroomLabel', lang), work.showroomLabel)
+    assert.equal(catalogueText('renovation', 'showroomHeading', lang), work.showroomHeading)
     for (let i = 0; i < 4; i++) {
       for (const [column, key] of ['title', 'desc'].entries()) {
         const field = 'service' + (i + 1) + (column ? 'Desc' : 'Title')
@@ -174,9 +171,6 @@ test('map: it agrees with the fallback each page actually passes to cms()', asyn
       ...Object.fromEntries(['properties', 'years', 'clients', 'districts'].map((name, i) => [
         'statsLabel' + (i + 1), ["cms('statsLabel" + (i + 1) + "', metrics[" + i + "]?.label || '')", 'stats.' + name],
       ])),
-    } : pageKey === 'renovation' ? {
-      showroomLabel: ["cms('showroomLabel', gallery.label || p.showroomLabel)", 'renovationPage.showroomLabel'],
-      showroomHeading: ["cms('showroomHeading', gallery.heading || p.showroomHeading)", 'renovationPage.showroomHeading'],
     } : pageKey === 'construction' ? {
       viewerDesc: ["cms('viewerDesc', guide.intro)", 'constructionPage.viewerDesc'],
       progressLabel: ["cms('progressLabel', p.progressLabel)", 'constructionPage.progressLabel'],

@@ -25,23 +25,26 @@ test('admin statement changes preserve normal content, ordering and translations
   assert.equal(setStatement(after, 'invalid', 'Bad input', 'tr'), after)
 })
 
-test('team titles default only for the exact old record, edited content wins', () => {
+test('legacy titles, saved translations and cleared bios take precedence over suggestions', () => {
   const owner = { name: 'Deniz Arda Varlı', role: 'Owner' }
-  assert.equal(profileField(owner, 'role', 'tr'), 'Founder · Broker')
-  assert.match(profileField(owner, 'bio', 'tr'), /[İi]nşaat teknikeri/)
+  assert.equal(profileField(owner, 'role', 'tr'), 'Owner')
+  assert.equal(profileField(owner, 'bio', 'tr'), '')
+  const role = { sourceLang: 'en', en: 'Owner', tr: 'Sahibi' }
+  assert.equal(profileField({ ...owner, role }, 'role', 'tr'), 'Sahibi')
+  assert.equal(profileField({ ...owner, bio: { sourceLang: 'en', en: '', tr: '' } }, 'bio', 'tr'), '')
   assert.equal(profileField({ ...owner, role: 'Yönetici' }, 'role', 'tr'), 'Yönetici')
   assert.equal(profileField({ ...owner, bio: 'Panel' }, 'bio', 'tr'), 'Panel')
   assert.equal(profileField({ ...owner, name: 'Someone else' }, 'role', 'tr'), 'Owner')
-  assert.equal(profileField({ name: 'Tuna Varlı', role: 'Architectural Consultant' }, 'role', 'tr'), '')
+  assert.equal(profileField({ name: 'Tuna Varlı', role: 'Architectural Consultant' }, 'role', 'tr'), 'Architectural Consultant')
+  assert.equal(profileField({ name: 'Hasan Bakırtaş', role: { en: 'Renovation', tr: 'Yenileme' } }, 'role', 'tr'), 'Yenileme')
 })
 
-test('old duplicate roster is omitted until an editor supplies a real portrait or custom heading', () => {
+test('the About page always delegates profiles to Team, even after edits to old headings and portraits', () => {
   const team = companyPeople('tr').map(({ name, role }) => ({ name, role, avatar: '' }))
-  team[0].avatar = 'https://example.test/varlikent/eurlf9m4touodnwxkm3g.jpg'
-  assert.deepEqual(publicAboutContent({ team }, defaults).team, [])
-  assert.equal(publicAboutContent({ team, teamHeading: 'People' }, defaults).team[0].avatar, '')
   team[0].avatar = 'portrait.webp'
-  assert.deepEqual(publicAboutContent({ team }, defaults).team, team)
+  const page = publicAboutContent({ team, teamHeading: 'People' }, defaults)
+  assert.ok(!Object.hasOwn(page, 'team') && !Object.hasOwn(page, 'teamHeading'))
+  assert.equal(team[0].avatar, 'portrait.webp')
 })
 
 test('eight localised company pages keep stats from the panel only', () => {

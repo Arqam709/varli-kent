@@ -198,7 +198,7 @@ test('4. ContactPage translates the form and checks delivery on the existing con
   for (const key of ['viewOnMaps', 'officeHours', 'weekdays', 'saturday', 'sunday', 'closed', 'responseNotice', 'messageSent', 'messageFailed', 'nameLabel', 'messageLabel', 'emailPlaceholder']) {
     assert.match(source, new RegExp(`\\bc\\.${key}\\b`), `c.${key}`)
   }
-  assert.match(source, /await api\.post\('\/contact', payload\)/)
+  assert.match(source, /await api\.post\('\/contact', payload, contactOptions\)/)
   assert.match(source, /interestType: selection\.value/)
   assert.match(source, /if \(result\?\.success !== true\) throw new Error\(\)\s*setSubmitted\(true\)/)
 })

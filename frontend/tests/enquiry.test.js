@@ -34,7 +34,7 @@ test('homepage buttons open a dialog with the intended interest', async () => {
   assert.ok(src.includes('<HomeQuote requested={requested}'))
   assert.ok(dialog.includes("renewal ? 'construction'"))
   assert.ok(dialog.includes('interestType: selection.value'))
-  assert.ok(dialog.includes("api.post('/contact', payload)"))
+  assert.ok(dialog.includes("api.post('/contact', payload, contactOptions)"))
 })
 
 test('a disabled, missing or invalid interest never becomes a submitted option', () => {
@@ -57,4 +57,14 @@ test('quote and preview copy covers every supported language', () => {
     assert.equal(heading.length, 3)
     assert.ok([...heading, hint, message, clients, sample].every(text => text.trim()))
   }
+})
+
+test('contact delivery is bounded, distinguishes lost acknowledgements and keeps the normal validation path', async () => {
+  const { contactOptions, deliveryUncertain, deliveryNotice } = await import('../src/lib/contactDelivery.js')
+  assert.deepEqual(contactOptions, { timeout: 60000 })
+  for (const code of ['ECONNABORTED', 'ETIMEDOUT', 'ERR_NETWORK']) assert.ok(deliveryUncertain({ code }))
+  for (const status of [502, 503, 504]) assert.ok(deliveryUncertain({ response: { status } }))
+  assert.equal(deliveryUncertain({ response: { status: 400 } }), false)
+  assert.equal(deliveryUncertain(new Error()), false)
+  assert.equal(new Set('tr en de es ar ru ja zh ur'.split(' ').map(deliveryNotice)).size, 9)
 })

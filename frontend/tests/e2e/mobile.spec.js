@@ -23,7 +23,12 @@ test.describe('Mobile Viewport', () => {
   test('properties page works on mobile', async ({ page }) => {
     await page.setViewportSize(MOBILE)
     await page.goto('/properties')
-    await expect(page.getByRole('button', { name: /search/i }).first()).toBeVisible()
+    const filters = page.locator('.vpb-filter-trigger')
+    await expect(filters).toBeVisible()
+    await filters.click()
+    await expect(page.locator('dialog #mobile-district')).toBeVisible()
+    await page.locator('dialog .vpb-action').click()
+    await expect(page.locator('dialog #mobile-district')).toBeHidden()
   })
 
   test('contact page works on mobile', async ({ page }) => {

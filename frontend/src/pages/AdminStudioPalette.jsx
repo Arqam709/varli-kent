@@ -84,30 +84,36 @@ export default function AdminStudioPalette() {
   const [wallFinishes, setWallFinishes] = useState(initial.wallFinishes)
   const [floorFinishes, setFloorFinishes] = useState(initial.floorFinishes)
   const [loadedSnapshot, setLoadedSnapshot] = useState(snapshot(initial))
-  const [loading, setLoading] = useState(true)
+  const [loadState, setLoadState] = useState('loading')
+  const [attempt, setAttempt] = useState(0)
   const [saving, setSaving] = useState(false)
   const [resetting, setResetting] = useState(false)
   const [uploadingIndex, setUploadingIndex] = useState(null)
 
   const palette = useMemo(() => ({ materials, wallFinishes, floorFinishes }), [floorFinishes, materials, wallFinishes])
-  const dirty = snapshot(palette) !== loadedSnapshot
+  const dirty = loadState === 'ready' && snapshot(palette) !== loadedSnapshot
+  const busy = saving || resetting || uploadingIndex !== null
+  const canWrite = canAccess && loadState === 'ready' && !busy
   const pages = [
     { key: 'renovation', label: sp.renovationStudio || 'Renovation Studio' },
     { key: 'interior-design', label: sp.interiorDesign || 'Interior Design' },
   ]
 
   useEffect(() => {
-    if (!canAccess) {
-      setLoading(false)
-      return undefined
-    }
-    let active = true
-    setLoading(true)
-    api.get(`/studio-palette/${activePage}`)
+    if (!canAccess) return
+    const controller = new AbortController()
+    api.get(`/studio-palette/${activePage}`, { signal: controller.signal, timeout: 15000 })
       .then(response => {
-        if (!active) return
+        if (controller.signal.aborted) return
         const defaults = cloneDefaults()
         const stored = response.data?.palette
+        // The API returns null for a new palette. Saved palettes can have
+        // individual groups missing, but a failed GET must never seed edits.
+        if (response.data?.success !== true || (stored !== null && (
+          stored?.pageKey !== activePage ||
+          !Object.keys(LIMITS).some(key => stored[key] !== undefined) ||
+          validatePalette({ ...defaults, ...stored })
+        ))) throw new Error('Invalid palette response')
         const next = stored ? {
           materials: normalizeMaterials(stored.materials),
           wallFinishes: normalizeFinishes(stored.wallFinishes, defaults.wallFinishes),
@@ -117,31 +123,26 @@ export default function AdminStudioPalette() {
         setWallFinishes(next.wallFinishes)
         setFloorFinishes(next.floorFinishes)
         setLoadedSnapshot(snapshot(next))
+        setLoadState('ready')
       })
       .catch(() => {
-        if (!active) return
-        const defaults = cloneDefaults()
-        setMaterials(defaults.materials)
-        setWallFinishes(defaults.wallFinishes)
-        setFloorFinishes(defaults.floorFinishes)
-        setLoadedSnapshot(snapshot(defaults))
-        toast.error(sp.loadFailed || 'Could not load the saved palette. Local defaults are shown.')
+        if (!controller.signal.aborted) setLoadState('failed')
       })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [activePage, canAccess, sp.loadFailed])
+    return () => controller.abort()
+  }, [activePage, canAccess, attempt])
 
   const updateMaterial = (index, change) => setMaterials(items => items.map((item, itemIndex) => itemIndex === index ? { ...item, ...change } : item))
   const updateFinish = (setter, index, change) => setter(items => items.map((item, itemIndex) => itemIndex === index ? { ...item, ...change } : item))
 
   const selectPage = pageKey => {
-    if (pageKey === activePage) return
+    if (busy || pageKey === activePage) return
     if (dirty && !window.confirm(sp.discardConfirm || 'Discard unsaved changes and switch palettes?')) return
+    setLoadState('loading')
     setActivePage(pageKey)
   }
 
   const handleSave = async () => {
-    if (saving || resetting) return
+    if (!canWrite || !dirty) return
     const validationError = validatePalette(palette)
     if (validationError) {
       toast.error(sp.invalidPalette || 'Please correct the palette data before saving.')
@@ -172,7 +173,7 @@ export default function AdminStudioPalette() {
   }
 
   const handleReset = async () => {
-    if (saving || resetting || !window.confirm(sp.resetConfirm || 'Reset this palette to its original defaults?')) return
+    if (!canWrite || !window.confirm(sp.resetConfirm || 'Reset this palette to its original defaults?')) return
     setResetting(true)
     try {
       await api.delete(`/studio-palette/${activePage}`)
@@ -235,16 +236,24 @@ export default function AdminStudioPalette() {
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div><h1 className="text-2xl font-bold text-[#202a36]" style={{ fontFamily: 'Cinzel, serif' }}>{sp.title || 'Studio Color Palettes'}</h1><p className="mt-1 text-sm text-slate-500">{sp.subtitle || 'Edit Renovation and Interior Design studio colors.'}</p></div>
           <div className="flex gap-3">
-            <button type="button" disabled={saving || resetting || loading} onClick={handleReset} className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-100 disabled:opacity-50">{resetting ? (sp.resetting || 'Resetting…') : (sp.resetDefaults || 'Reset to Defaults')}</button>
-            <button type="button" disabled={saving || resetting || loading || !dirty} onClick={handleSave} className="rounded-xl bg-[#4b6741] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3d5535] disabled:opacity-50">{saving ? (sp.saving || 'Saving…') : (sp.saveChanges || 'Save Changes')}</button>
+            <button type="button" disabled={!canWrite} onClick={handleReset} className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-100 disabled:opacity-50">{resetting ? (sp.resetting || 'Resetting…') : (sp.resetDefaults || 'Reset to Defaults')}</button>
+            <button type="button" disabled={!canWrite || !dirty} onClick={handleSave} className="rounded-xl bg-[#4b6741] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3d5535] disabled:opacity-50">{saving ? (sp.saving || 'Saving…') : (sp.saveChanges || 'Save Changes')}</button>
           </div>
         </header>
 
         <div className="flex flex-wrap gap-2" role="tablist" aria-label={sp.title || 'Studio palettes'}>
-          {pages.map(page => <button key={page.key} type="button" role="tab" aria-selected={activePage === page.key} onClick={() => selectPage(page.key)} className={`rounded-full px-5 py-2 text-sm font-semibold transition ${activePage === page.key ? 'bg-[#202a36] text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>{page.label}</button>)}
+          {pages.map(page => <button key={page.key} type="button" role="tab" disabled={busy} aria-selected={activePage === page.key} onClick={() => selectPage(page.key)} className={`rounded-full px-5 py-2 text-sm font-semibold transition ${activePage === page.key ? 'bg-[#202a36] text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>{page.label}</button>)}
         </div>
 
-        {loading ? <div className="flex justify-center py-10" role="status" aria-label={sp.loading || 'Loading'}><div className="h-10 w-10 animate-spin rounded-full border-4 border-[#4b6741] border-t-transparent" /></div> : (
+        {loadState === 'failed' ? (
+          <div role="alert" className="rounded-xl bg-white p-6 text-slate-700">
+            <p>{t.errorBoundary.sectionFailed.replace('{section}', sp.title)}</p>
+            <button type="button" className="mt-3 font-semibold text-[#4b6741] underline"
+              onClick={() => { setLoadState('loading'); setAttempt(n => n + 1) }}>
+              {t.errorBoundary.retry}
+            </button>
+          </div>
+        ) : loadState === 'loading' ? <div className="flex justify-center py-10" role="status" aria-label={sp.loading || 'Loading'}><div className="h-10 w-10 animate-spin rounded-full border-4 border-[#4b6741] border-t-transparent" /></div> : (
           <>
             <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-lg font-semibold text-[#202a36]" style={{ fontFamily: 'Cinzel, serif' }}>{sp.materials || 'Materials'}</h2><button type="button" disabled={materials.length >= LIMITS.materials} onClick={() => setMaterials(current => [...current, { name: sp.newMaterial || 'New Material', color: '#cccccc', image: '' }])} className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">{sp.addMaterial || '+ Add Material'}</button></div>

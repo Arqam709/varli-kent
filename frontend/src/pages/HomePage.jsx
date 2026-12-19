@@ -1,4 +1,4 @@
-import { reviewCards } from '../lib/mapReviews.js'
+import { mapsReviewLabel, reviewCards } from '../lib/mapReviews.js'
 import { companyStats } from '../lib/aboutContent.js'
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useLocation, useNavigationType, useNavigate, Link } from 'react-router-dom'
@@ -424,12 +424,13 @@ function HomeLanding({ examples, content }) {
   useEffect(() => {
     if (!loadingPage) return installHomeMotion(homeRef.current)
   }, [loadingPage, language, withFigures])
-  const { marker, projects } = useHomeProjects(!loadingPage && isSectionVisible('projects'), settings)
+  const { marker, near, projects } = useHomeProjects(!loadingPage && isSectionVisible('projects'), settings)
   const showAll = location.hash === '#home-work'
 
   const [featured,  setFeatured]  = useState([])
-  const [saleCount, setSaleCount] = useState(null)
-  const [rentCount, setRentCount] = useState(null)
+  const [listingCounts, setListingCounts] = useState(null)
+  const saleCount = listingCounts?.sale
+  const rentCount = listingCounts?.rent
   const [loading,   setLoading]   = useState(true)
   const [publishedReviews, setReviews] = useState(null)
   const reviews = useMemo(() => reviewCards(publishedReviews, language), [publishedReviews, language])
@@ -457,13 +458,17 @@ function HomeLanding({ examples, content }) {
     const read = (path, apply, onError) => api.get(path, { signal, timeout: 10000 })
       .then(({ data }) => { if (!signal.aborted) apply(data) })
       .catch(() => { if (!signal.aborted) onError?.() })
-    read('/properties?featured=true&limit=6', data => setFeatured(data.properties || []))
-      .finally(() => { if (!signal.aborted) setLoading(false) })
-    read('/properties/sale', data => setSaleCount(data.count ?? null))
-    read('/properties/rent', data => setRentCount(data.count ?? null))
+    read('/properties?featured=true&limit=6', data => {
+      if (data?.success === false || !Array.isArray(data?.properties)) return
+      setFeatured(data.properties)
+      // Never download the complete sale and rent catalogues just to count them.
+      // Show totals only if the server supplies them alongside the featured list.
+      const counts = data.listingCounts
+      if ([counts?.sale, counts?.rent].every(value => Number.isSafeInteger(value) && value >= 0)) {
+        setListingCounts(counts)
+      }
+    }).finally(() => { if (!signal.aborted) setLoading(false) })
     read('/about', data => setAboutStats(data.about))
-    // A reviews outage omits panel records, but the independent Maps
-    // excerpts are still available when the testimonials section is on.
     const reviewRequest = read('/reviews', data => {
       setReviews(data?.success !== false && Array.isArray(data?.reviews) ? data.reviews : [])
     }, () => setReviews([]))
@@ -476,7 +481,9 @@ function HomeLanding({ examples, content }) {
 
   const hasPartners = isSectionVisible('partners') && partners.length > 0
   const hasReviews = isSectionVisible('testimonials') && reviews.length > 0
-  const hasProof = hasPartners || hasReviews
+  const mapsLabel = isSectionVisible('testimonials') && publishedReviews !== null && !hasReviews
+    ? mapsReviewLabel(contacts.map, language) : ''
+  const hasProof = hasPartners || hasReviews || Boolean(mapsLabel)
   const showReferenceRequest = location.hash === '#references' && proofReady && !hasProof
 
   // A same-page Home link does not change the pathname. Preserve native Back behaviour.
@@ -559,7 +566,7 @@ function HomeLanding({ examples, content }) {
           </div>
         )}
 
-        {(hasProof || showReferenceRequest) && (
+        {!loadingPage && (hasProof || showReferenceRequest) && (
           <div id="references" tabIndex={-1}>
             {/* ── PARTNERS AND TESTIMONIALS ── */}
             {hasProof && (
@@ -587,34 +594,41 @@ function HomeLanding({ examples, content }) {
                     </HomeRail>
                   </section>
                 )}
-                {hasReviews && (
+                {(hasReviews || mapsLabel) && (
                   <section id="reviews" data-tone={bandFor('testimonials')} aria-label={t.accessibility?.testimonialsSection}
                     style={{ backgroundColor: bg('testimonials'), color: fg('testimonials') }}>
                     <p className="vk-kicker">{cms('testimonialsLabel', t.testimonials.label)}</p>
                     <h2>{cms('testimonialsHeading', t.testimonials.heading)}</h2>
-                    <HomeRail>
-                      {reviews.map((item, i) => (
-                        <article key={item._id || i} className="vk-feedback">
-                          {Number(item.rating) > 0 && (
-                            <div className="vk-stars" role="img" aria-label={Math.min(5, Number(item.rating)) + ' / 5'}>
-                              {'★'.repeat(Math.min(5, Number(item.rating)))}
+                    {hasReviews ? (
+                      <HomeRail>
+                        {reviews.map((item, i) => (
+                          <article key={item._id || i} className="vk-feedback">
+                            {Number(item.rating) > 0 && (
+                              <div className="vk-stars" role="img" aria-label={Math.min(5, Number(item.rating)) + ' / 5'}>
+                                {'★'.repeat(Math.min(5, Number(item.rating)))}
+                              </div>
+                            )}
+                            <blockquote lang={item.textLanguage} dir="auto" cite={item.sourceUrl}>“{item.text}”</blockquote>
+                            <div className="vk-author">
+                              {item.avatar && <img src={item.avatar} alt="" loading="lazy" onError={e => { e.currentTarget.hidden = true }} />}
+                              <div>
+                                <strong dir="auto">{item.name}</strong>
+                                {item.sourceUrl ? (
+                                  <a href={item.sourceUrl} className="vk-review-source" target="_blank" rel="noopener noreferrer">
+                                    {item.sourceLabel} <span aria-hidden="true">↗</span>
+                                  </a>
+                                ) : (item.role || item.title) && <small dir="auto">{item.role || item.title}</small>}
+                              </div>
                             </div>
-                          )}
-                          <blockquote lang={item.textLanguage} dir="auto" cite={item.sourceUrl}>“{item.text}”</blockquote>
-                          <div className="vk-author">
-                            {item.avatar && <img src={item.avatar} alt="" loading="lazy" onError={e => { e.currentTarget.hidden = true }} />}
-                            <div>
-                              <strong dir="auto">{item.name}</strong>
-                              {item.sourceUrl ? (
-                                <a href={item.sourceUrl} className="vk-review-source" target="_blank" rel="noopener noreferrer">
-                                  {item.sourceLabel} <span aria-hidden="true">↗</span>
-                                </a>
-                              ) : (item.role || item.title) && <small dir="auto">{item.role || item.title}</small>}
-                            </div>
-                          </div>
-                        </article>
-                      ))}
-                    </HomeRail>
+                          </article>
+                        ))}
+                      </HomeRail>
+                    ) : (
+                      <a href={contacts.map} className="vk-text-link" style={{ alignSelf: 'center', marginBlock: 'auto' }}
+                        target="_blank" rel="noopener noreferrer">
+                        {mapsLabel} <span aria-hidden="true">↗</span>
+                      </a>
+                    )}
                   </section>
                 )}
               </div>
@@ -685,9 +699,8 @@ function HomeLanding({ examples, content }) {
         </section>
 
         {/* ── FEATURED PROJECTS ── */}
-        <div ref={marker} aria-hidden="true" />
         {isSectionVisible('projects') && (
-          <section id="projects" tabIndex={-1} aria-labelledby="vk-highlights-heading" style={{ backgroundColor: bg('projects'), color: fg('projects') }}>
+          <section ref={marker} id="projects" tabIndex={-1} aria-labelledby="vk-highlights-heading" style={{ backgroundColor: bg('projects'), color: fg('projects') }}>
             <div className="vk-wrap">
               <div className="vk-focus-head">
                 <p className="vk-kicker">{t.highlights.label}</p>
@@ -698,7 +711,7 @@ function HomeLanding({ examples, content }) {
                   <button type="button" className="vk-pick" key={item.intent} aria-haspopup="dialog"
                     onClick={() => setSelectedWork(item.url)}>
                     <span aria-hidden="true" className="vk-cover-frame" data-tile={item.tile}>
-                      <img src={item.cover} alt="" decoding="async" loading="lazy" />
+                      {(near || showAll) && <img src={item.cover} alt="" decoding="async" loading="lazy" />}
                     </span>
                     <span className="vk-pick-name">{item.title}</span>
                     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -722,7 +735,7 @@ function HomeLanding({ examples, content }) {
                   {examples.items.map((item, tile) => (
                     <Link key={item.id} className="vk-case" to={'/#calisma/' + item.id}>
                       <span className="vk-cover-frame" data-tile={tile} aria-hidden="true">
-                        <img src="/images/projectCovers.webp" alt="" loading="lazy" decoding="async" />
+                        {showAll && <img src="/images/projectCovers.webp" alt="" loading="lazy" decoding="async" />}
                       </span>
                       <div>
                         <p>{t.services.items[item.service].label}</p>
@@ -734,7 +747,7 @@ function HomeLanding({ examples, content }) {
                     </Link>
                   ))}
                 </div>}
-                {projects.length > 0 && <div className="vk-published">
+                {showAll && projects.length > 0 && <div className="vk-published">
                   <p>{cms('projectsSubtitle', t.projects.subtitle)}</p>
                   <div className="vk-work" data-layout={projects.length < 3 ? 'short' : 'all'}>
                     {projects.map(item => {

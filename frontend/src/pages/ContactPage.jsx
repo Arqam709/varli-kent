@@ -1,8 +1,9 @@
+import { contactOptions, deliveryUncertain, deliveryNotice } from '../lib/contactDelivery.js'
 import BusinessIdentity from '../components/BusinessIdentity'
 import { Link, useSearchParams } from 'react-router-dom'
 import { enquiryCopy, initialInterest } from '../lib/enquiry'
 import { useEffect, useRef, useState } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion as Motion, useReducedMotion } from 'framer-motion'
 import { toast } from 'react-toastify'
 import api from '../lib/api'
 import { homeContacts } from '../lib/homeShowcase.js'
@@ -108,12 +109,12 @@ function ContactContent({ requested }) {
     }
     setLoading(true)
     try {
-      const { data: result } = await api.post('/contact', payload)
+      const { data: result } = await api.post('/contact', payload, contactOptions)
       if (result?.success !== true) throw new Error()
       setSubmitted(true)
       toast.success(c.messageSent)
-    } catch {
-      toast.error(c.messageFailed)
+    } catch (error) {
+      toast.error(deliveryUncertain(error) ? deliveryNotice(language) : c.messageFailed)
     } finally {
       setLoading(false)
     }
@@ -129,16 +130,16 @@ function ContactContent({ requested }) {
       <div className="vk-company-intro relative overflow-hidden" data-quote={isQuote || undefined} style={{ backgroundColor: C.charcoal }}>
         <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse 90% 55% at 50% 0%, rgba(var(--vk-green-rgb), 0.22) 0%, transparent 65%)' }} />
         <div className="relative z-10 mx-auto max-w-7xl px-6 text-center">
-        <motion.p initial={initial} animate="show" variants={fadeUp(0)}
+        <Motion.p initial={initial} animate="show" variants={fadeUp(0)}
           style={{ color: C.gold }} className="vk-company-label">
           {cms('heroLabel', c.label || 'Get in Touch')}
-        </motion.p>
-        <motion.h1 initial={initial} animate="show" variants={fadeUp(0.07)}>
+        </Motion.p>
+        <Motion.h1 initial={initial} animate="show" variants={fadeUp(0.07)}>
           {isQuote ? t.constructionPage.ctaPrimary : cms('heroHeading', c.heading || 'Contact VarliKent')}
-        </motion.h1>
-        <motion.p initial={initial} animate="show" variants={fadeUp(0.14)} className="vk-company-lede">
+        </Motion.h1>
+        <Motion.p initial={initial} animate="show" variants={fadeUp(0.14)} className="vk-company-lede">
           {isQuote ? copy.hint : cms('heroSubtitle', c.subtitle)}
-        </motion.p>
+        </Motion.p>
         <a className="vk-contact-jump" href={isQuote ? '#contact-office' : '#contact-form'}>
           {isQuote ? cms('officeLocationLabel', c.officeLocation) : c.formHeading} <span aria-hidden="true">↓</span>
         </a>
@@ -152,7 +153,7 @@ function ContactContent({ requested }) {
         <div className="vk-contact-grid">
 
           {/* Left — contact info */}
-          <motion.div id="contact-office" tabIndex={-1} initial={initial} whileInView="show" viewport={vp} variants={fromLeft} className="vk-contact-office">
+          <Motion.div id="contact-office" tabIndex={-1} initial={initial} whileInView="show" viewport={vp} variants={fromLeft} className="vk-contact-office">
 
             {/* Address */}
             {address && <div className="rounded-2xl p-6" style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
@@ -232,10 +233,10 @@ function ContactContent({ requested }) {
               </dl>
             </div>
             <BusinessIdentity compact />
-          </motion.div>
+          </Motion.div>
 
           {/* Right — form */}
-          <motion.div id="contact-form" tabIndex={-1} initial={initial} whileInView="show" viewport={vp} variants={fromRight} className={isQuote ? 'vk-contact-form vk-contact-first' : 'vk-contact-form'}>
+          <Motion.div id="contact-form" tabIndex={-1} initial={initial} whileInView="show" viewport={vp} variants={fromRight} className={isQuote ? 'vk-contact-form vk-contact-first' : 'vk-contact-form'}>
             {submitted ? (
               <div role="status" className="rounded-2xl p-6 sm:p-12 text-center" style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(75,103,65,0.3)' }}>
                 <svg className="mx-auto h-16 w-16" style={{ color: C.accent }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -297,7 +298,7 @@ function ContactContent({ requested }) {
                 </button>
               </form>
             )}
-          </motion.div>
+          </Motion.div>
         </div>
       </div>
     </div>

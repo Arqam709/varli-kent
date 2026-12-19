@@ -1,6 +1,6 @@
 import { reviewTranslations } from './reviewTranslations.js'
 
-// A hand-picked snapshot, checked on 18 December 2026. The links are to
+// Citation lookup only, checked on 18 December 2026. The links are to
 // individual reviews on the Gürpınar profile. Keep each excerpt paired with
 // its translations. No profile photos, live counts or aggregate rating.
 const excerpts = [
@@ -30,26 +30,44 @@ const captions = {
   ur: 'ترجمہ شدہ اقتباس · Google Maps پر پڑھیں',
 }
 
-const normalize = text => text.toLocaleLowerCase('tr').replace(/[\p{P}\p{S}\s]+/gu, ' ').trim()
+const mapsLabels = {
+  tr: 'Google Haritalar’da yorumları inceleyin',
+  en: 'Read reviews on Google Maps',
+  de: 'Rezensionen auf Google Maps lesen',
+  ar: 'اقرأ المراجعات على خرائط Google',
+  es: 'Ver reseñas en Google Maps',
+  ru: 'Читать отзывы на Google Картах',
+  zh: '在 Google 地图上查看评价',
+  ja: 'Google マップでクチコミを見る',
+  ur: 'Google Maps پر جائزے پڑھیں',
+}
 
-// The CMS owns its own entries. Do not relabel them as Maps reviews, or
-// re-insert an excerpt that already appears in a full published comment.
+export function mapsReviewLabel(map, language) {
+  // The contact link can also point at another mapping service.
+  if (!/^https:\/\/(?:maps\.app\.goo\.gl\/|maps\.google\.com\/|(?:www\.)?google\.com\/maps(?:[/?]|$))/i.test(map)) return ''
+  return mapsLabels[language] || mapsLabels.en
+}
+
+// Only the panel can publish a card. Keep its order and identity. An exact,
+// approved excerpt retains its translation and citation until an editor
+// changes it. Never substitute a different person's words or a partial match.
 export function reviewCards(published, language) {
   if (!Array.isArray(published)) return []
-  const originals = published.filter(r => r?.visible !== false && typeof r?.text === 'string' && r.text.trim())
-  const seen = originals.map(r => normalize(r.text))
-  const cards = []
-  excerpts.forEach(([id, name, rating, text]) => {
-    const translation = reviewTranslations[language]?.[id]
-    if (seen.some(stored => stored.includes(normalize(text)) ||
-        (translation && stored.includes(normalize(translation))))) return
-    cards.push({
-      _id: 'maps-' + id, name, rating, text: translation || text,
-      sourceUrl: 'https://maps.app.goo.gl/' + id,
-      sourceLabel: translation ? captions[language] : captions.tr,
-      textLanguage: translation ? language : 'tr',
+  return published
+    .filter(r => r?.visible !== false && typeof r?.text === 'string' && r.text.trim())
+    .map(({ _id, name, rating, text, role, title, avatar }) => {
+      const card = { _id, name, rating, text, role, title, avatar }
+      const match = excerpts.find(([, author, stars, quote]) => (
+        name === author && rating === stars && text === quote
+      ))
+      if (!match) return card
+      const [id] = match
+      const translation = reviewTranslations[language]?.[id]
+      return {
+        ...card, text: translation || text,
+        sourceUrl: 'https://maps.app.goo.gl/' + id,
+        sourceLabel: translation ? captions[language] : captions.tr,
+        textLanguage: translation ? language : 'tr',
+      }
     })
-  })
-  return cards.concat(originals.map(({ _id, name, rating, text, role, title, avatar }) =>
-    ({ _id, name, rating, text, role, title, avatar })))
 }

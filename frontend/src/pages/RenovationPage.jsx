@@ -163,7 +163,7 @@ export default function RenovationPage() {
     if (!showroomEnabled) return
     const controller = new AbortController()
     const { signal } = controller
-    api.get('/showroom/renovation', { signal })
+    api.get('/showroom/renovation', { signal, timeout: 10000 })
       .then(({ data }) => {
         if (signal.aborted) return
         setRecords(data?.success === false ? null : data?.images)
@@ -172,10 +172,9 @@ export default function RenovationPage() {
     return () => controller.abort()
   }, [showroomEnabled])
 
-  const gallery = useMemo(() => renovationShowroom(language, records), [language, records])
-  const { images } = gallery
+  const { images } = useMemo(() => renovationShowroom(records), [records])
   const hasGallery = !loading && showroomEnabled && images.length > 0
-  const galleryHeading = cms('showroomHeading', gallery.heading || p.showroomHeading)
+  const galleryHeading = cms('showroomHeading', p.showroomHeading)
   const studioLink = isSectionVisible('studio') && (
     <a href="#renovation-studio" className={hasGallery ? 'vi-text-link' : 'vi-button vi-secondary'}>
       {cms('heroCtaSecondary', p.ctaSecondary)}<span aria-hidden="true">↓</span>
@@ -211,12 +210,12 @@ export default function RenovationPage() {
           <div className="vi-wrap">
             <div className="vi-heading">
               <div>
-                <p className="vi-label">{cms('showroomLabel', gallery.label || p.showroomLabel)}</p>
+                <p className="vi-label">{cms('showroomLabel', p.showroomLabel)}</p>
                 <h2>{galleryHeading}</h2>
               </div>
               {studioLink}
             </div>
-            <div className="vi-gallery" dir="ltr" data-total={gallery.examples?.length || images.length}>
+            <div className="vi-gallery" dir="ltr" data-total={images.length}>
               <WorkGallery service="renovation" images={images} dark={bandFor('showroom') === 'dark'} />
             </div>
           </div>

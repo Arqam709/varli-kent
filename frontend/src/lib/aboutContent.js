@@ -1,4 +1,4 @@
-import { companyPeople, companyValues } from './companyProfiles.js'
+import { companyValues } from './companyProfiles.js'
 import { editableText, localizedText } from './localizedText.js'
 
 // GET /about can return an auto-created document. Match individual original
@@ -11,8 +11,6 @@ const seedCopy = {
   missionHeading: 'A refined approach to luxury real estate.',
   missionParagraph1: "We bring together market insight, local expertise, and exceptional service to help buyers and sellers make confident, premium decisions across Istanbul's most desirable neighborhoods.",
   missionParagraph2: "Founded with a passion for Istanbul's unique architectural heritage and its exciting modern developments, Varlikent has been a trusted partner for international investors, expatriates, and local families seeking their ideal property.",
-  teamLabel: 'Our Team',
-  teamHeading: 'Meet Our Experts',
 }
 
 export function isAboutDefault(key, value) {
@@ -54,29 +52,46 @@ export function setStatement(blocks, key, text, language) {
     const order = blocks.reduce((max, row) => Math.max(max, Number(row.order) || 0), -1) + 1
     return [...blocks, { _id, heading: label, paragraphs: [text], imagePosition: 'none', image: '', order }]
   }
-  return blocks.map((block, i) => i === index ? { ...block, paragraphs: [text, ...block.paragraphs.slice(1)] } : block)
+  return blocks.map((block, i) => i === index ? { ...block, paragraphs: [text, ...(block.paragraphs || []).slice(1)] } : block)
 }
 
 const seedLabels = ['Years Experience', 'Properties Listed', 'Happy Clients', 'Districts Covered']
-const seedRoles = ['Senior Agent', 'Investment Advisor', 'Rental Specialist']
 
 const rows = (items) => Array.isArray(items)
   ? items.filter(item => item && item.visible !== false).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
   : []
 
-// The old About page mirrors the original team with copies of a single
-// grey profile icon. The dedicated /team page has the current full roster.
-// Only match these exact old images. A new portrait remains editor-controlled.
-const blankPortraits = new Set([
-  'eurlf9m4touodnwxkm3g.jpg', 'udyrup8frcnvoqnswf2p.jpg', 'xikmiecdrirmedtjxicg.jpg',
-  'igbxjjxwpsru2xt5jued.jpg', 's0g1po2qxgl0z8v50rzu.jpg',
-])
-const blankAvatar = src => typeof src === 'string' && blankPortraits.has(src.split('/').pop())
+// PUT /about assigns only submitted keys. Never send the old mirrored roster
+// or ask the provider to retranslate unrelated fields. Retain localized objects
+// inside edited lists until the editor actually changes their source text.
+const editorKeys = [...Object.keys(seedCopy), 'missionImage', 'stats', 'contentBlocks']
+
+export function aboutEditorFields(record) {
+  if (!record || typeof record !== 'object' || !editorKeys.some(key => Object.hasOwn(record, key))) {
+    throw new Error('Invalid About response')
+  }
+  const fields = Object.fromEntries(editorKeys.map(key => [key, record[key] ?? '']))
+  for (const key of ['stats', 'contentBlocks']) {
+    const items = record[key] ?? []
+    if (!Array.isArray(items) || items.some(item => !item || typeof item !== 'object')) {
+      throw new Error('Invalid About list')
+    }
+    fields[key] = items
+  }
+  if (typeof fields.missionImage !== 'string' || fields.contentBlocks.some(item => item.paragraphs != null && !Array.isArray(item.paragraphs))) {
+    throw new Error('Invalid About text')
+  }
+  return fields
+}
+
+export function aboutChanges(original, edited) {
+  return Object.fromEntries(editorKeys.filter(key => edited[key] !== original[key]).map(key => [key, edited[key]]))
+}
 
 export function publicAboutContent(data, defaults) {
-  const result = { ...data }
+  const result = { missionImage: data.missionImage }
   for (const key of Object.keys(seedCopy)) {
-    if (isAboutDefault(key, data[key])) result[key] = defaults[key]
+    result[key] = isAboutDefault(key, data[key]) ? defaults[key] : data[key]
   }
 
   result.stats = rows(data.stats).filter(item => {
@@ -85,19 +100,6 @@ export function publicAboutContent(data, defaults) {
     return value && label && !defaults.stats.some((sample, i) =>
       value === sample.value && (label === seedLabels[i] || label === sample.label))
   })
-  result.team = rows(data.team).filter(member => {
-    const name = typeof member.name === 'string' && member.name.trim()
-    const role = editableText(member.role).trim()
-    return name && (member.avatar || !defaults.team.some((sample, i) =>
-      name === sample.name && (role === seedRoles[i] || role === sample.role)))
-  })
-  const people = companyPeople('tr')
-  const isLegacyMirror = result.team.length === people.length &&
-    people.every(person => result.team.some(row => row.name === person.name)) &&
-    result.team.some(row => blankAvatar(row.avatar)) &&
-    result.team.every(row => !row.avatar || blankAvatar(row.avatar)) &&
-    isAboutDefault('teamHeading', data.teamHeading) && isAboutDefault('teamLabel', data.teamLabel)
-  result.team = isLegacyMirror ? [] : result.team.map(row => blankAvatar(row.avatar) ? { ...row, avatar: '' } : row)
   result.contentBlocks = rows(data.contentBlocks).filter(block => !isStatement(block))
   return result
 }
@@ -108,7 +110,7 @@ const officeLabels = {
   'YILLIK DENEYİM': 0, 'LİSTELENEN MÜLK': 1, 'MUTLU MÜŞTERİ': 2, 'HİZMET VERİLEN BÖLGE': 3,
 }
 export function companyStats(about, language, labels) {
-  const defaults = { stats: ['10+', '500+', '120+', '50+'].map((value, i) => ({ value, label: labels[i] })), team: [] }
+  const defaults = { stats: ['10+', '500+', '120+', '50+'].map((value, i) => ({ value, label: labels[i] })) }
   return publicAboutContent({stats: about?.stats}, defaults).stats.map(row => {
     const source = editableText(row.label).trim()
     const index = officeLabels[source]

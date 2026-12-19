@@ -78,6 +78,7 @@ const App = ({ ready }) => (
           <Route path="/properties" element={<PublicLayout><PropertiesPage /></PublicLayout>} />
           <Route path="/properties/:id" element={<PublicLayout><PropertyDetailsPage /></PublicLayout>} />
           <Route path="/buy" element={<Navigate to="/properties?listingType=Sale" replace />} />
+          <Route path="/sale" element={<Navigate to="/properties?listingType=Sale" replace />} />
           <Route path="/rent" element={<Navigate to="/properties?listingType=Rent" replace />} />
           <Route path="/team" element={<PublicLayout><TeamPage /></PublicLayout>} />
           <Route path="/about" element={<PublicLayout><AboutPage /></PublicLayout>} />

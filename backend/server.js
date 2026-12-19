@@ -4,7 +4,7 @@ import cors from 'cors'
 import dotenv from 'dotenv'
 import { Server } from 'socket.io'
 import connectDB from './config/db.js'
-import { ALLOWED_ORIGINS } from './config/origins.js'
+import { ALLOWED_ORIGINS, HTTP_ORIGINS } from './config/origins.js'
 import { reportProtectedOwnerConfig } from './config/protectedOwners.js'
 import { registerRealtime } from './realtime/socket.js'
 import authRoutes from './routes/auth.js'
@@ -51,7 +51,7 @@ const app = express()
 app.use(
   cors({
     credentials: true,
-    origin: process.env.FRONTEND_URL || '*',
+    origin: HTTP_ORIGINS,
   })
 )
 app.use(express.json())

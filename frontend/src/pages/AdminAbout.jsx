@@ -1,18 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
+import { Link } from 'react-router-dom'
+import { useAuth } from '../contexts/AuthContext'
 import api from '../lib/api'
-import { isAboutDefault, isStatement, setStatement, statementFields } from '../lib/aboutContent.js'
+import { aboutChanges, aboutEditorFields, isAboutDefault, isStatement, setStatement, statementFields } from '../lib/aboutContent.js'
 import AdminLayout from '../components/AdminLayout'
 import { useLanguage } from '../contexts/LanguageContext'
-import { localizedText } from '../lib/localizedText'
+import { editableText } from '../lib/localizedText'
 import { nextOrder, orderInputValue } from '../lib/displayOrder'
-
-const editable = (value) => {
-  if (typeof value === 'string') return value
-  if (!value || typeof value !== 'object') return ''
-  // The admin's own words first, then English, then anything usable.
-  const source = typeof value.sourceLang === 'string' ? value.sourceLang : ''
-  return localizedText(value, source || 'en')
-}
 
 const UPLOAD_HINT = 'JPG, PNG, WEBP, GIF — max 10 MB · MP4, MOV, WEBM — max 100 MB'
 
@@ -75,10 +69,10 @@ function UploadField({ label, value, onChange, hint = UPLOAD_HINT }) {
 }
 
 const emptyBlock = { heading: '', paragraphs: [''], image: '', imagePosition: 'right', order: 0 }
-const emptyMember = { name: '', role: '', avatar: '', order: 0 }
 const emptyStat = { value: '', label: '', order: 0 }
 
 const AdminAbout = () => {
+  const { hasPermission } = useAuth()
   const { t, language } = useLanguage()
   const p = t.adminPages?.about || {}
   const c = t.adminPages?.common || {}
@@ -87,41 +81,27 @@ const AdminAbout = () => {
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
 
+  const [original, setOriginal] = useState(null)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+
   useEffect(() => {
-    api.get('/about').then(res => {
-      const a = res.data.about
-      setForm({
-        heroLabel: editable(a.heroLabel),
-        heroHeading: editable(a.heroHeading),
-        heroSubtext: editable(a.heroSubtext),
-        missionLabel: editable(a.missionLabel),
-        missionHeading: editable(a.missionHeading),
-        missionParagraph1: editable(a.missionParagraph1),
-        missionParagraph2: editable(a.missionParagraph2),
-        missionImage: a.missionImage || '',
-        teamLabel: editable(a.teamLabel),
-        teamHeading: editable(a.teamHeading),
-        stats: a.stats?.length
-          ? a.stats.map(st => ({ ...st, label: editable(st.label) }))
-          : [],
-        team: a.team?.length
-          ? a.team.map(m => ({ ...m, role: editable(m.role) }))
-          : [],
-        contentBlocks: a.contentBlocks?.length
-          ? a.contentBlocks.map(b => ({
-              ...b,
-              heading: editable(b.heading),
-              paragraphs: (b.paragraphs || []).map(editable),
-            }))
-          : [],
-      })
-    }).catch(() => setError('Failed to load about content'))
-  }, [])
+    const controller = new AbortController()
+    api.get('/about', { signal: controller.signal, timeout: 45000 }).then(res => {
+      if (controller.signal.aborted) return
+      const snapshot = aboutEditorFields(res.data.about)
+      setOriginal(snapshot)
+      setForm(snapshot)
+    }).catch(() => {
+      if (!controller.signal.aborted) setLoadFailed(true)
+    })
+    return () => controller.abort()
+  }, [attempt])
 
   const set = (key, val) => setForm(f => ({ ...f, [key]: val }))
 
   const setList = (listKey, idx, field, val) => setForm(f => {
-    const arr = [...f[listKey]] //it copies the team array 
+    const arr = [...f[listKey]]
     arr[idx] = { ...arr[idx], [field]: val }
     return { ...f, [listKey]: arr }
   })
@@ -138,14 +118,14 @@ const AdminAbout = () => {
 
   const setBlockParagraph = (bi, pi, val) => setForm(f => {
     const blocks = [...f.contentBlocks]
-    const paras = [...blocks[bi].paragraphs]
+    const paras = [...(blocks[bi].paragraphs || [])]
     paras[pi] = val
     blocks[bi] = { ...blocks[bi], paragraphs: paras }
     return { ...f, contentBlocks: blocks }
   })
   const addParagraph = (bi) => setForm(f => {
     const blocks = [...f.contentBlocks]
-    blocks[bi] = { ...blocks[bi], paragraphs: [...blocks[bi].paragraphs, ''] }
+    blocks[bi] = { ...blocks[bi], paragraphs: [...(blocks[bi].paragraphs || []), ''] }
     return { ...f, contentBlocks: blocks }
   })
   const removeParagraph = (bi, pi) => setForm(f => {
@@ -166,17 +146,23 @@ const AdminAbout = () => {
         }} />
     </label>
   )
-  const editableField = key => isAboutDefault(key, form[key]) ? '' : form[key]
+  const editableField = key => isAboutDefault(key, form[key]) ? '' : editableText(form[key])
 
+  const changes = form ? aboutChanges(original, form) : {}
+  const canSave = !saving && Object.keys(changes).length > 0
   const handleSave = async (e) => {
     e.preventDefault()
+    if (!canSave) return
     setSaving(true); setError(''); setSaved(false)
     try {
-      await api.put('/about', form)
+      const res = await api.put('/about', changes)
+      const snapshot = aboutEditorFields(res.data.about)
+      setOriginal(snapshot)
+      setForm(snapshot)
       setSaved(true)
       setTimeout(() => setSaved(false), 3000)
     } catch (err) {
-      setError(err.response?.data?.message || 'Save failed')
+      setError(err.response?.data?.message || c.saveFailed || 'Save failed')
     } finally {
       setSaving(false)
     }
@@ -184,19 +170,28 @@ const AdminAbout = () => {
 
   if (!form) return (
     <AdminLayout>
-      <div className="text-sm text-slate-400 py-12 text-center">{p.loading || 'Loading content…'}</div>
+      {loadFailed ? (
+        <div className="py-12 text-center">
+          <p role="alert" className="text-red-700">{t.errorBoundary.sectionFailed.replace('{section}', p.title || t.nav.about)}</p>
+          <button type="button" className="mt-4 rounded-lg bg-[#4b6741] px-4 py-2 text-white"
+            onClick={() => { setLoadFailed(false); setAttempt(n => n + 1) }}>
+            {t.errorBoundary.retry}
+          </button>
+        </div>
+      ) : <div role="status" className="text-sm text-slate-400 py-12 text-center">{p.loading || 'Loading content…'}</div>}
     </AdminLayout>
   )
 
   return (
     <AdminLayout>
-      <form onSubmit={handleSave} className="space-y-6">
+      <form onSubmit={handleSave}>
+        <fieldset disabled={saving} className="min-w-0 space-y-6">
         <div className="flex items-center justify-between">
           <div>
             <h1 style={{ fontFamily: 'Cinzel, serif' }} className="text-2xl font-bold text-[#202a36]">{p.title || 'About Page'}</h1>
             <p className="mt-1 text-sm text-slate-500">{p.subtitle || 'Edit the content shown on the public About page'}</p>
           </div>
-          <button type="submit" disabled={saving}
+          <button type="submit" disabled={!canSave}
             className="flex items-center gap-2 rounded-xl bg-[#4b6741] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3d5535] transition disabled:opacity-60 cursor-pointer">
             {saving ? (c.saving || 'Saving…') : saved ? '✓ Saved!' : (p.saveChanges || 'Save Changes')}
           </button>
@@ -263,7 +258,7 @@ const AdminAbout = () => {
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div className="sm:col-span-2">
                     <label className={labelCls}>{p.heading || 'Heading'}</label>
-                    <input className={inputCls} value={block.heading} onChange={e => setList('contentBlocks', bi, 'heading', e.target.value)} placeholder="Section heading" />
+                    <input className={inputCls} value={editableText(block.heading)} onChange={e => setList('contentBlocks', bi, 'heading', e.target.value)} placeholder="Section heading" />
                   </div>
                   <div>
                     <label className={labelCls}>{p.imagePosition || 'Image Position'}</label>
@@ -277,9 +272,9 @@ const AdminAbout = () => {
                 <div>
                   <label className={labelCls}>{p.paragraphs || 'Paragraphs'}</label>
                   <div className="space-y-2">
-                    {block.paragraphs.map((para, pi) => (
+                    {(block.paragraphs || []).map((para, pi) => (
                       <div key={pi} className="flex gap-2 items-start">
-                        <textarea className={inputCls} rows={2} value={para} onChange={e => setBlockParagraph(bi, pi, e.target.value)} placeholder={`Paragraph ${pi + 1}`} />
+                        <textarea className={inputCls} rows={2} value={editableText(para)} onChange={e => setBlockParagraph(bi, pi, e.target.value)} placeholder={`Paragraph ${pi + 1}`} />
                         {block.paragraphs.length > 1 && (
                           <button type="button" onClick={() => removeParagraph(bi, pi)} className="mt-1 shrink-0 text-red-400 hover:text-red-600 cursor-pointer">
                             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
@@ -305,12 +300,12 @@ const AdminAbout = () => {
           </button>
         </Section>
 
-        <Section title={p.statsSection || 'Stats'}>
+        <Section title={t.nav.home + ' · ' + (p.statsSection || 'Stats')}>
           <div className="space-y-3">
             {form.stats.map((s, i) => (
               <div key={i} className="flex gap-3 items-center">
                 <input className={inputCls} placeholder={p.valueLabel || 'Value e.g. 10+'} value={s.value} onChange={e => setList('stats', i, 'value', e.target.value)} />
-                <input className={inputCls} placeholder="Label e.g. Years Experience" value={s.label} onChange={e => setList('stats', i, 'label', e.target.value)} />
+                <input className={inputCls} placeholder="Label e.g. Years Experience" value={editableText(s.label)} onChange={e => setList('stats', i, 'label', e.target.value)} />
                 <input type="number" className="w-20 rounded-lg border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#4b6741] bg-white" placeholder={p.orderLabel || 'Order'} value={s.order} onChange={e => setList('stats', i, 'order', orderInputValue(e.target.value))} min={0} />
                 <button type="button" onClick={() => removeItem('stats', i)} className="shrink-0 text-red-400 hover:text-red-600 cursor-pointer">
                   <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
@@ -321,53 +316,19 @@ const AdminAbout = () => {
           <button type="button" onClick={() => addItem('stats', emptyStat)} className="text-sm text-[#4b6741] hover:underline font-medium cursor-pointer">{p.addStat || '+ Add Stat'}</button>
         </Section>
 
-        <Section title={p.teamSection || 'Team Members'}>
-          <div className="grid gap-4 sm:grid-cols-2 mb-4">
-            <div>
-              <label className={labelCls}>{p.sectionLabel || 'Section Label'}</label>
-              <input className={inputCls} placeholder={t.aboutPage.teamLabel} value={editableField('teamLabel')} onChange={e => set('teamLabel', e.target.value)} />
-            </div>
-            <div>
-              <label className={labelCls}>{p.sectionHeading || 'Section Heading'}</label>
-              <input className={inputCls} placeholder={t.aboutPage.teamHeading} value={editableField('teamHeading')} onChange={e => set('teamHeading', e.target.value)} />
-            </div>
-          </div>
-          <div className="space-y-4">
-            {form.team.map((m, i) => (
-              <div key={i} className="rounded-xl border border-slate-100 p-4 bg-slate-50 space-y-3">
-                <div className="flex justify-between items-center">
-                  <span className="text-xs font-semibold text-slate-400 uppercase tracking-widest">{p.memberLabel || 'Member'} {i + 1}</span>
-                  <button type="button" onClick={() => removeItem('team', i)} className="text-red-400 hover:text-red-600 cursor-pointer">
-                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                  </button>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div>
-                    <label className={labelCls}>{p.nameLabel || 'Name'}</label>
-                    <input className={inputCls} value={m.name} onChange={e => setList('team', i, 'name', e.target.value)} placeholder="Full name" />
-                  </div>
-                  <div>
-                    <label className={labelCls}>{p.roleTitle || 'Role / Title'}</label>
-                    <input className={inputCls} value={m.role} onChange={e => setList('team', i, 'role', e.target.value)} placeholder="e.g. Senior Agent" />
-                  </div>
-                  <div>
-                    <label className={labelCls}>{p.orderLabel || 'Order'}</label>
-                    <input type="number" className={inputCls} value={m.order} onChange={e => setList('team', i, 'order', orderInputValue(e.target.value))} min={0} />
-                  </div>
-                </div>
-                <UploadField label={p.avatarPhoto || 'Avatar Photo'} value={m.avatar} onChange={v => setList('team', i, 'avatar', v)} hint="JPG, PNG, WEBP — max 10 MB · Square crop recommended" />
-              </div>
-            ))}
-          </div>
-          <button type="button" onClick={() => addItem('team', emptyMember)} className="mt-3 text-sm text-[#4b6741] hover:underline font-medium cursor-pointer">{p.addTeamMember || '+ Add Team Member'}</button>
-        </Section>
+        {hasPermission('manage_team') && (
+          <Link to="/admin/team" className="inline-flex items-center gap-2 rounded-xl border border-[#4b6741] px-5 py-3 text-sm font-semibold text-[#4b6741] hover:underline">
+            {p.teamSection || t.nav.team} · {c.edit} <span aria-hidden="true">↗</span>
+          </Link>
+        )}
 
         <div className="flex justify-end pb-6">
-          <button type="submit" disabled={saving}
+          <button type="submit" disabled={!canSave}
             className="flex items-center gap-2 rounded-xl bg-[#4b6741] px-6 py-3 text-sm font-semibold text-white hover:bg-[#3d5535] transition disabled:opacity-60 cursor-pointer">
             {saving ? (c.saving || 'Saving…') : (p.saveAll || 'Save All Changes')}
           </button>
         </div>
+        </fieldset>
       </form>
     </AdminLayout>
   )

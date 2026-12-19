@@ -1,3 +1,4 @@
+import { contactOptions, deliveryUncertain, deliveryNotice } from '../lib/contactDelivery.js'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../contexts/LanguageContext'
@@ -98,12 +99,12 @@ export default function HomeQuote({ requested, onClose, interiorMessage = '', re
     sending.current = true
     setStatus('sending')
     try {
-      const { data: result } = await api.post('/contact', payload)
+      const { data: result } = await api.post('/contact', payload, contactOptions)
       if (!result?.success) throw new Error()
       setStatus('sent')
-    } catch {
+    } catch (error) {
       sending.current = false
-      setStatus('failed')
+      setStatus(deliveryUncertain(error) ? 'uncertain' : 'failed')
     }
   }
 
@@ -158,6 +159,7 @@ export default function HomeQuote({ requested, onClose, interiorMessage = '', re
                 onChange={event => setMessage(event.target.value)} aria-describedby="home-quote-hint" />
             </label>
             <p id="home-quote-hint">{propertyRequest?.desc || copy.hint}</p>
+            {status === 'uncertain' && <p className="vq-error" role="alert">{deliveryNotice(language)}</p>}
             {status === 'failed' && <p className="vq-error" role="alert">{c.messageFailed}</p>}
             <div className="vq-actions">
               <Link to="/privacy?section=kvkk" target="_blank" rel="noopener noreferrer">{t.documents[1].title}</Link>

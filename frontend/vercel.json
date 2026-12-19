@@ -24,6 +24,7 @@
       "permanent": true
     },
     { "source": "/buy", "destination": "/properties?listingType=Sale", "permanent": false },
+    { "source": "/sale", "destination": "/properties?listingType=Sale", "permanent": false },
     { "source": "/rent", "destination": "/properties?listingType=Rent", "permanent": false }
   ],
   "rewrites": [

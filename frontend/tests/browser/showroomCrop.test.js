@@ -49,7 +49,7 @@ before(async () => {
 })
 after(async () => { await browser?.close(); await server?.close() })
 
-async function setup(t, { viewport = { width: 1366, height: 768 }, language = 'en', publicPage = false, mode = '', members = [] } = {}) {
+async function setup(t, { viewport = { width: 1366, height: 768 }, language = 'en', publicPage = false, mode = '', members = [], failTeamRead = false } = {}) {
   const page = await browser.newPage({ viewport })
   t.after(() => page.close())
   const state = { uploads: [], saves: [], images: [], members, failUpload: false }
@@ -69,6 +69,10 @@ async function setup(t, { viewport = { width: 1366, height: 768 }, language = 'e
   await page.route('**/*', async route => {
     const url = new URL(route.request().url())
     if (url.pathname.includes('/api/')) {
+      if (failTeamRead && ['/api/team', '/api/team/all'].includes(url.pathname)) {
+        failTeamRead = false
+        return route.fulfill({ status: mode === 'team-admin' ? 503 : 200, json: { success: false } })
+      }
       let json = { success: true }
       if (url.pathname.endsWith('/auth/me')) json.user = { role: 'owner', name: 'Test Owner' }
       else if (url.pathname.endsWith('/upload')) {
@@ -357,5 +361,31 @@ test('Team Add/Edit modal scrolls every field above a stationary footer on deskt
     const documentBox = await documentInput.boundingBox()
     assert.ok(documentBox.y >= geometry.top && documentBox.y + documentBox.height <= after.footer.y)
     await page.close()
+  }
+})
+
+test('Team read failures allow retry without an empty state, creating duplicates or automatic edits', async t => {
+  const member = { _id: 'member42', name: 'Deniz Arda Varlı', role: { sourceLang: 'en', en: 'Owner', tr: 'Sahibi' }, bio: '', visible: true }
+  for (const mode of ['team-public', 'team-admin']) {
+    const { page, state } = await setup(t, { mode, members: [member], failTeamRead: true })
+    await expect(page.getByText(teamWorkLabels('en').loadError)).toBeVisible()
+    if (mode === 'team-admin') await expect(page.getByRole('button', { name: 'Add Member' })).toBeDisabled()
+    await page.getByRole('button', { name: 'Try again', exact: true }).click()
+    await expect(page.getByText('Owner', { exact: true })).toBeVisible()
+    if (mode === 'team-admin') {
+      await page.getByRole('button', { name: 'Edit', exact: true }).click()
+      const role = page.locator('form').getByText(translations.en.adminPages.team.roleTitle, { exact: true }).locator('..').getByRole('textbox')
+      await expect(role).toHaveValue('Owner')
+      await expect(page.getByPlaceholder('Short biography...')).toHaveValue('')
+      await page.getByRole('button', { name: /Use suggestion.*Founder/ }).click()
+      await expect(role).toHaveValue('Founder · Broker')
+      await expect(page.getByPlaceholder('Short biography...')).toHaveValue('')
+      const document = page.getByLabel('Add document', { exact: true })
+      await document.setInputFiles({ name: 'large.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(10 * 1024 * 1024 + 1) })
+      await document.setInputFiles({ name: 'portfolio.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test') })
+      await expect(page.getByLabel('File name', { exact: true })).toHaveValue('portfolio.pdf')
+      assert.equal(state.uploads.length, 1)
+    }
+    assert.equal(state.saves.length, 0)
   }
 })

@@ -179,6 +179,8 @@ async function open(t, screen, { language = 'tr', resetReply, loginReply, regist
     if (path === '/users/favourites') return route.fulfill({ json: { favourites: [] } })
     if (path === '/chat/conversations') return route.fulfill({ json: { conversations: [] } })
     if (path === '/showroom/interior') return route.fulfill({ json: { success: true, images: replies.images || [] } })
+    if (path === '/showroom/renovation') return route.fulfill({ json: { success: true, images: replies.images || [] } })
+    if (path === '/reviews') return answer(route, replies.reviews || { json: { success: true, reviews: [] } })
     if (path.startsWith('/studio-palette/')) return route.fulfill({ json: { success: true, palette: palettes[path.split('/').pop()] || null } })
     if (path === '/properties') return route.fulfill({ json: { success: true, properties: [] } })
     if (path.startsWith('/page-content/')) return route.fulfill({ json: pageContent || { fields: {}, sections: {} } })
@@ -753,16 +755,16 @@ test('studio palette: names follow a language change, and an admin-saved list is
   for (const name of [...Object.values(tr.wallFinishes), ...Object.values(tr.floorFinishes)]) assert.ok(mentions(surface, name), `default finish "${name}" is still translated`)
 })
 
-// ── Homepage sample testimonials ─────────────────────────────────────────
-for (const lang of LANGS) {
-  test(`homepage: linked Maps excerpts survive missing CMS reviews without showing examples in ${lang}`, async (t) => {
-    const { page } = await open(t, 'home', { language: lang })
+// ── Homepage reviews and renovation projects ──────────────────────────────
+for (const lang of [...LANGS, 'es', 'zh', 'ja']) {
+  test(`homepage: empty CMS links to the office on Maps without publishing examples in ${lang}`, async (t) => {
+    const { page, calls } = await open(t, 'home', { language: lang })
     await expect(page.locator('.vk-home-hero h1')).toBeVisible({ timeout: 45000 })
     await expect(page.locator('html')).toHaveAttribute('dir', direction(lang))
     const reviews = page.locator('#reviews')
-    await expect(reviews.locator('.vk-position')).toHaveText('01 / 12')
-    await expect(reviews.locator('.vk-review-source')).toHaveAttribute('href', /^https:\/\/maps\.app\.goo\.gl\//)
-    await expect(reviews.locator('.vk-feedback')).toHaveCount(1)
+    await expect(reviews.getByRole('link')).toHaveAttribute('href', /^https:\/\/www\.google\.com\/maps\/search\/.*query_place_id=/)
+    await expect(reviews.locator('.vk-feedback')).toHaveCount(0)
+    assert.ok(!calls.some(({ path }) => ['/properties/sale', '/properties/rent'].includes(path)))
     const text = await bodyText(page)
     for (const item of [...translations[lang].testimonials.items, ...translations.en.testimonials.items]) {
       assert.ok(!text.includes(item.text), `${lang}: sample testimonial rendered`)
@@ -771,6 +773,40 @@ for (const lang of LANGS) {
     assert.equal(await metaDescription(page), translations[lang].seoDescriptions.home)
   })
 }
+
+test('homepage: a reviews outage does not publish a cached quote', async t => {
+  const { page } = await open(t, 'home', { replies: { reviews: 'abort' } })
+  await expect(page.locator('#reviews a')).toHaveText(/Google Haritalar/)
+  await expect(page.locator('#reviews blockquote')).toHaveCount(0)
+})
+
+test('homepage: two approved comments rotate in panel order, skipping hidden ones', async t => {
+  const comments = [
+    { _id: 'a', text: 'Approved one', name: 'A', rating: 4 },
+    { _id: 'b', text: 'Hidden', name: 'B', visible: false },
+    { _id: 'c', text: 'Approved two', name: 'C', rating: 5 },
+  ]
+  const { page } = await open(t, 'home', { replies: { reviews: { json: { success: true, reviews: comments } } } })
+  const reviews = page.locator('#reviews')
+  await expect(reviews.locator('.vk-position')).toHaveText('01 / 02')
+  await expect(reviews.locator('blockquote')).toContainText('Approved one')
+  await reviews.locator('[data-step="1"]').click()
+  await expect(reviews.locator('blockquote')).toContainText('Approved two')
+  await expect(reviews.getByRole('link')).toHaveCount(0)
+})
+
+test('renovation: clearing the portfolio removes its link and cards, publishing restores both', async t => {
+  const { page } = await open(t, 'renovation')
+  await expect(page.locator('.vi-actions a[href="#renovation-studio"]')).toHaveCount(1)
+  await expect(page.locator('#renovation-portfolio')).toHaveCount(0)
+  const saved = await open(t, 'renovation', { replies: { images: [
+    { _id: 'r1', title: 'Real project', url: '/favicon.svg' },
+    { _id: 'r2', title: 'Hidden work', url: '/favicon.svg', visible: false },
+  ] } })
+  await expect(saved.page.locator('.vi-actions a[href="#renovation-portfolio"]')).toHaveCount(1)
+  await expect(saved.page.locator('#renovation-portfolio .vwg-name')).toHaveCount(1)
+  await expect(saved.page.locator('#renovation-portfolio .vwg-name')).toContainText('Real project')
+})
 
 test('homepage: switching off testimonials hides both Maps and CMS cards', async t => {
   const { page } = await open(t, 'home', { pageContent: {
@@ -811,7 +847,7 @@ for (const lang of LANGS) {
   })
 }
 
-test('about: edited text and people remain, saved statistics appear only on the homepage', async (t) => {
+test('about: edited text remains, the team uses its own page and saved statistics appear only on the homepage', async (t) => {
   const saved = {
     heroHeading: { sourceLang: 'tr', tr: 'Kayıtlı Başlık', en: 'Saved Heading' },
     stats: [{ value: '7', label: { sourceLang: 'tr', tr: 'Kayıtlı İstatistik', en: 'Saved Stat' } },
@@ -826,16 +862,18 @@ test('about: edited text and people remain, saved statistics appear only on the 
   assert.ok(!text.includes('Kayıtlı İstatistik'))
   await expect(page.getByText('7', { exact: true })).toHaveCount(0)
   await expect(page.locator('.vk-company-intro ~ section').first()).toHaveClass('vk-company-values')
-  assert.ok(text.includes('Fixture Member') && text.includes('Tasarımcı') && text.includes(tr.teamLabel))
+  assert.doesNotMatch(text, /Fixture Member|Tasarımcı/)
+  await expect(page.locator('a[href="/team"]')).toContainText(translations.tr.nav.team)
   assert.doesNotMatch(text, /Selin Kaya|500\+|Properties Listed/)
-  await expect(page.locator('h3').filter({ hasText: 'Fixture Member' }).locator('..').locator('img')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: tr.teamHeading })).toHaveCount(0)
   assert.ok(!text.includes(tr.heroHeading) && !text.includes(tr.stats[0]), 'the saved fields replaced their defaults')
-  assert.ok(text.includes(tr.missionHeading) && text.includes(tr.teamHeading), 'fields the record lacks keep their translated default')
+  assert.ok(text.includes(tr.missionHeading) && text.includes(tr.missionParagraph1), 'fields the record lacks keep their translated default')
   await page.click('#set-en')
   await expect(page.getByRole('heading', { name: 'Saved Heading' })).toBeAttached()
   await expect(page.getByText('Saved Stat', { exact: true })).toHaveCount(0)
-  await expect(page.getByText('Designer', { exact: true })).toBeAttached()
-  await expect(page.getByRole('heading', { name: translations.en.aboutPage.teamHeading })).toBeAttached()
+  await expect(page.getByText('Designer', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: translations.en.aboutPage.teamHeading })).toHaveCount(0)
+  await expect(page.locator('a[href="/team"]')).toContainText(translations.en.nav.team)
   await expect(page.getByText('Selin Kaya', { exact: true })).toHaveCount(0)
 
   const { page: home } = await open(t, 'home', { replies: { about: saved } })

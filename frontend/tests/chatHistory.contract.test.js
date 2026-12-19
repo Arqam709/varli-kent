@@ -39,7 +39,7 @@ test('1a. ChatContext defines and exports both delete functions', async () => {
 test('1b. delete-one calls the user-scoped endpoint', async () => {
   const s = await read('contexts', 'ChatContext.jsx')
   assert.ok(
-    s.includes('api.delete(`/chat/conversations/${conversationId}`)'),
+    s.includes('api.delete(`/chat/conversations/${conversationId}`, options)'),
     'delete-one does not call DELETE /chat/conversations/:id'
   )
 })
@@ -47,7 +47,7 @@ test('1b. delete-one calls the user-scoped endpoint', async () => {
 test('1c. clear-all calls the collection endpoint', async () => {
   const s = await read('contexts', 'ChatContext.jsx')
   assert.ok(
-    s.includes("api.delete('/chat/conversations')"),
+    s.includes("api.delete('/chat/conversations', options)"),
     'clear-all does not call DELETE /chat/conversations'
   )
 })

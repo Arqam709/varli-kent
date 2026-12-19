@@ -1,16 +1,17 @@
 import { useState, useEffect, useRef } from 'react'
 import { editableText } from '../lib/localizedText'
 import { companyPeople, companyValues } from '../lib/companyProfiles.js'
-import { linkedWorkId, projectImageLink, profileField } from '../lib/memberLinks.js'
+import { linkedWorkId, projectImageLink } from '../lib/memberLinks.js'
 import { useProfileProjects } from './useProfileProjects'
 import { nextOrder, orderInputValue } from '../lib/displayOrder'
 import { toast } from 'react-toastify'
 import api from '../lib/api'
+import useTeamMembers from '../lib/useTeamMembers.js'
 import AdminLayout from '../components/AdminLayout'
 import AutoGrowTextarea from '../components/AutoGrowTextarea'
 import ImageCropModal from '../components/ImageCropModal'
 import TeamWorkEditor from '../components/TeamWorkEditor'
-import { editableWorkSections, newWorkId } from '../lib/teamWork'
+import { editableWorkSections, newWorkId, DOCUMENT_ACCEPT } from '../lib/teamWork'
 import { teamWorkLabels } from '../locales/teamWork'
 import { imageCropLabels } from '../locales/imageCrop'
 import { useLanguage } from '../contexts/LanguageContext'
@@ -242,13 +243,15 @@ const AdminTeam = () => {
   const copy = companyValues(language)
   const p = t.adminPages?.team || {}
   const c = t.adminPages?.common || {}
-  const [members, setMembers] = useState([])
+  const { members, setMembers, loading, failed, retry } = useTeamMembers({ admin: true })
   const templates = companyPeople(language).filter(person =>
     !members.some(m => (m.name || '').trim().toLocaleLowerCase('tr') === person.name.toLocaleLowerCase('tr'))
   )
-  const [loading, setLoading] = useState(true)
   const [modal, setModal] = useState(null)
   const [form, setForm] = useState(empty)
+  const suggestion = modal && modal !== 'create' && form.name === modal.name
+    ? companyPeople(language).find(person => person.name === modal.name)
+    : null
   const [saving, setSaving] = useState(false)
   const [confirm, setConfirm] = useState(null)
   const [uploading, setUploading] = useState(false)
@@ -269,7 +272,7 @@ const AdminTeam = () => {
   const uploadWorkFile = async (file, target) => {
     if (busy) return
     const fileType = file.name.split('.').pop().toLowerCase()
-    if (target.document && (!['pdf', 'doc', 'docx', 'ppt', 'pptx'].includes(fileType) || file.size > 20 * 1024 * 1024)) { toast.error(workLabels.invalidFile); return }
+    if (target.document && (!DOCUMENT_ACCEPT.split(',').includes('.' + fileType) || file.size > 10 * 1024 * 1024)) { toast.error(workLabels.invalidFile); return }
     const version = editorVersion.current
     setUploading(true)
     try {
@@ -294,16 +297,6 @@ const AdminTeam = () => {
     setCropSession(null)
   }
 
-  const load = () => {
-    setLoading(true)
-    api.get('/team/all')
-      .then(r => setMembers(r.data.members || []))
-      .catch(() => setMembers([]))
-      .finally(() => setLoading(false))
-  }
-
-  useEffect(() => { load() }, [])
-
   const openCreate = () => { editorVersion.current += 1; priorRole.current = ''; setForm({ ...empty, order: nextOrder(members) }); setModal('create') }
   /*
    * Wave 12A2 — role and bio are stored localized, so the form shows the
@@ -317,7 +310,7 @@ const AdminTeam = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (busy) return
+    if (busy || loading || failed) return
     if (!form.name.trim() || !form.role.trim()) { toast.error('Name and role are required'); return }
     setSaving(true)
     try {
@@ -363,7 +356,7 @@ const AdminTeam = () => {
             <h1 style={{ fontFamily: 'Cinzel, serif' }} className="text-2xl font-bold text-[#202a36]">{p.title || 'Team Members'}</h1>
             <p className="mt-1 text-sm text-slate-500">{p.subtitle || 'Manage the people shown on the Our Team page.'}</p>
           </div>
-          <button onClick={openCreate} className="flex items-center gap-2 rounded-xl bg-[#4b6741] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#3d5535] transition cursor-pointer">
+          <button onClick={openCreate} disabled={loading || failed} className="disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 rounded-xl bg-[#4b6741] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#3d5535] transition cursor-pointer">
             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
             {p.addMember || 'Add Member'}
           </button>
@@ -371,6 +364,13 @@ const AdminTeam = () => {
 
         {loading ? (
           <div className="flex justify-center py-10"><div className="h-10 w-10 animate-spin rounded-full border-4 border-[#4b6741] border-t-transparent" /></div>
+        ) : failed ? (
+          <div role="alert" className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-700">
+            <p>{workLabels.loadError}</p>
+            <button type="button" onClick={retry} className="mt-3 rounded-lg border px-4 py-2 cursor-pointer">
+              {workLabels.retry}
+            </button>
+          </div>
         ) : members.length === 0 ? (
           <div className="rounded-2xl border-2 border-dashed border-slate-200 p-12 text-center text-sm text-slate-400">
             {p.empty || 'No team members yet. Add your first member.'}
@@ -427,14 +427,6 @@ const AdminTeam = () => {
               {/* A normal div owns flex scrolling; fieldset has special intrinsic sizing. */}
               <div data-testid="team-modal-body" className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
               <fieldset disabled={busy} className="min-w-0 space-y-4 px-6 py-5">
-              {modal !== 'create' && (profileField(modal, 'role', language) !== editableText(modal.role) ||
-                (!editableText(modal.bio) && profileField(modal, 'bio', language))) && (
-                <div className="rounded-lg border border-slate-200 p-3 space-y-1">
-                  <p className={labelCls}>{t.teamPage?.viewProfile}</p>
-                  <p className="text-sm font-semibold">{profileField(modal, 'role', language)}</p>
-                  <p className="text-sm text-slate-600">{profileField(modal, 'bio', language)}</p>
-                </div>
-              )}
               {modal === 'create' && !form.name && !form.role && !form.bio && templates.length > 0 && (
                 <label className={labelCls}>
                   {copy.shortcuts}
@@ -463,12 +455,24 @@ const AdminTeam = () => {
                   }} />
                   {copy.noRole}
                 </label>
+                {suggestion?.role && form.role !== 'Varlı Kent' && form.role !== suggestion.role && (
+                  <button type="button" className="mt-2 text-start text-xs text-[#4b6741] underline cursor-pointer"
+                    onClick={() => setForm(f => ({ ...f, role: suggestion.role }))}>
+                    {workLabels.useSuggestion} · {suggestion.role}
+                  </button>
+                )}
               </div>
               <div>
                 <label className={labelCls}>{p.bio || 'Bio'}</label>
                 {/* minRows={3} keeps the size this field already had. The drop uses
                     2 here, but this step is about growing, not resizing. */}
                 <AutoGrowTextarea minRows={3} className={inputCls} value={form.bio} onChange={e => setForm(f => ({ ...f, bio: e.target.value }))} placeholder="Short biography..." />
+                {suggestion?.bio && !form.bio && (
+                  <button type="button" className="mt-2 text-start text-xs text-[#4b6741] underline cursor-pointer"
+                    onClick={() => setForm(f => ({ ...f, bio: suggestion.bio }))}>
+                    {workLabels.useSuggestion} · {p.bio || 'Bio'}
+                  </button>
+                )}
               </div>
               <ImageUploadField
                 label={p.photoUrl || 'Photo (grid thumbnail)'}

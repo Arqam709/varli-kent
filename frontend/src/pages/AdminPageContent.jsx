@@ -272,9 +272,6 @@ const AdminPageContent = () => {
       read('/partners', 'partners', data => (data?.partners || []).filter(p => p?.visible !== false && p?.name))
     } else if (pageKey === 'construction') {
       read('/projects/featured', 'project', data => data?.project)
-    } else if (pageKey === 'renovation') {
-      read('/showroom/renovation', 'conceptGallery', data =>
-        data?.success !== false && Array.isArray(data?.images) && data.images.length === 0)
     }
     return () => controller.abort()
   }, [pageKey])

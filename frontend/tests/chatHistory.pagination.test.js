@@ -93,7 +93,7 @@ test('2a. the context requests a page and keeps the pagination object', async ()
 
   assert.match(s, /loadConversations = async \(\{ page = 1, append = false \} = \{\} \) =>|loadConversations = async \(\{ page = 1, append = false \} = \{\}\) =>/,
     'loadConversations does not accept { page, append }')
-  assert.ok(s.includes("api.get('/chat/conversations', { params: { page } })"), 'the page is not sent')
+  assert.ok(s.includes("api.get('/chat/conversations', { params: { page }, ...historyOptions() })"), 'the page or cancellation options are not sent')
   assert.match(s, /setConversationsPagination\(res\.data\.pagination/, 'pagination is discarded')
   assert.match(s, /\n\s*conversationsPagination,/, 'pagination is not exposed on the context')
 })
