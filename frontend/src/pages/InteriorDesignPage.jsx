@@ -1,22 +1,25 @@
 import ServiceBrief from '../components/ServiceBrief'
 import { enquiryCopy } from '../lib/enquiry'
-import CustomFinish from '../components/CustomFinish'
-import { chosenFinish, interiorGallery, interiorMessage, moveStyleRail, studioPage } from '../lib/interiorStudio.js'
+import useRoomStudio from '../lib/useRoomStudio'
+import { RoomSelector, FinishChoices, RoomPreview } from '../components/RoomControls'
+import { roomQuote } from '../lib/roomDesign.js'
+import { interiorGallery, interiorMessage, moveStyleRail, studioPage } from '../lib/interiorStudio.js'
 import { serviceMeta } from '../lib/serviceMeta.js'
-import FinishPreview from '../components/FinishPreview'
 import HomeQuote from './HomeQuote'
 import './interiorDesign.css'
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { memo, useDeferredValue, useState, useEffect, useMemo, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../contexts/LanguageContext'
 import usePageContent from '../lib/usePageContent'
 import { sectionBackground } from '../lib/pageContentResolve'
 import { useSiteSettings } from '../contexts/SiteSettingsContext'
 import { C } from '../contexts/ThemeContext'
-import WorkGallery from '../components/WorkGallery'
+import WorkGalleryBase from '../components/WorkGallery'
 import api from '../lib/api'
 import useSeo from '../lib/useSeo'
 
+
+const WorkGallery = memo(WorkGalleryBase)
 
 const DESIGN_STYLES = [
   // Name and materials come from translations: interiorPage.styles[id].
@@ -51,10 +54,10 @@ const DEFAULT_MATERIALS = [
   { id: 'calacattaMarble', color: '#f2ede8' },
   { id: 'rawConcrete', color: '#8a8a8a' },
   { id: 'darkWalnut', color: '#3d2b1f' },
-  { id: 'agedBrass', color: C.gold },
+  { id: 'agedBrass', color: '#c9a35a' },
   { id: 'neroStone', color: '#1a1a1a' },
   { id: 'linenWhite', color: '#f8f5f0' },
-  { id: 'forestGreen', color: C.green },
+  { id: 'forestGreen', color: '#4b6741' },
   { id: 'midnightNavy', color: '#202a36' },
 ]
 
@@ -158,19 +161,10 @@ export default function InteriorDesignPage() {
 
   const { settings } = useSiteSettings()
   const [selectedStyle, setSelectedStyle] = useState('')
-  const [wallChoice, setWallChoice] = useState(null)
-  const [floorChoice, setFloorChoice] = useState(null)
   const [images, setImages] = useState([])
-  const [showQuote, setShowQuote] = useState(false)
   const { materials, wallFinishes, floorFinishes } = useStudioPalette('interior-design', t.studioPalette)
-  // Resolve against the current palette, including late CMS overrides.
-  const wall = chosenFinish(wallFinishes, wallChoice, 1)
-  const floor = chosenFinish(floorFinishes, floorChoice)
   const styleName = isSectionVisible('styles') && selectedStyle ? p.styles?.[selectedStyle]?.label : ''
   const finishes = isSectionVisible('finishes')
-  const draft = interiorMessage(p, (enquiryCopy[language] || enquiryCopy.en).message, styleName,
-    finishes && wall.label, finishes && floor.label)
-
   const showroomEnabled = isSectionVisible('showroom') && settings?.showroomEnabled?.interior !== false
   useEffect(() => {
     if (!showroomEnabled) return
@@ -186,14 +180,9 @@ export default function InteriorDesignPage() {
   // Keep a complete portfolio visible for new style choices which have no
   // tagged entries in the existing admin catalogue.
   const matching = styleName && images.some(item => item.style === selectedStyle)
-  const filteredImages = matching ? interiorGallery(images, selectedStyle) : images
-  const showBrief = isSectionVisible('cta') && (finishes || styleName)
-  const requestButton = showBrief && (
-    <button type="button" className="vi-button vi-primary" aria-haspopup="dialog"
-      data-vi-request="" onClick={() => setShowQuote(true)}>
-      {p.addToQuote}<span aria-hidden="true">↗</span>
-    </button>
-  )
+  const filter = useDeferredValue(matching ? selectedStyle : '')
+  const filteredImages = useMemo(() => filter ? interiorGallery(images, filter) : images, [filter, images])
+  const allowQuote = isSectionVisible('cta')
 
   return (
     <div className="vk-service-page vi-page" lang={language}>
@@ -227,14 +216,14 @@ export default function InteriorDesignPage() {
                 <p className="vi-label">{cms('showroomLabel', p.showroomLabel)}</p>
                 <h2>{cms('showroomHeading', p.showroomHeading)}</h2>
               </div>
-              {matching && <div className="vi-filter">
-                <span aria-live="polite">{styleName}</span>
+              {filter && <div className="vi-filter">
+                <span aria-live="polite">{p.styles[filter].label}</span>
                 <button type="button" data-vi-clear="" className="vi-text-link" onClick={() => setSelectedStyle('')}>{p.allStyles} ×</button>
               </div>}
             </div>
             {filteredImages.length ? (
               <div className="vi-gallery" dir="ltr" data-total={filteredImages.length}>
-                <WorkGallery service="interior" key={selectedStyle || 'all'} images={filteredImages} dark={bandFor('showroom') === 'dark'} />
+                <WorkGallery service="interior" images={filteredImages} dark={bandFor('showroom') === 'dark'} />
               </div>
             ) : <p role="status">{p.noProjects}</p>}
           </div>
@@ -284,7 +273,7 @@ export default function InteriorDesignPage() {
               <small aria-live="polite">{styleName ? p.selectedLabel + ' · ' + styleName : p.styleCount}</small>
               {matching && <a className="vi-text-link" href="#interior-portfolio">{p.viewProjects} <span aria-hidden="true">↑</span></a>}
               {finishes && <a className="vi-text-link" href="#interior-finishes">{p.finishesLabel} <span aria-hidden="true">↓</span></a>}
-              {!finishes && requestButton}
+              {!finishes && allowQuote && styleName && <InteriorQuote p={p} language={language} styleName={styleName} />}
             </div>
           </div>
         </section>
@@ -293,32 +282,8 @@ export default function InteriorDesignPage() {
       {finishes && (
         <section id="interior-finishes" className="vi-band vi-finishes" data-tone={bandFor('finishes')}
           style={{ backgroundColor: bg('finishes'), color: fg('finishes') }}>
-          <div className="vi-wrap">
-            <div className="vi-heading">
-              <div>
-                <p className="vi-label">{cms('finishesLabel', p.finishesLabel)}</p>
-                <h2>{cms('finishesHeading', p.finishesHeading)}</h2>
-              </div>
-              <button type="button" className="vi-text-link" data-vi-reset="" onClick={() => { setWallChoice(null); setFloorChoice(null) }}>
-                <span aria-hidden="true">↺</span> {p.resetFinishes}
-              </button>
-            </div>
-            <div className="vi-studio">
-              <figure>
-                <FinishPreview wall={wall.color} floor={floor.color} />
-                <figcaption>{cms('previewLabel', p.previewLabel)}</figcaption>
-              </figure>
-              <div className="vi-controls">
-                <FinishOptions customLabel={p.customLabel} name="wall" label={p.wallLabel} items={wallFinishes} current={wall} select={setWallChoice} />
-                <FinishOptions customLabel={p.customLabel} name="floor" label={p.floorLabel} items={floorFinishes} current={floor} select={setFloorChoice} />
-                <p className="vi-choice" aria-live="polite" aria-atomic="true">
-                  <span>{p.selections}</span>
-                  <strong>{[styleName, wall.label, floor.label].filter(Boolean).join(' · ')}</strong>
-                </p>
-                {requestButton}
-              </div>
-            </div>
-          </div>
+          <InteriorFinishes p={p} language={language} cms={cms} styleName={styleName}
+            materials={materials} wallFinishes={wallFinishes} floorFinishes={floorFinishes} allowQuote={allowQuote} />
         </section>
       )}
 
@@ -379,25 +344,64 @@ export default function InteriorDesignPage() {
           </div>
         </section>
       )}
-      {showQuote && showBrief && <HomeQuote requested="interior_design" interiorMessage={draft} onClose={() => setShowQuote(false)} />}
     </div>
   )
 }
 
-function FinishOptions({ name, label, items, current, select, customLabel }) {
+// Keep rapid picker updates local. They must not rebuild the gallery, restart
+// its resize observer, or update the page metadata and style rail.
+function InteriorFinishes({ p, language, cms, styleName, materials, wallFinishes, floorFinishes, allowQuote }) {
+  const { room, setRoom, select, fields, colors, Scene, near, retry, reset } = useRoomStudio(
+    'living', p, materials, wallFinishes, floorFinishes,
+  )
   return (
-    <fieldset className="vi-options" data-finish={name}>
-      <legend>{label}</legend>
-      <div>
-        {items.map((item, i) => (
-          <button key={i} type="button" data-color={item.color} aria-pressed={current === item}
-            onClick={() => select(item)} title={item.label}>
-            <span style={{ backgroundColor: item.color }} aria-hidden="true" />
-            {item.label}
-          </button>
-        ))}
+    <div className="vi-wrap">
+      <div className="vi-heading">
+        <div>
+          <p className="vi-label">{cms('finishesLabel', p.finishesLabel)}</p>
+          <h2>{cms('finishesHeading', p.finishesHeading)}</h2>
+        </div>
+        <button type="button" className="vi-text-link" data-vi-reset="" onClick={reset}>
+          <span aria-hidden="true">↺</span> {p.resetFinishes}
+        </button>
       </div>
-      <CustomFinish label={customLabel} heading={label} current={current} select={select} />
-    </fieldset>
+      <div ref={near} className="vi-studio">
+        <figure>
+          <RoomSelector room={room} setRoom={setRoom} copy={p.rooms} groupLabel={p.finishesHeading} />
+          <RoomPreview Scene={Scene} colors={colors} />
+          <figcaption>
+            {retry ? <button type="button" onClick={retry}>{p.rooms.retry}</button>
+              : <>{p.rooms[room]} · {cms('previewLabel', p.previewLabel)}</>}
+          </figcaption>
+        </figure>
+        <div className="vi-controls">
+          {fields.map(field => (
+            <FinishChoices key={field.name} {...field} customLabel={p.customLabel} select={select} />
+          ))}
+          <p className="vi-choice">
+            <span>{p.selections}</span>
+            <strong>{[styleName, p.rooms[room]].filter(Boolean).join(' · ')}</strong>
+          </p>
+          {allowQuote && <InteriorQuote p={p} language={language} styleName={styleName} room={room} fields={fields} />}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function InteriorQuote({ p, language, styleName, room, fields }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button type="button" className="vi-button vi-primary" aria-haspopup="dialog"
+        data-vi-request="" onClick={() => setOpen(true)}>
+        {p.addToQuote}<span aria-hidden="true">↗</span>
+      </button>
+      {open && <HomeQuote requested="interior_design" onClose={() => setOpen(false)}
+        interiorMessage={[
+          interiorMessage(p, (enquiryCopy[language] || enquiryCopy.en).message, styleName),
+          room && roomQuote(p.rooms[room], fields),
+        ].filter(Boolean).join('\n')} />}
+    </>
   )
 }

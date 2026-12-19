@@ -1,3 +1,5 @@
+import { roomCopy } from './roomDesign.js'
+
 // Keep the editor's order, including untagged work in every style.
 export function interiorGallery(images, style) {
   if (!Array.isArray(images)) return []
@@ -25,8 +27,9 @@ export function customFinish(value) {
   return { custom: true, color, label: color }
 }
 
-export function renovationMessage(copy, greeting, material, wall, floor, light) {
+export function renovationMessage(copy, greeting, material, wall, floor, light, upper) {
   return [greeting, '', copy.h1,
+    ...(upper ? [copy.upperLabel + ' · ' + upper] : []),
     copy.materialLabel + ' · ' + material,
     copy.wallLabel + ' · ' + wall,
     copy.floorLabel + ' · ' + floor,
@@ -53,6 +56,19 @@ export function moveStyleRail(rail, step) {
 // The six additional rooms occupy styleMore.webp, left to right. Original
 // style IDs remain stable because the CMS can tag works with those IDs.
 const studioRoomIds = ['japandi', 'midcentury', 'industrial', 'mediterranean', 'neoclassical', 'bohemian']
+// Upper and lower doors use the same CMS materials with separate selections.
+const cabinetLabels = {
+  tr: ['Üst dolaplar', 'Alt dolaplar', 'Doğal meşe'],
+  en: ['Upper cabinets', 'Base cabinets', 'Natural oak'],
+  ar: ['الخزائن العلوية', 'الخزائن السفلية', 'بلوط طبيعي'],
+  de: ['Oberschränke', 'Unterschränke', 'Eiche natur'],
+  ru: ['Верхние шкафы', 'Нижние шкафы', 'Натуральный дуб'],
+  ur: ['اوپر کی الماریاں', 'نیچے کی الماریاں', 'قدرتی بلوط'],
+  es: ['Armarios altos', 'Armarios bajos', 'Roble natural'],
+  zh: ['吊柜', '地柜', '天然橡木'],
+  ja: ['吊り戸棚', '下部収納', 'ナチュラルオーク'],
+}
+
 const studioTexts = {
   tr: {
     styleCount: '10 farklı tarz',
@@ -240,10 +256,15 @@ const studioTexts = {
 export function studioPage(page, language, key) {
   const copy = studioTexts[language] || studioTexts.en
   const services = copy[key]?.map(([title, desc], index) => ({ num: '0' + (index + 1), title, desc })) || page.services
-  const result = { ...page, services, customLabel: copy.customLabel }
+  const rooms = roomCopy(language)
+  const [upperLabel, materialLabel, oakLabel] = cabinetLabels[language] || cabinetLabels.en
+  const result = { ...page, services, customLabel: copy.customLabel, rooms, upperLabel, materialLabel, oakLabel }
   if (key === 'renovation') {
+    result.studioDesc = rooms.intro
     result.transformLabel = copy.kitchen || page.transformLabel
   } else {
+    result.finishesHeading = rooms.title
+    result.previewLabel = rooms.preview
     result.styleCount = copy.styleCount
     result.stylesFilterHint = copy.hint || page.stylesFilterHint
     result.styles = { ...page.styles }

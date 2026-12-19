@@ -25,7 +25,7 @@ export default function LoadingScreen({ onComplete }) {
         // Storage can be disabled even while the page is open.
       }
       onComplete?.();
-    }, 520);
+    }, 340);
     return () => clearTimeout(timer);
   }, [visible, onComplete]);
 
@@ -36,8 +36,8 @@ export default function LoadingScreen({ onComplete }) {
       key="loading-screen"
       initial={{ opacity: 1 }}
       animate={{ opacity: [1, 1, 0] }}
-      transition={{ duration: 0.52, times: [0, 0.8, 1], ease: 'easeInOut' }}
-      style={{ backgroundColor: '#080a0e' }}
+      transition={{ duration: 0.34, times: [0, 0.56, 1], ease: 'easeInOut' }}
+      style={{ backgroundColor: 'var(--vk-section-dark)', pointerEvents: 'none' }}
       className="fixed inset-0 z-[9999] flex flex-col items-center justify-center"
     >
       {/* SVG Logo Mark */}
@@ -92,7 +92,7 @@ export default function LoadingScreen({ onComplete }) {
       <Motion.span
         initial={{ scaleX: 0, opacity: 0 }}
         animate={{ scaleX: 1, opacity: 1 }}
-        transition={{ duration: 0.23, ease: 'easeOut', delay: 0.15 }}
+        transition={{ duration: 0.16, ease: 'easeOut', delay: 0.08 }}
         style={{
           display: 'block',
           width: '100px',

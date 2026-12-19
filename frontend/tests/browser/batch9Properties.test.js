@@ -232,6 +232,34 @@ for (const language of ['en', 'tr', 'ar', 'de', 'ru', 'ur']) {
 }
 
 
+test('the wheel zooms under the pointer on the results map and scrolls the page outside it', async t => {
+  const { page, state, errors } = await setup(t)
+  state.properties = [property('pin', { location: { lat: 41, lng: 29 } }), property('private')]
+  await page.locator('#desktop-district').selectOption('Kadikoy')
+  await expect(page.getByText('Property pin', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Map', exact: true }).click()
+  const map = page.locator('.leaflet-container')
+  const pin = map.locator('.leaflet-marker-icon')
+  await expect(pin).toHaveCount(1)
+  await map.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  const y = await page.evaluate(() => window.scrollY)
+  assert.ok(y > 0)
+  const start = (await pin.boundingBox()).x
+  const box = await map.boundingBox()
+  // Zooming towards a point right of the marker visibly moves it to the left.
+  await page.mouse.move(box.x + box.width * 0.65, box.y + box.height / 2)
+  await page.mouse.wheel(0, -60)
+  await expect.poll(async () => (await pin.boundingBox()).x).toBeLessThan(start - 20)
+  await expect(map.locator('.leaflet-zoom-anim')).toHaveCount(0)
+  await page.mouse.wheel(0, 60)
+  await expect.poll(async () => Math.abs((await pin.boundingBox()).x - start)).toBeLessThan(3)
+  assert.equal(await page.evaluate(() => window.scrollY), y)
+  await page.mouse.move(3, 12)
+  await page.mouse.wheel(0, -60)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(y)
+  assert.deepEqual(errors, [])
+})
+
 test('all supported filter controls update requests; private maps, favourites and empty results', async t => {
   const { page, state } = await setup(t)
   const panel = page.locator('aside')

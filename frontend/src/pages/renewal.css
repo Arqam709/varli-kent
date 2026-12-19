@@ -53,7 +53,7 @@
   cursor: pointer;
 }
 .vku-intents svg { flex-shrink: 0; }
-.vku-intents button[aria-pressed=true] { color: white; background: #354f33; }
+.vku-intents button[aria-pressed=true] { color: white; background: var(--vk-action); }
 .vku-fields {
   display: grid;
   grid-template-columns: repeat(3,minmax(0,1fr));
@@ -76,14 +76,14 @@
   min-width: 0;
   height: 3rem;
   padding: .6rem .8rem;
-  background: #fffefa;
-  color: #232820;
-  border: 1px solid #a9a495;
+  background: var(--vk-input-bg);
+  color: var(--vk-text);
+  border: 1px solid var(--vk-field-border);
   border-radius: .35rem;
   font-size: 1rem;
   scroll-margin-top: 6rem;
 }
-.vku-fields input:focus-visible { outline: 2px solid #435f3c; outline-offset: 2px; }
+.vku-fields input:focus-visible { outline: 2px solid var(--vk-on-light); outline-offset: 2px; }
 .vku-process ol { list-style: none; padding: 0; margin: 1.9rem 0 0; }
 .vku-process li { display: flex; gap: 1.1rem; align-items: baseline; }
 .vku-process li + li { margin-top: 1.05rem; border-top: 1px solid var(--vi-line); padding-top: 1.05rem; }
@@ -106,7 +106,7 @@
   overflow: hidden;
   gap: 1rem;
   padding: clamp(1.15rem,2.2vw,2rem);
-  background: #262923;
+  background: var(--vk-section-dark);
   border-radius: .45rem;
   min-height: clamp(11.8rem,20vw,18rem);
   color: #fff;

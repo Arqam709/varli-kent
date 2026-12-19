@@ -86,16 +86,19 @@ export const C = {
 
 const ThemeContext = createContext(null)
 
+// Storage may be denied or full in private tabs and embedded browsers.
+// The active palette still lives in React for the current visit.
+function initialTheme() {
+  try { return normalizeThemeId(localStorage.getItem('vk_theme')) }
+  catch { return 'default' }
+}
+
 export const ThemeProvider = ({ children }) => {
-  const [theme, setThemeState] = useState(() => {
-    const saved = localStorage.getItem('vk_theme')
-    const normalized = normalizeThemeId(saved)
-    if (saved !== normalized) localStorage.setItem('vk_theme', normalized)
-    return normalized
-  })
+  const [theme, setThemeState] = useState(initialTheme)
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
+    try { localStorage.setItem('vk_theme', theme) } catch { /* memory only */ }
   }, [theme])
 
   const { user } = useAuth()
@@ -110,21 +113,16 @@ export const ThemeProvider = ({ children }) => {
 
     const serverTheme = normalizeThemeId(user.themePreference)
     if (serverTheme !== theme) setThemeState(serverTheme)
-    localStorage.setItem('vk_theme', serverTheme)
-    document.documentElement.setAttribute('data-theme', serverTheme)
   }, [user, theme])
 
   const setTheme = async (newTheme) => {
     if (!THEME_IDS.includes(newTheme)) return
     setThemeState(newTheme)
-    localStorage.setItem('vk_theme', newTheme)
-    document.documentElement.setAttribute('data-theme', newTheme)
-    const token = localStorage.getItem('varlikent_token')
-    if (token) {
-      try {
+    try {
+      if (localStorage.getItem('varlikent_token')) {
         await api.put('/users/me/theme', { theme: newTheme })
-      } catch {}
-    }
+      }
+    } catch { /* keep the local preference if saving fails */ }
   }
 
   return (

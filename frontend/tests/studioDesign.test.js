@@ -40,3 +40,15 @@ test('all visitor languages have ten styles, four services per studio and locali
     assert.doesNotMatch(renovation + draft, /undefined|null/)
   }
 })
+
+test('wall cabinets and base cabinets have distinct names and message lines in every locale', () => {
+  for (const [lang, dictionary] of Object.entries(catalog)) {
+    const page = studioPage(dictionary.renovationPage, lang, 'renovation')
+    assert.ok(page.upperLabel && page.materialLabel && page.oakLabel, lang)
+    assert.notEqual(page.upperLabel, page.materialLabel)
+    const text = renovationMessage(page, 'Hello', '#AABBCC', 'W', 'F', page.lightingMoods[0], '#BB5500')
+    assert.deepEqual(text.split('\n').slice(3, 5), [page.upperLabel + ' · #BB5500', page.materialLabel + ' · #AABBCC'])
+    assert.doesNotMatch(text, /null|undefined/)
+    assert.ok(!renovationMessage(page, 'Hello', 'A', 'B', 'C', 'D').includes(page.upperLabel))
+  }
+})

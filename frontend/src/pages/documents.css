@@ -1,15 +1,15 @@
 .vk-document {background:var(--vk-section-light);color:var(--vk-section-dark);overflow-wrap:anywhere}
 .vk-document header {background:var(--vk-section-dark);color:#fff;padding:9rem 5% 4rem;text-align:center}
-.vk-document header p {color:#dbbd79;text-transform:uppercase;letter-spacing:.23em;font-size:.8rem}
+.vk-document header p {color:var(--vk-on-dark);text-transform:uppercase;letter-spacing:.23em;font-size:.8rem}
 .vk-document header h1 {font:500 clamp(1.9rem,4vw,3.6rem)/1.18 Cinzel,serif;max-width:21em;margin:1rem auto}
 .vk-document header small {opacity:.8}
 .vk-doc-layout {margin:auto;max-width:74rem;padding:clamp(2rem,5vw,5rem) 5%;display:grid;grid-template-columns:minmax(12rem,1fr) 3fr;gap:clamp(2rem,6vw,6rem);align-items:start}
 .vk-doc-layout nav {position:sticky;top:9rem;display:grid;gap:.25rem}
-.vk-doc-layout nav a {padding:.85rem 1rem;border-inline-start:2px solid #dcd9cc;text-decoration:none;color:inherit}
-.vk-doc-layout nav a:hover,.vk-doc-layout nav a[aria-current] {background:#e3e7de;border-color:var(--vk-green-brand);color:#294a30}
+.vk-doc-layout nav a {padding:.85rem 1rem;border-inline-start:2px solid var(--vk-border);text-decoration:none;color:inherit}
+.vk-doc-layout nav a:hover,.vk-doc-layout nav a[aria-current] {background:var(--vk-tint);border-color:var(--vk-green-brand);color:var(--vk-on-light)}
 .vk-doc-layout h2 {font:600 1.36rem/1.4 Cinzel,serif;margin:0 0 .5rem}
 .vk-doc-layout section {padding:0 0 1.6rem;margin-bottom:1.7rem;border-bottom:1px solid #35250b25}
-.vk-doc-layout section p,.vk-doc-layout address {font-size:1.08rem;line-height:1.7;color:#464b43}
+.vk-doc-layout section p,.vk-doc-layout address {font-size:1.08rem;line-height:1.7;color:var(--vk-muted-ink)}
 .vk-doc-layout address {font-style:normal}
 .vk-doc-layout address a {text-decoration:underline;text-underline-offset:.2rem}
 @media(max-width:48rem){.vk-doc-layout{grid-template-columns:100%}.vk-doc-layout nav{position:static;grid-template-columns:1fr 1fr;font-size:.9rem}.vk-doc-layout nav a{padding:.55rem}}

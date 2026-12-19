@@ -9,6 +9,7 @@ import ScrollToTop from './components/ScrollToTop'
 import PrivacyBanner from './components/PrivacyBanner'
 import ErrorBoundary from './components/ErrorBoundary'
 import HomePage from './pages/HomePage'
+import { prepareEditorLanguages } from './lib/visitorLanguage.js'
 
 // Keep the homepage ready, and load maps and account tools only on their routes.
 const PropertiesPage = lazy(() => import('./pages/PropertiesPage'))
@@ -41,7 +42,10 @@ const AdminSiteSettings = lazy(() => import('./pages/AdminSiteSettings'))
 const AdminLeadRouting = lazy(() => import('./pages/AdminLeadRouting'))
 const AdminActivity = lazy(() => import('./pages/AdminActivity'))
 const AdminStudioPalette = lazy(() => import('./pages/AdminStudioPalette'))
-const AdminPageContent = lazy(() => import('./pages/AdminPageContent'))
+const AdminPageContent = lazy(async () => {
+  const [editor] = await Promise.all([import('./pages/AdminPageContent'), prepareEditorLanguages()])
+  return editor
+})
 
 const AgentDashboard = lazy(() => import('./pages/AgentDashboard'))
 const AgentProperties = lazy(() => import('./pages/AgentProperties'))

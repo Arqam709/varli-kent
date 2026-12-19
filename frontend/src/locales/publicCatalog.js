@@ -20,3 +20,6 @@ for (const [code, copy] of Object.entries(catalog)) {
   catalog[code] = { ...copy, aboutPage, ...siteDocuments(code, copy.privacyPolicy) }
 }
 export default catalog
+
+// In a production bundle the languageChunks plugin supplies imports here.
+export const localeLoaders = {}

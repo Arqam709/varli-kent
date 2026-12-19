@@ -1,4 +1,4 @@
-import { visitorCodes } from '../locales/publicCatalog.js'
+import translations, { visitorCodes, localeLoaders } from '../locales/publicCatalog.js'
 
 const FALLBACK = 'tr'
 
@@ -54,3 +54,14 @@ export function initialLanguage(browser = typeof window === 'undefined' ? null :
   }
   return detectLanguage(browser)
 }
+
+export async function loadLanguage(code) {
+  if (translations[code]) return
+  const { default: copy } = await localeLoaders[code]()
+  translations[code] = copy
+}
+
+// The content editor compares saved fields with their original language
+// side by side. Load its dictionaries before computing those comparisons.
+export const prepareEditorLanguages = () =>
+  Promise.all(['en', 'tr', 'ar', 'de', 'ru', 'ur'].map(loadLanguage))

@@ -72,14 +72,23 @@ export function bindWorkTrack(track, onChange) {
     const start = Math.max(0, Math.min(limit, Math.round(offset / pitch)))
     return { pitch, limit, start, visible, offset, rtl }
   }
+  // Re-render only when the visible set changes, not at every pixel of a swipe.
+  let previous
   const update = () => {
-    const position = measure()
-    onChange(position || { start: 0, limit: 0, visible: 1 })
+    pending = 0
+    const position = measure() || { start: 0, limit: 0, visible: 1 }
+    if (previous && position.start === previous.start && position.limit === previous.limit &&
+        position.visible === previous.visible) return
+    previous = position
+    onChange({ start: position.start, limit: position.limit, visible: position.visible })
   }
-  const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null
+  const schedule = () => {
+    if (!pending) pending = requestAnimationFrame(update)
+  }
+  const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null
   observer?.observe(track)
-  track.addEventListener('scroll', update, { passive: true })
-  window.addEventListener('resize', update)
+  track.addEventListener('scroll', schedule, { passive: true })
+  window.addEventListener('resize', schedule)
   update()
   return {
     step(delta) {
@@ -93,14 +102,13 @@ export function bindWorkTrack(track, onChange) {
       const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
       if (track.scrollTo) track.scrollTo({ left, behavior })
       else track.scrollLeft = left
-      cancelAnimationFrame(pending)
-      pending = requestAnimationFrame(update)
+      schedule()
     },
     destroy() {
       observer?.disconnect()
       cancelAnimationFrame(pending)
-      track.removeEventListener('scroll', update)
-      window.removeEventListener('resize', update)
+      track.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
     },
   }
 }

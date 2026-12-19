@@ -7,10 +7,10 @@ const api = axios.create({
 })
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('varlikent_token')
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
+  // Embedded browsers can deny storage, even for a public GET.
+  let token
+  try { token = localStorage.getItem('varlikent_token') } catch { return config }
+  if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 

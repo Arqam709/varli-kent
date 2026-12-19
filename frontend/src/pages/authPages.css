@@ -1,6 +1,6 @@
 /* The account screens stand alone outside the site's main layout. */
 .vk-auth {
-  --auth-ink:#1e3026; --auth-green:#385239; --auth-muted:#586257; --auth-border:#cdcfc5;
+  --auth-ink:var(--vk-text); --auth-green:var(--vk-on-light); --auth-muted:var(--vk-muted-ink); --auth-border:var(--vk-field-border);
   min-height:100vh; min-height:100svh; display:grid;
   grid-template-columns:minmax(0,1fr) minmax(29rem,1fr);
   background:var(--vk-section-light-alt,#faf8f2); color:var(--auth-ink);
@@ -12,10 +12,10 @@
 .vk-auth a:hover { text-decoration:underline; text-underline-offset:.26em; }
 .vk-auth button { font:inherit; cursor:pointer; }
 .vk-auth button:disabled { opacity:.65; cursor:wait; }
-.vk-auth a:focus-visible,.vk-auth button:focus-visible { outline:3px solid #a87426; outline-offset:4px; }
+.vk-auth a:focus-visible,.vk-auth button:focus-visible { outline:3px solid var(--vk-on-light); outline-offset:4px; }
 .vk-auth .vk-auth-photo {
   display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start;
-  position:relative; isolation:isolate; background:#1c3022; color:#fffcf5;
+  position:relative; isolation:isolate; background:var(--vk-section-dark); color:#fffcf5;
   padding:clamp(2.7rem,5vw,6rem) clamp(2.5rem,5.4vw,7.5rem); gap:3rem;
 }
 .vk-auth .vk-auth-photo img,.vk-auth-photo::before {
@@ -27,9 +27,9 @@
   background:linear-gradient(180deg,#102218c7,rgba(12,28,20,.08) 35%,rgba(12,28,20,.5) 57%,#0d2119f5 100%);
 }
 .vk-auth .vk-auth-logo { color:#fff; font:600 clamp(1.48rem,2.3vw,2.5rem)/1.25 Cinzel,serif; letter-spacing:.1em; }
-.vk-auth-logo span { color:#f2d38e; }
+.vk-auth-logo span { color:var(--vk-on-dark); }
 .vk-auth-copy { max-width:32rem; }
-.vk-auth-copy::before { content:""; display:block; width:3.7rem; height:2px; margin-bottom:1.6rem; background:#dec188; }
+.vk-auth-copy::before { content:""; display:block; width:3.7rem; height:2px; margin-bottom:1.6rem; background:var(--vk-on-dark); }
 .vk-auth .vk-auth-copy h2,.vk-auth .vk-auth-content h1 {
   text-wrap:balance; font:500 clamp(2rem,3.6vw,4.1rem)/1.16 Cinzel,serif;
   letter-spacing:-.027em; color:inherit;
@@ -57,25 +57,25 @@
 .vk-auth .vk-auth-form input, .vk-auth .vk-auth-facsimile {
   display:block; width:100%; min-width:0; border:1px solid var(--auth-border); border-radius:.6rem;
   padding:.73rem .94rem; min-height:48px; font:inherit; font-size:1rem; line-height:1.35;
-  background:#fff; color:#14261c;
+  background:var(--vk-input-bg); color:var(--vk-text);
 }
-.vk-auth .vk-auth-form input::placeholder { color:#676d63; opacity:1; }
-.vk-auth .vk-auth-form input:focus { outline:0; border-color:var(--auth-green); box-shadow:0 0 0 3px #38523922; }
+.vk-auth .vk-auth-form input::placeholder { color:var(--vk-muted-ink); opacity:1; }
+.vk-auth .vk-auth-form input:focus { outline:0; border-color:var(--auth-green); box-shadow:0 0 0 3px rgba(var(--vk-green-rgb),.13); }
 .vk-auth-password { position:relative; }
 .vk-auth .vk-auth-password input { padding-inline-end:3.28rem; }
 .vk-auth .vk-auth-password button {
   display:grid; place-items:center; position:absolute; top:50%; transform:translateY(-50%); right:2px;
   height:44px; width:44px; border:none; background:none; border-radius:.45rem; color:var(--auth-muted);
 }
-.vk-auth .vk-auth-password button:hover { color:var(--auth-green); background:#3852390e; }
+.vk-auth .vk-auth-password button:hover { color:var(--auth-green); background:rgba(var(--vk-green-rgb),.06); }
 .vk-auth .vk-auth-password button:focus-visible { outline-offset:-3px; }
 .vk-auth .vk-auth-submit, .vk-auth-providers button {
   min-height:48px; padding:.72rem 1rem; display:flex; align-items:center; justify-content:center;
   gap:.75rem; border:1px solid var(--auth-border); color:var(--auth-ink); border-radius:.64rem; font-weight:600;
   background:#fff; text-align:center; line-height:1.4;
 }
-.vk-auth .vk-auth-submit { color:#fff; background:var(--auth-green); border-color:transparent; border-radius:3rem; margin-top:.37rem; }
-.vk-auth .vk-auth-submit:hover:not(:disabled) { background:#253f29; }
+.vk-auth .vk-auth-submit { color:#fff; background:var(--vk-action); border-color:transparent; border-radius:3rem; margin-top:.37rem; }
+.vk-auth .vk-auth-submit:hover:not(:disabled) { background:var(--vk-action-hover); }
 .vk-auth-divider { display:flex; align-items:center; gap:.84rem; font-size:.92rem; color:var(--auth-muted); margin:1.23rem 0; }
 .vk-auth-divider::before,.vk-auth-divider::after { content:""; height:1px; background:var(--auth-border); flex:1; }
 .vk-auth-providers { display:grid; gap:.65rem; }

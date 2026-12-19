@@ -17,7 +17,7 @@
 }
 .vk-company-label {
   margin: 0 0 1.1rem;
-  color: var(--vk-gold);
+  color: var(--vk-on-dark);
   font-size: .75rem;
   font-weight: 600;
   line-height: 1.5;
@@ -29,7 +29,7 @@
   max-width: 40rem;
   font-size: clamp(1rem, 1.5vw, 1.15rem);
   line-height: 1.65;
-  color: rgba(var(--vk-light-rgb,246,243,237),.8);
+  color: var(--vk-text-muted-on-dark, #c2c8c0);
   text-wrap: pretty;
 }
 .vk-company-wrap {
@@ -77,8 +77,8 @@
 
 /* Keep the entire profile scrollable on short phones, including the portrait. */
 .vk-team-intro { color: var(--vk-section-dark); }
-.vk-team-intro .vk-company-label { color: var(--vk-green-deep); }
-.vk-team-intro .vk-company-primary { color: white; background: var(--vk-green-deep); }
+.vk-team-intro .vk-company-label { color: var(--vk-on-light); }
+.vk-team-intro .vk-company-primary { color: white; background: var(--vk-action); }
 .vk-team-invitation { font-size: clamp(1.35rem, 2.2vw, 2.15rem); line-height: 1.35; }
 .vk-team-panel { max-height: 88vh; max-height: 88dvh; overflow: hidden; overscroll-behavior: contain; }
 .vk-team-portrait { min-height: 16rem; }
@@ -97,7 +97,7 @@
 .vk-contact-office, .vk-contact-form { min-width: 0; scroll-margin-top: 6rem; }
 .vk-contact-office { display: grid; grid-template-columns: minmax(0,1fr); gap: 1rem; }
 .vk-contact-office > div { padding: 1.25rem 1.45rem; }
-.vk-contact-office > div svg { color: var(--vk-gold); }
+.vk-contact-office > div svg { color: var(--vk-on-dark); }
 .vk-contact-office a[href^=tel], .vk-contact-office a[href^=mailto] {
   display: inline-flex; align-items: center; min-height: 44px; margin: -.5rem 0; font-size: 1rem;
 }
@@ -112,7 +112,7 @@
   .vk-team-portrait { height: min(38vh, 19rem); min-height: 0; }
   .vk-contact-grid { grid-template-columns: minmax(0,1fr); max-width: 42rem; margin: auto; }
   .vk-contact-first { order: -1; }
-  .vk-contact-jump { display: inline-flex; margin-top: .75rem; color: var(--vk-gold); }
+  .vk-contact-jump { display: inline-flex; margin-top: .75rem; color: var(--vk-on-dark); }
   .vk-contact-page .vk-company-intro { padding-bottom: 1rem; }
   .vk-contact-page .vk-company-intro[data-quote] { padding-bottom: .6rem; }
 }
@@ -140,7 +140,7 @@
 .vk-company-values article { display: flex; padding-top: 1.35rem; border-top: 1px solid #b7ad93; }
 .vk-company-values article > span {
   flex: none; white-space: nowrap;
-  color: var(--vk-green-deep);
+  color: var(--vk-on-light);
   margin-inline-end: 1.5rem;
   padding-top: .35rem;
   font: 500 1rem/1.6 Cinzel, serif;
@@ -149,7 +149,7 @@
   margin: 0;
   font: 500 clamp(1.55rem, 2.8vw, 2.35rem)/1.25 Cinzel, serif;
 }
-.vk-company-values p { margin: .85rem 0 0; color: #4b4b42; line-height: 1.66; }
+.vk-company-values p { margin: .85rem 0 0; color: var(--vk-muted-ink); line-height: 1.66; }
 @media (max-width: 760px) {
   .vk-company-values .vk-company-wrap { grid-template-columns: minmax(0,1fr); }
   .vk-company-values article > span { margin-inline-end: 1rem; }
@@ -176,7 +176,7 @@
 .vk-person-card {
   display: flex; flex-direction: column; width: 100%; overflow: hidden;
   text-align: start; cursor: pointer; min-width: 0; padding: 0;
-  background: #fff; border-radius: .75rem; border: 1px solid rgba(28,38,24,.10);
+  background: var(--vk-card-bg); border-radius: .75rem; border: 1px solid rgba(28,38,24,.10);
   color: var(--vk-section-dark); box-shadow: 0 8px 30px rgba(31,44,26,.045);
 }
 .vk-person-image {
@@ -206,18 +206,18 @@
 .vk-person-caption > span:first-child { min-width:0; overflow-wrap:anywhere; }
 .vk-person-caption b { display: block; font: 600 clamp(.98rem,1.45vw,1.26rem)/1.35 Cinzel,serif; }
 .vk-person-caption small {
-  display: block; margin-top: .38rem; color: var(--vk-green-deep);
+  display: block; margin-top: .38rem; color: var(--vk-on-light);
   font-size:.88rem; line-height: 1.35; font-weight: 500;
 }
 .vk-person-more {
   display:grid; place-items:center; flex:none; width:1.9rem; height:1.9rem;
   font: 1.1rem/1 'DejaVu Sans',Arial,sans-serif; border-radius: 50%;
-  background: var(--vk-section-light); color: var(--vk-green-deep);
+  background: var(--vk-section-light); color: var(--vk-on-light);
 }
-.vk-person-card:is(:focus-visible,:hover) .vk-person-more { background: var(--vk-green-deep); color:white; }
+.vk-person-card:is(:focus-visible,:hover) .vk-person-more { background: var(--vk-action); color:white; }
 .vk-team-portrait { position:relative; }
 .vk-team-portrait .vk-person-image { position:absolute; top:0; right:0; bottom:0; left:0; }
-.vk-person-work-label { margin: 1.6rem 0 .9rem; font-size:.8rem; color: var(--vk-gold); text-transform:uppercase; letter-spacing:.08em; }
+.vk-person-work-label { margin: 1.6rem 0 .9rem; font-size:.8rem; color: var(--vk-on-dark); text-transform:uppercase; letter-spacing:.08em; }
 .vk-person-projects {
   display:grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,8rem),1fr)); gap: 1rem;
 }
@@ -225,10 +225,10 @@
   cursor: pointer; width: 100%; min-width: 0; text-align: start;
   color: var(--vk-section-light); font-size:.95rem; line-height:1.35;
 }
-.vk-person-projects button:hover { color: var(--vk-gold); }
+.vk-person-projects button:hover { color: var(--vk-on-dark); }
 .vk-person-cover {
   display:block; position:relative; width:100%; overflow:hidden;
-  margin-bottom:.55rem; border-radius:.4rem; background:#242521;
+  margin-bottom:.55rem; border-radius:.4rem; background:var(--vk-section-dark);
 }
 .vk-person-cover::before { content:''; display:block; padding-top:76%; }
 .vk-person-cover > img { position:absolute; top:0; right:0; bottom:0; left:0; width:100%; height:100%; object-fit:cover; }

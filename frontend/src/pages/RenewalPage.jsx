@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import DataNotice from '../components/DataNotice'
 import { useLanguage } from '../contexts/LanguageContext'
 import { renewalCopy } from '../lib/renewalCopy.js'
@@ -33,7 +33,21 @@ const districts = Object.keys(neighborhoods)
 const locationKey = name => name.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ı', 'i')
 
 function SiteRequest({ copy }) {
+  const { key, state } = useLocation()
+  const request = useRef(null)
   const [intent, setIntent] = useState('urban')
+  // Chat handoff carries the selected project type only. Reusing the form
+  // preserves any location fields the visitor has already entered.
+  useEffect(() => {
+    if (state?.parcelIntent !== 'land' && state?.parcelIntent !== 'urban') return
+    const frame = requestAnimationFrame(() => {
+      setIntent(state.parcelIntent)
+      const button = request.current?.querySelector('[data-intent="' + state.parcelIntent + '"]')
+      button?.focus({ preventScroll: true })
+      button?.scrollIntoView({ block: 'center', behavior: 'instant' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [key, state])
   const [place, setPlace] = useState({ province: 'İstanbul', district: '', neighborhood: '' })
   const [draft, setDraft] = useState('')
   const local = locationKey(place.province) === 'istanbul'
@@ -66,7 +80,7 @@ function SiteRequest({ copy }) {
 
   return (
     <>
-      <form className="vku-form" onSubmit={continueToContact} autoComplete="off" aria-labelledby="vku-title">
+      <form ref={request} className="vku-form" onSubmit={continueToContact} autoComplete="off" aria-labelledby="vku-title">
         <h2 id="vku-title">{copy.formTitle}</h2>
         <div className="vku-intents" role="group" aria-labelledby="vku-title">
           {['urban', 'land'].map((kind, i) => (

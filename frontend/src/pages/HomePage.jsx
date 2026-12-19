@@ -1,10 +1,9 @@
 import { reviewCards } from '../lib/mapReviews.js'
 import { companyStats } from '../lib/aboutContent.js'
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useLocation, useNavigationType, useNavigate, Link } from 'react-router-dom'
-import { motion, useReducedMotion } from 'framer-motion'
-import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { motion as Motion, useReducedMotion } from 'framer-motion'
+import { installHeroMotion } from '../lib/heroMotion.js'
 import api from '../lib/api'
 import PropertyCard from '../components/PropertyCard'
 import { useSiteSettings } from '../contexts/SiteSettingsContext'
@@ -29,8 +28,7 @@ import './homeEnquiry.css'
 import './homeSections.css'
 import './homePortfolio.css'
 import './homeReferences.css'
-
-gsap.registerPlugin(ScrollTrigger)
+import './homeHero.css'
 
 /* ─── Motion variants ──────────────────────────────────────────────────────── */
 const ease = [0.16, 1, 0.3, 1]
@@ -54,7 +52,7 @@ const vp = { once: true, margin: '-60px' }
 
 /* ─── Helpers ──────────────────────────────────────────────────────────────── */
 
-const GoldRule = ({ dark = false, className = '' }) => (
+const GoldRule = ({ className = '' }) => (
   <div className={`flex items-center justify-center gap-3 ${className}`}>
     <div style={{ width: 48, height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.7))' }} />
     <div style={{ width: 64, height: 1, backgroundColor: C.gold, opacity: 0.95 }} />
@@ -63,7 +61,7 @@ const GoldRule = ({ dark = false, className = '' }) => (
 )
 
 const SectionLabel = ({ children, dark = false }) => (
-  <p style={{ color: dark ? C.gold : C.green, letterSpacing: '0.5em', fontSize: '0.62rem', fontWeight: 600, textTransform: 'uppercase' }} className="mb-4">
+  <p style={{ color: dark ? 'var(--vk-on-dark)' : 'var(--vk-on-light)', letterSpacing: '0.5em', fontSize: '0.62rem', fontWeight: 600, textTransform: 'uppercase' }} className="mb-4">
     {children}
   </p>
 )
@@ -100,7 +98,7 @@ function homePhoto(source, original, webp) {
   return { src, onError }
 }
 
-function PinnedHero({ t, cms, own, language, prefersReducedMotion, showServices, onQuote }) {
+function PinnedHero({ t, cms, own, language, showServices, onQuote }) {
   const heroPhoto = cms('heroImage', '/images/hero-villa.jpg.png')
   const title = [
     own('heroHeading1', cms('heroHeading1', t.hero.heading1)),
@@ -110,198 +108,133 @@ function PinnedHero({ t, cms, own, language, prefersReducedMotion, showServices,
   const place = own('heroLabel', cms('heroLabel', t.hero.label))
   const quote = own('heroCtaPrimary', cms('heroCtaPrimary', t.hero.ctaPrimary))
 
-  const sectionRef  = useRef(null)
-  const bgRef       = useRef(null)
-  const overlayRef  = useRef(null)
-  const headlineRef = useRef(null)
-  const subRef      = useRef(null)
-  const servicesRef = useRef(null)
-  const brandRef    = useRef(null)
-  const taglineRef  = useRef(null)
-  const fogRef      = useRef(null)
-  const scrollRef   = useRef(null)
-
-  useEffect(() => {
-    if (prefersReducedMotion) return
-    const section = sectionRef.current
-    const ctx = gsap.matchMedia()
-    // On a short screen scroll the complete grid into view first. The hero
-    // stays in document flow until its bottom reaches the viewport bottom.
-    ctx.add({ wide: '(min-width: 981px)', all: 'all' }, ({ conditions }) => {
-      const wide = conditions.wide
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: () => section.offsetHeight > window.innerHeight ? 'bottom bottom' : 'top top',
-          end: wide ? '+=200%' : '+=105%',
-          scrub: wide ? 1.4 : 0.72,
-          pin: true,
-          anticipatePin: 1,
-        },
-      })
-      tl.to(scrollRef.current,   { opacity: 0, duration: 0.10 }, 0.00)
-        .to(headlineRef.current, { opacity: 0, y: -90, duration: 0.30, ease: 'power2.in' }, 0.00)
-        .to(subRef.current.previousElementSibling, { opacity: 0, y: -60, duration: 0.24, ease: 'power2.in' }, 0.04)
-        .to(subRef.current,      { autoAlpha: 0, y: -60, duration: 0.24, ease: 'power2.in' }, 0.04)
-        .to(servicesRef.current, { autoAlpha: 0, y: -40, duration: 0.20, ease: 'power2.in' }, 0.08)
-        .to(bgRef.current,       { scale: 1.20, duration: 1.00, ease: 'none' }, 0.00)
-        .to(overlayRef.current,  { opacity: 0.85, duration: 0.28 }, 0.28)
-        .fromTo(brandRef.current,
-          { opacity: 0, y: 70, scale: 0.96 },
-          { opacity: 1, y: 0, scale: 1, duration: 0.33, ease: 'power3.out' }, 0.29)
-        .fromTo(brandRef.current.querySelector('p'),
-          { color: 'rgba(246,243,237,0.05)' },
-          { color: 'rgba(246,243,237,0.90)', duration: 0.35, ease: 'power2.out' }, 0.29)
-        .fromTo(taglineRef.current,
-          { opacity: 0, y: 32 },
-          { opacity: 1, y: 0, duration: 0.26, ease: 'power3.out' }, 0.40)
-        .fromTo(fogRef.current,
-          { opacity: 0, y: 50 },
-          { opacity: 1, y: 0, duration: 0.36 }, 0.52)
-        // Only the foreground fades. Keep the dark image and fog in place.
-        .to(brandRef.current,   { opacity: 0, duration: 0.16, ease: 'power1.in' }, 0.86)
-        .to(taglineRef.current, { opacity: 0, duration: 0.14 }, 0.86)
-      // CMS headings and web fonts can change the height after first paint.
-      const first = section.querySelector('.vk-first')
-      let lastHeight = first.offsetHeight
-      let queued
-      if (typeof ResizeObserver === 'undefined') return
-      const observer = new ResizeObserver(() => {
-        if (first.offsetHeight === lastHeight) return
-        lastHeight = first.offsetHeight
-        cancelAnimationFrame(queued)
-        queued = requestAnimationFrame(() => ScrollTrigger.refresh())
-      })
-      observer.observe(first)
-      return () => {
-        cancelAnimationFrame(queued)
-        observer.disconnect()
-      }
-    }, sectionRef)
-    return () => ctx.revert()
-  }, [prefersReducedMotion, showServices, language])
+  const sectionRef = useRef(null)
+  useLayoutEffect(() => {
+    const hero = sectionRef.current
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let release
+    const sync = ({ matches: prefersReducedMotion }) => {
+      release?.()
+      release = undefined
+      if (prefersReducedMotion) return
+      release = installHeroMotion(hero)
+    }
+    sync(preference)
+    preference.addEventListener?.('change', sync)
+    return () => {
+      preference.removeEventListener?.('change', sync)
+      release?.()
+    }
+  }, [])
 
   return (
-    <section ref={sectionRef} className="vk-home-hero" style={{ position: 'relative', overflow: 'hidden', backgroundColor: C.charcoal }}>
-
-      {/* Villa BG */}
-      <div ref={bgRef} style={{ position: 'absolute', inset: 0, transformOrigin: 'center', willChange: 'transform' }}>
-        <img key={heroPhoto} {...homePhoto(heroPhoto, '/images/hero-villa.jpg.png', '/images/homeHero.webp')} fetchPriority="high"
-          alt={t.hero?.imageAlt} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-      </div>
-
-      {/* Gradient overlays */}
-      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(var(--vk-dark-rgb), 0.15) 0%, rgba(var(--vk-dark-rgb), 0.52) 42%, rgba(var(--vk-dark-rgb), 0.97) 100%)', pointerEvents: 'none' }} />
-      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to right, rgba(var(--vk-dark-rgb), 0.40) 0%, transparent 28%, transparent 72%, rgba(var(--vk-dark-rgb), 0.40) 100%)', pointerEvents: 'none' }} />
-
-      {/* Animated overlay */}
-      <div ref={overlayRef} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(var(--vk-dark-rgb), 0.45)', opacity: 0.45, pointerEvents: 'none' }} />
-
-      {/* Fog */}
-      <div ref={fogRef} style={{
-        position: 'absolute', inset: 0, opacity: 0, pointerEvents: 'none',
-        background: 'radial-gradient(ellipse 120% 60% at 50% 100%, rgba(var(--vk-green-rgb), 0.32) 0%, transparent 65%), radial-gradient(ellipse 80% 40% at 20% 80%, rgba(var(--vk-gold-rgb), 0.08) 0%, transparent 60%)',
-        filter: 'blur(2px)',
-      }} />
-
-      {/* Stage 1 — headline content */}
-      <div className="vk-first" style={{ paddingTop: 'clamp(3.5rem, 12vh, 9rem)', paddingBottom: 'clamp(3.5rem, 10vh, 7rem)' }}>
-
-        <div ref={headlineRef} style={{ willChange: 'transform, opacity' }}>
-          <h1 style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.7rem, 5vw, 4.2rem)', lineHeight: 1.14, fontWeight: 700, color: C.marble, textShadow: '0 2px 18px rgba(0,0,0,0.45)', maxWidth: 'min(94vw, 960px)' }}>
-            {title[0]}<br />
-            {title[1]}{' '}{title[2]}
-          </h1>
+    <div className="vk-hero-track">
+      <section ref={sectionRef} className="vk-home-hero" style={{ overflow: 'hidden', backgroundColor: C.charcoal }}>
+        <div className="vk-hero-photo">
+          <img key={heroPhoto} {...homePhoto(heroPhoto, '/images/hero-villa.jpg.png', '/images/homeHero.webp')} fetchPriority="high"
+            alt={t.hero?.imageAlt} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
         </div>
 
-        <GoldRule dark className="my-4 sm:my-5" />
+        <div className="vk-hero-shade" />
+        <div className="vk-hero-mist" />
 
-        <div ref={subRef} style={{ willChange: 'transform, opacity' }}>
-          <p className="vk-place" dir="ltr">{place}</p>
-          <button type="button" className="vk-quote" aria-haspopup="dialog" onClick={() => onQuote('general')}>
-            {quote}
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 12h17m-7-7 7 7-7 7" />
-            </svg>
-          </button>
+        {/* Headline and shortcuts */}
+        <div className="vk-first" style={{ paddingTop: 'clamp(3.5rem, 12vh, 9rem)', paddingBottom: 'clamp(3.5rem, 10vh, 7rem)' }}>
+
+          <div>
+            <h1 style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.7rem, 5vw, 4.2rem)', lineHeight: 1.14, fontWeight: 700, color: C.marble, textShadow: '0 2px 18px rgba(0,0,0,0.45)', maxWidth: 'min(94vw, 960px)' }}>
+              {title[0]}<br />
+              {title[1]}{' '}{title[2]}
+            </h1>
+          </div>
+
+          <GoldRule className="my-4 sm:my-5" />
+
+          <div>
+            <p className="vk-place" dir="ltr">{place}</p>
+            <button type="button" className="vk-quote" aria-haspopup="dialog" onClick={() => onQuote('general')}>
+              {quote}
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 12h17m-7-7 7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+
+          <div className="vk-shortcuts" hidden={!showServices}>
+            <p className="vk-choices-title" id="home-services-label">
+              {language === 'tr' ? 'Hizmetlerimiz' : t.nav.services}
+            </p>
+            <nav aria-labelledby="home-services-label">
+              {SVC_KEYS.map(key => (
+                <Link key={key} to={SVC_HREFS[key]} className="vk-shortcut">
+                  <span aria-hidden="true">{SVC_ICONS[key]}</span>
+                  {t.services.items[key].label}
+                  <svg className="vk-forward" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M5 19 19 5M6 5h13v13" />
+                  </svg>
+                </Link>
+              ))}
+            </nav>
+          </div>
+
+          {/* Scroll cue — lives inside the same centered flow as the rest of
+              the hero content, so however tall the translated heading turns
+              out to be, this always sits right after it with a fixed gap
+              instead of floating at an independent, collision-prone offset.
+              (Transplanted from the donor hero, which already solved this.) */}
+          <div className="vk-scroll-cue" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem', marginTop: 'clamp(1.5rem, 4vh, 3rem)' }}>
+            <span style={{ fontSize: '0.58rem', letterSpacing: '0.4em', textTransform: 'uppercase', color: 'rgba(246,243,237,0.35)' }}>{t.hero?.scroll || 'Scroll'}</span>
+            <div style={{ width: 1, height: 44, backgroundColor: C.gold, opacity: 0.65, animation: 'vk-pulse 1.8s ease-in-out infinite' }} />
+          </div>
         </div>
 
-        <div ref={servicesRef} className="vk-shortcuts" hidden={!showServices}>
-          <p className="vk-choices-title" id="home-services-label">
-            {language === 'tr' ? 'Hizmetlerimiz' : t.nav.services}
+        {/* Brand reveal */}
+        <div className="vk-brand-reveal" aria-hidden="true" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', opacity: 0, pointerEvents: 'none', textAlign: 'center', padding: '0 1.5rem' }}>
+          {/*
+            Sized so the whole wordmark always fits, with margin to spare.
+
+            Measured from the real Cinzel 700 metrics rather than guessed:
+            V A R L I K E N T advance to 6.117em, and CSS letter-spacing adds
+            0.12em after EVERY character including the last, so the rendered
+            line is 6.117 + 9 x 0.12 = 7.197em wide. That multiplier is what
+            makes the font-size ceiling load-bearing:
+
+              clamp(4rem, 16vw, 14rem)  ->  224px x 7.197 = 1612px
+                                            overflows every viewport below
+                                            1612 + 48px padding, i.e. 115% of
+                                            a 1366 screen -- the word was
+                                            clipped outside the hero.
+
+              clamp(2rem, 9vw, 8rem)    ->  64.8% of the viewport across the
+                                            vw band and 48% once the 8rem
+                                            ceiling engages above 1422px.
+
+            9vw is not arbitrary: 7.197 x 9 = 64.8, so the slope IS the
+            percentage of the viewport the word occupies. Changing the
+            tracking below changes that multiplier and must be re-measured.
+
+            whiteSpace: 'nowrap' is safe precisely because the width is
+            bounded -- it is what keeps the wordmark on one line rather than
+            breaking mid-brand, and it can stay only while the maths above
+            holds.
+          */}
+          <p style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(2rem, 9vw, 8rem)', fontWeight: 700, letterSpacing: '0.12em', color: 'rgba(246,243,237,0.90)', lineHeight: 1, userSelect: 'none', whiteSpace: 'nowrap' }}>
+            VARLIKENT
           </p>
-          <nav aria-labelledby="home-services-label">
-            {SVC_KEYS.map(key => (
-              <Link key={key} to={SVC_HREFS[key]} className="vk-shortcut">
-                <span aria-hidden="true">{SVC_ICONS[key]}</span>
-                {t.services.items[key].label}
-                <svg className="vk-forward" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M5 19 19 5M6 5h13v13" />
-                </svg>
-              </Link>
-            ))}
-          </nav>
+          <div className="vk-brand-tagline" style={{ opacity: 0, marginTop: '1.5rem' }}>
+            <p style={{ color: C.gold, fontSize: 'clamp(0.58rem, 1.5vw, 0.82rem)', letterSpacing: '0.45em', textTransform: 'uppercase', fontWeight: 500 }}>
+              {/* The five service names, from the same labels the service cards use. */}
+              {SVC_KEYS
+                .map(key => t.services.items[key].label)
+                .filter(Boolean)
+                .join(' \u00a0·\u00a0 ')}
+            </p>
+          </div>
         </div>
 
-        {/* Scroll cue — lives inside the same centered flow as the rest of
-            the hero content, so however tall the translated heading turns
-            out to be, this always sits right after it with a fixed gap
-            instead of floating at an independent, collision-prone offset.
-            (Transplanted from the donor hero, which already solved this.) */}
-        <div ref={scrollRef} className="vk-scroll-cue" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem', marginTop: 'clamp(1.5rem, 4vh, 3rem)' }}>
-          <span style={{ fontSize: '0.58rem', letterSpacing: '0.4em', textTransform: 'uppercase', color: 'rgba(246,243,237,0.35)' }}>{t.hero?.scroll || 'Scroll'}</span>
-          <div style={{ width: 1, height: 44, backgroundColor: C.gold, opacity: 0.65, animation: 'vk-pulse 1.8s ease-in-out infinite' }} />
-        </div>
-      </div>
-
-      {/* Stage 3 — Brand reveal */}
-      <div ref={brandRef} className="vk-brand-reveal" aria-hidden="true" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', opacity: 0, pointerEvents: 'none', textAlign: 'center', padding: '0 1.5rem' }}>
-        {/*
-          Sized so the whole wordmark always fits, with margin to spare.
-
-          Measured from the real Cinzel 700 metrics rather than guessed:
-          V A R L I K E N T advance to 6.117em, and CSS letter-spacing adds
-          0.12em after EVERY character including the last, so the rendered
-          line is 6.117 + 9 x 0.12 = 7.197em wide. That multiplier is what
-          makes the font-size ceiling load-bearing:
-
-            clamp(4rem, 16vw, 14rem)  ->  224px x 7.197 = 1612px
-                                          overflows every viewport below
-                                          1612 + 48px padding, i.e. 115% of
-                                          a 1366 screen -- the word was
-                                          clipped outside the hero.
-
-            clamp(2rem, 9vw, 8rem)    ->  64.8% of the viewport across the
-                                          vw band and 48% once the 8rem
-                                          ceiling engages above 1422px.
-
-          9vw is not arbitrary: 7.197 x 9 = 64.8, so the slope IS the
-          percentage of the viewport the word occupies. Changing the
-          tracking below changes that multiplier and must be re-measured.
-
-          whiteSpace: 'nowrap' is safe precisely because the width is
-          bounded -- it is what keeps the wordmark on one line rather than
-          breaking mid-brand, and it can stay only while the maths above
-          holds.
-        */}
-        <p style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(2rem, 9vw, 8rem)', fontWeight: 700, letterSpacing: '0.12em', color: 'rgba(246,243,237,0.05)', lineHeight: 1, userSelect: 'none', whiteSpace: 'nowrap' }}>
-          VARLIKENT
-        </p>
-        <div ref={taglineRef} style={{ opacity: 0, marginTop: '1.5rem', willChange: 'transform, opacity' }}>
-          <p style={{ color: C.gold, fontSize: 'clamp(0.58rem, 1.5vw, 0.82rem)', letterSpacing: '0.45em', textTransform: 'uppercase', fontWeight: 500 }}>
-            {/* The five service names, from the same labels the service cards use. */}
-            {SVC_KEYS
-              .map(key => t.services.items[key].label)
-              .filter(Boolean)
-              .join(' \u00a0·\u00a0 ')}
-          </p>
-        </div>
-      </div>
-
-      {/* Scroll cue */}
-
-      <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.33), transparent)' }} />
-    </section>
+        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 1, background: 'linear-gradient(to right, transparent, rgba(var(--vk-gold-rgb), 0.33), transparent)' }} />
+      </section>
+    </div>
   )
 }
 
@@ -325,7 +258,7 @@ function useFeaturedCards() {
   return cards
 }
 
-function FeaturedCarousel({ loading, featured, rtl, t, cms, navigate, C, mv, vp, SectionLabel, bgColor, dark }) {
+function FeaturedCarousel({ loading, featured, rtl, t, cms, navigate, C, mv, vp, bgColor, dark }) {
   const [position, setIdx] = useState(0)
   const cardsVisible = useFeaturedCards()
   const reduce = useReducedMotion()
@@ -353,22 +286,22 @@ function FeaturedCarousel({ loading, featured, rtl, t, cms, navigate, C, mv, vp,
     <section aria-label={t.featured?.heading} style={{ backgroundColor: bgColor || C.marble }}>
       <div className="py-20 md:py-28">
         {/* Header */}
-        <motion.div initial="hidden" whileInView="show" viewport={vp} variants={{ hidden: {}, show: { transition: { staggerChildren: 0.09 } } }} className="mb-10 md:mb-14 text-center px-4 sm:px-6">
-          <motion.div variants={mv.fadeIn()}><SectionLabel dark={dark}>{cms('featuredLabel', t.featured?.label || 'Handpicked')}</SectionLabel></motion.div>
+        <Motion.div initial="hidden" whileInView="show" viewport={vp} variants={{ hidden: {}, show: { transition: { staggerChildren: 0.09 } } }} className="mb-10 md:mb-14 text-center px-4 sm:px-6">
+          <Motion.div variants={mv.fadeIn()}><SectionLabel dark={dark}>{cms('featuredLabel', t.featured?.label || 'Handpicked')}</SectionLabel></Motion.div>
           <div style={{ overflow: 'hidden' }}>
-            <motion.h2 variants={mv.clipReveal(0.05)} style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.6rem, 4vw, 2.8rem)', color: dark ? C.marble : C.charcoal, margin: 0 }}>
+            <Motion.h2 variants={mv.clipReveal(0.05)} style={{ fontFamily: 'Cinzel, serif', fontSize: 'clamp(1.6rem, 4vw, 2.8rem)', color: dark ? C.marble : C.charcoal, margin: 0 }}>
               {cms('featuredHeading', t.featured?.heading || 'Featured Properties')}
-            </motion.h2>
+            </Motion.h2>
           </div>
-          <motion.p variants={mv.slideUp(0.12)} className="mx-auto mt-4 text-sm leading-relaxed max-w-lg" style={{ color: dark ? C.mutedOnDark : C.muted }}>
+          <Motion.p variants={mv.slideUp(0.12)} className="mx-auto mt-4 text-sm leading-relaxed max-w-lg" style={{ color: dark ? C.mutedOnDark : C.muted }}>
             {cms('featuredSubtitle', t.featured?.subtitle || 'Exclusive homes curated for discerning buyers and renters across Istanbul.')}
-          </motion.p>
-        </motion.div>
+          </Motion.p>
+        </Motion.div>
 
         {/* Carousel */}
         <div className="relative px-4 sm:px-6">
           <div style={{ overflow: 'hidden' }}>
-            <div style={{ display: 'flex', gap: gapPx, transform: `translateX(${translateX})`, transition: reduce ? 'none' : 'transform 400ms cubic-bezier(0.22,1,0.36,1)', willChange: 'transform' }}>
+            <div style={{ display: 'flex', gap: gapPx, transform: `translateX(${translateX})`, transition: reduce ? 'none' : 'transform 400ms cubic-bezier(0.22,1,0.36,1)' }}>
               {featured.map((p) => (
                 <div key={p._id} style={{ flex: `0 0 ${cardWidth}`, minWidth: 0 }}>
                   <PropertyCard property={p} />
@@ -403,7 +336,7 @@ function FeaturedCarousel({ loading, featured, rtl, t, cms, navigate, C, mv, vp,
         {/* View All button */}
         <div className="mt-10 text-center">
           <button onClick={() => navigate('/properties')} className="inline-flex cursor-pointer items-center gap-2 rounded-full px-8 py-3.5 text-xs font-semibold uppercase tracking-widest transition-all duration-300 hover:opacity-85"
-            style={{ backgroundColor: '#4b6741', color: '#ffffff' }}>
+            style={{ backgroundColor: 'var(--vk-action)', color: '#ffffff' }}>
             {cms('featuredViewAll', t.featured?.viewAll || 'View All Properties')}
             <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
           </button>
@@ -568,10 +501,10 @@ function HomeLanding({ examples, content }) {
     <>
       <style>{`@keyframes vk-pulse { 0%,100%{transform:scaleY(0);opacity:0} 50%{transform:scaleY(1);opacity:1} }`}</style>
 
-      <div ref={homeRef} lang={language} className="vk-home w-full overflow-x-hidden" style={{ backgroundColor: C.marble }}>
+      <div ref={homeRef} lang={language} className="vk-home w-full" style={{ backgroundColor: C.marble }}>
 
         {/* ── HERO ── */}
-        <PinnedHero onQuote={setRequested} t={t} cms={cms} own={own} language={language} showServices={isSectionVisible('services')} prefersReducedMotion={prefersReducedMotion} />
+        <PinnedHero onQuote={setRequested} t={t} cms={cms} own={own} language={language} showServices={isSectionVisible('services')} />
 
         {/* ── ABOUT / WHO WE ARE ── */}
         {(withFigures || isSectionVisible('about') || hasNote) && (
@@ -932,7 +865,6 @@ function HomeLanding({ examples, content }) {
           C={C}
           mv={mv}
           vp={vp}
-          SectionLabel={SectionLabel}
         />
         )}
 

@@ -3,6 +3,15 @@ import api from '../lib/api'
 
 const AuthContext = createContext(null)
 
+function clearStoredSession() {
+  try {
+    localStorage.removeItem('varlikent_token')
+    localStorage.removeItem('varlikent_user')
+  } catch {
+    // Storage may already be inaccessible. Clear the in-memory session too.
+  }
+}
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
   const [token, setToken] = useState(null)
@@ -23,15 +32,13 @@ export const AuthProvider = ({ children }) => {
             setUser(res.data.user || res.data)
             localStorage.setItem('varlikent_user', JSON.stringify(res.data.user || res.data))
           } catch {
-            localStorage.removeItem('varlikent_token')
-            localStorage.removeItem('varlikent_user')
+            clearStoredSession()
             setToken(null)
             setUser(null)
           }
         }
       } catch {
-        localStorage.removeItem('varlikent_token')
-        localStorage.removeItem('varlikent_user')
+        clearStoredSession()
         setToken(null)
         setUser(null)
       } finally {
@@ -101,8 +108,7 @@ export const AuthProvider = ({ children }) => {
       // ignore errors on logout
     }
 
-    localStorage.removeItem('varlikent_token')
-    localStorage.removeItem('varlikent_user')
+    clearStoredSession()
     setToken(null)
     setUser(null)
   }

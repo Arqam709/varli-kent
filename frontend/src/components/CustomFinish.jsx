@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { customFinish } from '../lib/interiorStudio.js'
 
 // Keep incomplete HEX input local. A partial value must never enter the
@@ -11,12 +11,33 @@ export default function CustomFinish({ label, heading, current, select }) {
     const item = customFinish(value)
     if (item) select(item)
   }
+  // Native pickers can emit several changes per frame. Read only the last
+  // value, flushing on blur before a reset, a swatch click or a quote.
+  const picker = useRef(null)
+  const frame = useRef(null)
+  useLayoutEffect(() => {
+    const input = picker.current
+    if (input.value !== hex.toLowerCase()) input.value = hex
+    return () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current)
+      frame.current = null
+    }
+  }, [hex])
+  function schedule() {
+    if (frame.current === null) frame.current = requestAnimationFrame(flush)
+  }
+  function flush() {
+    if (frame.current === null) return
+    cancelAnimationFrame(frame.current)
+    frame.current = null
+    update(picker.current.value)
+  }
   return (
     <div className="vi-custom" data-active={current.custom ? 'yes' : 'no'}>
-      <label className="vi-picker-wrap">
+      <label className="vi-picker-wrap" title={label}>
         <span className="vi-picker" aria-hidden="true" style={{ backgroundColor: current.color }} />
-        <input type="color" aria-label={description} value={current.color}
-          onChange={event => update(event.target.value)} />
+        <input type="color" aria-label={description} ref={picker} defaultValue={current.color}
+          onInput={schedule} onChange={schedule} onBlur={flush} />
         <span className="vi-picker-caption">{label}</span>
       </label>
       <span className="vi-picker-code">

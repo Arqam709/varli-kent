@@ -17,11 +17,11 @@ export function usePageContent(pageKey, sectionOrder = [], defaultBands = {}) {
   const [sections, setSections] = useState({})
 
   useEffect(() => {
-    let cancelled = false
+    const controller = new AbortController()
 
-    api.get(`/page-content/${pageKey}`)
+    api.get(`/page-content/${pageKey}`, { signal: controller.signal, timeout: 10000 })
       .then((res) => {
-        if (cancelled) return
+        if (controller.signal.aborted) return
         setFields(res.data.fields || {})
         setSections(res.data.sections || {})
       })
@@ -30,12 +30,12 @@ export function usePageContent(pageKey, sectionOrder = [], defaultBands = {}) {
         // maps, so every get() returns the caller's fallback and the page
         // renders its built-in copy. The CMS being unreachable is never a
         // reason for a visitor to see a broken page.
-        if (cancelled) return
+        if (controller.signal.aborted) return
         setFields({})
         setSections({})
       })
 
-    return () => { cancelled = true }
+    return () => controller.abort()
   }, [pageKey])
 
   const get = useCallback(
