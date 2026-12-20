@@ -28,10 +28,10 @@ const DEFAULT_MATERIALS = [
   { id: 'calacattaMarble', color: '#f2ede8' },
   { id: 'rawConcrete', color: '#8a8a8a' },
   { id: 'darkWalnut', color: '#3d2b1f' },
-  { id: 'agedBrass', color: '#c9a35a' },
+  { id: 'agedBrass', color: '#C9A35A' },
   { id: 'neroStone', color: '#1a1a1a' },
   { id: 'linenWhite', color: '#f8f5f0' },
-  { id: 'forestGreen', color: '#4b6741' },
+  { id: 'forestGreen', color: '#5E7F52' },
   { id: 'midnightNavy', color: '#202a36' },
 ]
 

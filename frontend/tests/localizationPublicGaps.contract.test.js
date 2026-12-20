@@ -503,6 +503,22 @@ for (const file of ['pages/RenovationPage.jsx', 'pages/InteriorDesignPage.jsx'])
   })
 }
 
+test('8. public studio defaults resolve to the same swatches as the admin editor', async () => {
+  const admin = await read('pages/AdminStudioPalette.jsx')
+  const block = (source, constant) => source.split(`const ${constant} = [`)[1].split('\n]')[0]
+  for (const file of ['pages/InteriorDesignPage.jsx', 'pages/RenovationPage.jsx']) {
+    const source = await read(file)
+    for (const [list, constant] of Object.entries(PALETTE_CONSTANTS)) {
+      const publicEntries = [...block(source, constant).matchAll(/id: '(\w+)', color: '(#[a-f0-9]{6})'/gi)]
+        .map(([, id, color]) => [translations.en.studioPalette[list][id], color])
+      const editorEntries = [...block(admin, constant).matchAll(/(?:name|label): '([^']+)', color: '(#[a-f0-9]{6})'/gi)]
+        .map(([, name, color]) => [name, color])
+      assert.equal(publicEntries.length, PALETTE_LISTS[list])
+      assert.deepEqual(publicEntries, editorEntries, `${file} ${list} should match the editor before overrides`)
+    }
+  }
+})
+
 test('8. Renovation and Interior Design use the same ids and the same colours', async () => {
   const renovation = await read('pages/RenovationPage.jsx')
   const interior = await read('pages/InteriorDesignPage.jsx')

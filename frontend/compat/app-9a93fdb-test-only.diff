@@ -1,0 +1,80 @@
+diff --git a/tests/studio-palette-parity.test.mjs b/tests/studio-palette-parity.test.mjs
+--- a/tests/studio-palette-parity.test.mjs
++++ b/tests/studio-palette-parity.test.mjs
+@@ -15,7 +15,7 @@
+ import assert from 'node:assert/strict'
+ import fs from 'node:fs'
+ import path from 'node:path'
+-import { fileURLToPath } from 'node:url'
++import { fileURLToPath, pathToFileURL } from 'node:url'
+ import ts from 'typescript'
+ 
+ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+@@ -45,7 +45,7 @@
+ const THEME_COLORS = { gold: '#C9A35A', green: '#5E7F52' }
+ 
+ /** Reads one `const DEFAULT_X = [...]` array out of a page component. */
+-const websiteDefaults = (file, name) => {
++const websiteDefaults = (file, name, labels) => {
+   const source = fs.readFileSync(file, 'utf8')
+   const start = source.indexOf(`const ${name} = [`)
+   assert.notEqual(start, -1, `${path.basename(file)} no longer declares ${name}`)
+@@ -55,12 +55,21 @@
+   assert.notEqual(end, -1, `${path.basename(file)}: could not find the end of ${name}`)
+ 
+   const literal = source.slice(open, end + 2)
+-  return new Function('C', `return ${literal}`)(THEME_COLORS)
++  const items = new Function('C', `return ${literal}`)(THEME_COLORS)
++  // Public pages use translation IDs. The admin editor uses literal labels.
++  return items.map(item => {
++    if (!('id' in item)) return item
++    const label = labels[item.id]
++    assert.ok(label, `Missing English name for ${item.id}`)
++    return name === 'DEFAULT_MATERIALS'
++      ? { name: label, color: item.color }
++      : { label, color: item.color }
++  })
+ }
+ 
+ const WEBSITE_FILES = ['InteriorDesignPage.jsx', 'RenovationPage.jsx', 'AdminStudioPalette.jsx']
+ 
+-test('the bundled mobile palette matches the website defaults', (t) => {
++test('the bundled mobile palette matches the website defaults', async (t) => {
+   if (!fs.existsSync(WEBSITE)) {
+     t.skip('website repository not checked out beside the app')
+     return
+@@ -71,6 +80,9 @@
+   })
+   const mobile = fallback.fallbackStudioPalette('interior-design')
+ 
++  const catalogue = path.resolve(WEBSITE, '../locales/translations.js')
++  const { default: translations } = await import(pathToFileURL(catalogue).href)
++  const labels = translations.en.studioPalette
+   for (const name of WEBSITE_FILES) {
+     const file = path.join(WEBSITE, name)
+     if (!fs.existsSync(file)) {
+@@ -79,13 +91,13 @@
+     }
+ 
+     assert.deepEqual(
+-      websiteDefaults(file, 'DEFAULT_WALL_FINISHES'),
++      websiteDefaults(file, 'DEFAULT_WALL_FINISHES', labels.wallFinishes),
+       mobile.wallFinishes.map(({ label, color }) => ({ label, color })),
+       `${name}: wall finishes have drifted from the app's bundled defaults`
+     )
+ 
+     assert.deepEqual(
+-      websiteDefaults(file, 'DEFAULT_FLOOR_FINISHES'),
++      websiteDefaults(file, 'DEFAULT_FLOOR_FINISHES', labels.floorFinishes),
+       mobile.floorFinishes.map(({ label, color }) => ({ label, color })),
+       `${name}: floor finishes have drifted`
+     )
+@@ -94,7 +106,7 @@
+       // Only the name and colour are compared: the two page components declare
+       // materials without an image key while the admin screen writes `image: ''`,
+       // and "no texture" is the same fact either way.
+-      websiteDefaults(file, 'DEFAULT_MATERIALS').map(({ name: material, color }) => ({ name: material, color })),
++      websiteDefaults(file, 'DEFAULT_MATERIALS', labels.materials).map(({ name: material, color }) => ({ name: material, color })),
+       mobile.materials.map(({ name: material, color }) => ({ name: material, color })),
+       `${name}: materials have drifted`
+     )

@@ -2864,6 +2864,23 @@ index 09916c8..447e9d6 100644
              {status === 'failed' && <p className="vq-error" role="alert">{c.messageFailed}</p>}
              <div className="vq-actions">
                <Link to="/privacy?section=kvkk" target="_blank" rel="noopener noreferrer">{t.documents[1].title}</Link>
+diff --git a/frontend/src/pages/InteriorDesignPage.jsx b/frontend/src/pages/InteriorDesignPage.jsx
+index 90a3a02..fd6cea9 100644
+--- a/frontend/src/pages/InteriorDesignPage.jsx
++++ b/frontend/src/pages/InteriorDesignPage.jsx
+@@ -54,10 +54,10 @@ const DEFAULT_MATERIALS = [
+   { id: 'calacattaMarble', color: '#f2ede8' },
+   { id: 'rawConcrete', color: '#8a8a8a' },
+   { id: 'darkWalnut', color: '#3d2b1f' },
+-  { id: 'agedBrass', color: '#c9a35a' },
++  { id: 'agedBrass', color: '#C9A35A' },
+   { id: 'neroStone', color: '#1a1a1a' },
+   { id: 'linenWhite', color: '#f8f5f0' },
+-  { id: 'forestGreen', color: '#4b6741' },
++  { id: 'forestGreen', color: '#5E7F52' },
+   { id: 'midnightNavy', color: '#202a36' },
+ ]
+ 
 diff --git a/frontend/src/pages/PropertiesPage.jsx b/frontend/src/pages/PropertiesPage.jsx
 index 9a01530..5530f4d 100644
 --- a/frontend/src/pages/PropertiesPage.jsx
@@ -3074,9 +3091,22 @@ index e2939bb..e984119 100644
        setSending(false)
      }
 diff --git a/frontend/src/pages/RenovationPage.jsx b/frontend/src/pages/RenovationPage.jsx
-index 33e4896..829e3c0 100644
+index 33e4896..34824be 100644
 --- a/frontend/src/pages/RenovationPage.jsx
 +++ b/frontend/src/pages/RenovationPage.jsx
+@@ -28,10 +28,10 @@ const DEFAULT_MATERIALS = [
+   { id: 'calacattaMarble', color: '#f2ede8' },
+   { id: 'rawConcrete', color: '#8a8a8a' },
+   { id: 'darkWalnut', color: '#3d2b1f' },
+-  { id: 'agedBrass', color: '#c9a35a' },
++  { id: 'agedBrass', color: '#C9A35A' },
+   { id: 'neroStone', color: '#1a1a1a' },
+   { id: 'linenWhite', color: '#f8f5f0' },
+-  { id: 'forestGreen', color: '#4b6741' },
++  { id: 'forestGreen', color: '#5E7F52' },
+   { id: 'midnightNavy', color: '#202a36' },
+ ]
+ 
 @@ -163,7 +163,7 @@ export default function RenovationPage() {
      if (!showroomEnabled) return
      const controller = new AbortController()
@@ -4459,7 +4489,7 @@ index 61d583f..5bae0d3 100644
    assert.match(source, /if \(result\?\.success !== true\) throw new Error\(\)\s*setSubmitted\(true\)/)
  })
 diff --git a/frontend/tests/localizationPublicGaps.contract.test.js b/frontend/tests/localizationPublicGaps.contract.test.js
-index 8616394..cf78a7f 100644
+index 8616394..23e1530 100644
 --- a/frontend/tests/localizationPublicGaps.contract.test.js
 +++ b/frontend/tests/localizationPublicGaps.contract.test.js
 @@ -453,7 +453,7 @@ test('7. the helper that passes a server sentence through is used by the agent p
@@ -4471,7 +4501,30 @@ index 8616394..cf78a7f 100644
    for (const lang of LANGS) assert.ok(isText(get(lang, 'propertyDetails.messageFailed')), lang)
    for (const lang of OTHERS) assert.notEqual(get(lang, 'propertyDetails.messageFailed'), get('en', 'propertyDetails.messageFailed'), lang)
  })
-@@ -572,7 +572,7 @@ test('10. the Settings theme picker shows the translated name, keyed by the them
+@@ -503,6 +503,22 @@ for (const file of ['pages/RenovationPage.jsx', 'pages/InteriorDesignPage.jsx'])
+   })
+ }
+ 
++test('8. public studio defaults resolve to the same swatches as the admin editor', async () => {
++  const admin = await read('pages/AdminStudioPalette.jsx')
++  const block = (source, constant) => source.split(`const ${constant} = [`)[1].split('\n]')[0]
++  for (const file of ['pages/InteriorDesignPage.jsx', 'pages/RenovationPage.jsx']) {
++    const source = await read(file)
++    for (const [list, constant] of Object.entries(PALETTE_CONSTANTS)) {
++      const publicEntries = [...block(source, constant).matchAll(/id: '(\w+)', color: '(#[a-f0-9]{6})'/gi)]
++        .map(([, id, color]) => [translations.en.studioPalette[list][id], color])
++      const editorEntries = [...block(admin, constant).matchAll(/(?:name|label): '([^']+)', color: '(#[a-f0-9]{6})'/gi)]
++        .map(([, name, color]) => [name, color])
++      assert.equal(publicEntries.length, PALETTE_LISTS[list])
++      assert.deepEqual(publicEntries, editorEntries, `${file} ${list} should match the editor before overrides`)
++    }
++  }
++})
++
+ test('8. Renovation and Interior Design use the same ids and the same colours', async () => {
+   const renovation = await read('pages/RenovationPage.jsx')
+   const interior = await read('pages/InteriorDesignPage.jsx')
+@@ -572,7 +588,7 @@ test('10. the Settings theme picker shows the translated name, keyed by the them
  })
  
  // ── 11. Sample testimonials on the homepage ────────────────────────────────
@@ -4480,7 +4533,7 @@ index 8616394..cf78a7f 100644
    const english = translations.en.testimonials.items
    assert.equal(english.length, 3)
  
-@@ -630,8 +630,9 @@ test('12. AboutPage builds its defaults from the catalogue and lets the saved re
+@@ -630,8 +646,9 @@ test('12. AboutPage builds its defaults from the catalogue and lets the saved re
    assert.match(source, /const data = \{ \.\.\.defaults, \.\.\.about \}/)
    assert.match(source, /if \(res\.data\?\.about\) setAbout\(res\.data\.about\)/)
    assert.doesNotMatch(source, /\bDEFAULT\./, 'no English default object is read')
