@@ -1,6 +1,8 @@
 // Specific questions the listing search cannot answer, using the same
 // terminology and service descriptions as the public pages. No generated
 // prices, timelines, zoning entitlements or structural assessments.
+import { buildingGuide } from './architectureBuild.js'
+import { studioPage } from './interiorStudio.js'
 import { serviceBrief } from './serviceBrief.js'
 import { renewalCopy } from './renewalCopy.js'
 import { catalogueKey, renewalPath, serviceChatPages } from './chatPages.js'
@@ -65,7 +67,7 @@ const process = /asama|surec|nasil (?:calis|isli|basla)|nereden basla|step|stage
 const dimensions = /\d\s*(?:m²|m2|metrekare|sqm|sq ft|m\^2)/
 const overview = /hangi hizmet|neler yapiyor|ne is yapiyor|what (?:services|do you do)|hizmetleriniz/
 
-function detail(topic, query, quick, page) {
+function detail(topic, query, quick, page, language) {
   const items = page.services
   if (topic === 'architecture') {
     if (/cephe|facade/.test(query)) return items[2].desc
@@ -75,7 +77,7 @@ function detail(topic, query, quick, page) {
     if (quick === 2 || process.test(query)) return page.processSteps.join(' → ')
   }
   if (topic === 'interior_design') {
-    if (quick === 3 || /stil|tarz|style/.test(query)) return Object.values(page.styles).map(s => s.label).join(' · ')
+    if (quick === 3 || /stil|tarz|style/.test(query)) return Object.values(studioPage(page, language, 'interior').styles).map(s => s.label).join(' · ')
     if (/3d|render|gorsel/.test(query)) return items[2].desc
     if (/mobilya|dolap|furniture|cabinet/.test(query)) return items[3].desc
     if (/renk|zemin|aydinlatma|malzeme|color|material|light/.test(query)) return items[1].desc
@@ -86,7 +88,7 @@ function detail(topic, query, quick, page) {
     if (/anahtar teslim|turnkey/.test(query)) return items[3].desc
   }
   if (topic === 'construction') {
-    if (quick === 2 || process.test(query)) return page.phases.join(' → ')
+    if (quick === 2 || process.test(query)) return buildingGuide(language).steps.map(([title]) => title).join(' → ')
     if (/santiye|supervision/.test(query)) return items[3].desc
     if (/temel|kaba insaat|foundation/.test(query)) return items[1].desc
   }
@@ -134,14 +136,20 @@ export function planServiceTurn({ page, message, previous, filters, t, language 
   const config = t.chatbot.pages[topic === 'interior_design' ? 'interiorDesign' : topic]
   const quick = config.quickQuestions.indexOf(message)
   const service = t[key + 'Page']
-  const answer = detail(topic, text, quick, service)
+  const answer = detail(topic, text, quick, service, language)
   const followUp = price || dimensions.test(text) || process.test(text) || /hangi belge|ne gerekli|what do i need|documents|ilk adim|ne lazim|nasil teklif|next step/.test(text)
   const supportsServiceAI = ['tr', 'en', 'ar'].includes(language)
   if (!explicit && quick < 0 && !answer && !followUp) return null
 
   const brief = serviceBrief(language, key)
-  const stages = topic === 'architecture' ? service.processSteps : service.services.map(s => s.title)
-  const scope = answer || (followUp && !price ? stages.join(' → ') : items[key].desc)
+  // Match the service lists on the public pages. Topic-specific details
+  // above use their own short answers, whose array order is different.
+  let scope = answer || items[key].desc
+  if (!answer && !price && (followUp || quick === 0)) {
+    if (topic === 'architecture') scope = service.processSteps.join(' → ')
+    else if (topic === 'construction') scope = buildingGuide(language).steps.map(([title]) => title).join(' → ')
+    else scope = studioPage(service, language, key).services.map(item => item.title).join(' · ')
+  }
   const body = [items[key].label, scope, price ? copy.quote : brief.heading, brief.items.join(' · ')].join('\n')
   const reply = local(topic, body, '/contact?interest=' + topic, t.constructionPage.ctaPrimary)
   // Keep the existing AI and its persisted transcripts for open-ended

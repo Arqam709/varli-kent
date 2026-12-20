@@ -67,15 +67,22 @@ const AdminShowroom = () => {
   const cropLabels = imageCropLabels(language)
   const p = t.adminPages?.showroom || {}
   const c = t.adminPages?.common || {}
-  const [activeTab, setActiveTab] = useState('architecture')
-  const [images, setImages] = useState([])
-  const [loading, setLoading] = useState(true)
+  // A tab change or retry invalidates the previous cards immediately, even
+  // when returning to the same service before the first request finishes.
+  const [request, setRequest] = useState({ service: 'architecture' })
+  const activeTab = request.service
+  const [gallery, setGallery] = useState(null)
+  const loading = gallery?.request !== request
+  const failed = !loading && gallery.failed
+  const images = loading || failed ? [] : gallery.images
+  const reload = () => setRequest({ service: activeTab })
   const [modal, setModal] = useState(null)
   const [form, setForm] = useState(empty)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [confirm, setConfirm] = useState(null)
   const [cropSession, setCropSession] = useState(null)
+  const busy = saving || modal !== null || Boolean(confirm)
   const [projectLabel, newTitle, projectHelp] = projectHints[language] || projectHints.en
   const projectTitles = [...new Set(images
     .filter(item => item.serviceType === activeTab && item._id !== modal?._id)
@@ -89,20 +96,26 @@ const AdminShowroom = () => {
 
   useEffect(() => () => { editorVersion.current += 1 }, [])
 
-  const load = (service) => {
-    setLoading(true)
-    api.get(`/showroom/${service}/all`)
-      .then(r => setImages(r.data.images || []))
-      .catch(() => setImages([]))
-      .finally(() => setLoading(false))
-  }
-
-  useEffect(() => { load(activeTab) }, [activeTab])
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    api.get(`/showroom/${request.service}/all`, { signal, timeout: 15000 })
+      .then(({ data }) => {
+        if (signal.aborted) return
+        if (data?.success !== true || !Array.isArray(data.images) ||
+            !data.images.every(img => img?._id && img.serviceType === request.service && typeof img.url === 'string')) {
+          throw new Error('Invalid showroom response')
+        }
+        setGallery({ request, images: data.images })
+      })
+      .catch(() => { if (!signal.aborted) setGallery({ request, failed: true }) })
+    return () => controller.abort()
+  }, [request])
 
   /*
    * A new image lands after every image already in this tab, rather than at 0
-   * where it tied with the first one. `images` is reloaded per tab (see the
-   * load(activeTab) effect above), so it is already the right list to measure
+   * where it tied with the first one. `images` is reloaded per tab,
+   * so it is already the right list to measure
    * against — each serviceType is its own ordered list on the public page.
    */
   const openCreate = () => { editorVersion.current += 1; setForm({ ...empty, serviceType: activeTab, order: nextOrder(images) }); setModal('create') }
@@ -205,7 +218,7 @@ const AdminShowroom = () => {
         toast.success('Updated')
       }
       closeModal()
-      load(activeTab)
+      reload()
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed')
     } finally {
@@ -218,23 +231,35 @@ const AdminShowroom = () => {
       message: 'Delete this showroom item? This cannot be undone.',
       onConfirm: async () => {
         setConfirm(null)
+        setSaving(true)
         try {
-          await api.delete(`/showroom/${img._id}`)
-          setImages(prev => prev.filter(x => x._id !== img._id))
+          await api.delete(`/showroom/${img._id}`, { timeout: 20000 })
+          setGallery(prev => ({ ...prev, images: prev.images.filter(x => x._id !== img._id) }))
           toast.success('Deleted')
         } catch {
-          toast.error('Failed')
+          toast.error(c.failed || 'Failed')
+          reload()
+        } finally {
+          setSaving(false)
         }
       },
     })
   }
 
   const toggleVisible = async (img) => {
+    setSaving(true)
     try {
-      const r = await api.put(`/showroom/${img._id}`, { ...img, visible: !img.visible })
-      setImages(prev => prev.map(x => x._id === img._id ? r.data.image : x))
+      // Do not overwrite another editor's caption or crop with an older copy.
+      const { data } = await api.put(`/showroom/${img._id}`, { visible: !img.visible }, { timeout: 20000 })
+      if (data?.success !== true || data.image?._id !== img._id || data.image.serviceType !== activeTab) {
+        throw new Error('Invalid showroom update')
+      }
+      setGallery(prev => ({ ...prev, images: prev.images.map(x => x._id === img._id ? data.image : x) }))
     } catch {
-      toast.error('Failed')
+      toast.error(c.failed || 'Failed')
+      reload()
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -249,7 +274,7 @@ const AdminShowroom = () => {
             <h1 style={{ fontFamily: 'Cinzel, serif' }} className="text-2xl font-bold text-[#202a36]">{p.title || 'Showroom'}</h1>
             <p className="mt-1 text-sm text-slate-500">{p.subtitle || 'Manage showroom images and videos for each service page.'}</p>
           </div>
-          <button onClick={openCreate} className="flex items-center gap-2 rounded-xl bg-[#4b6741] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#3d5535] transition cursor-pointer">
+          <button onClick={openCreate} disabled={busy || loading || failed} className="disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 rounded-xl bg-[#4b6741] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#3d5535] transition cursor-pointer">
             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
             {p.addMedia || 'Add Media'}
           </button>
@@ -257,7 +282,8 @@ const AdminShowroom = () => {
 
         <div className="flex flex-wrap gap-2 border-b border-slate-200">
           {SERVICES.map(s => (
-            <button key={s} onClick={() => setActiveTab(s)}
+            <button key={s} disabled={busy}
+              onClick={() => { if (s !== activeTab) setRequest({ service: s }) }}
               className={`px-5 py-2.5 text-sm font-semibold rounded-t-xl transition cursor-pointer ${activeTab === s ? 'bg-[#4b6741] text-white' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}>
               {p.tabs?.[s] || SERVICE_LABELS[s]}
             </button>
@@ -267,6 +293,13 @@ const AdminShowroom = () => {
         {loading ? (
           <div className="flex justify-center py-10">
             <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#4b6741] border-t-transparent" />
+          </div>
+        ) : failed ? (
+          <div role="alert" className="rounded-xl bg-white p-6 text-slate-700">
+            <p>{t.errorBoundary.sectionFailed.replace('{section}', p.title || 'Showroom')}</p>
+            <button type="button" className="mt-3 font-semibold text-[#4b6741] underline" onClick={reload}>
+              {t.errorBoundary.retry}
+            </button>
           </div>
         ) : images.length === 0 ? (
           <div className="rounded-2xl border-2 border-dashed border-slate-200 p-12 text-center text-sm text-slate-400">
@@ -294,13 +327,13 @@ const AdminShowroom = () => {
                   {editableText(img.detailText) && <p className="mt-1 line-clamp-2 text-xs text-slate-500">{editableText(img.detailText)}</p>}
                   {img.style && <p className="text-xs text-[#4b6741] font-medium uppercase tracking-wide mt-0.5">{img.style}</p>}
                   <div className="mt-3 flex items-center gap-2 flex-wrap">
-                    <button onClick={() => toggleVisible(img)}
+                    <button disabled={busy} onClick={() => toggleVisible(img)}
                       className={`rounded-full px-2.5 py-0.5 text-xs font-semibold cursor-pointer transition ${img.visible ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-slate-700 text-white hover:bg-slate-600'}`}>
                       {img.visible ? (c.visible || 'Visible') : (c.hidden || 'Hidden')}
                     </button>
                     <span className="text-xs text-slate-400">{c.order || 'Order'}: {img.order}</span>
-                    <button onClick={() => openEdit(img)} className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer">{c.edit || 'Edit'}</button>
-                    <button onClick={() => askDelete(img)} className="rounded-full border border-red-200 px-3 py-1 text-xs font-semibold text-red-500 hover:bg-red-50 transition cursor-pointer">{c.delete || 'Delete'}</button>
+                    <button disabled={busy} onClick={() => openEdit(img)} className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer">{c.edit || 'Edit'}</button>
+                    <button disabled={busy} onClick={() => askDelete(img)} className="rounded-full border border-red-200 px-3 py-1 text-xs font-semibold text-red-500 hover:bg-red-50 transition cursor-pointer">{c.delete || 'Delete'}</button>
                   </div>
                 </div>
               </div>

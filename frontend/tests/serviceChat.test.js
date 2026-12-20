@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import catalog from '../src/locales/publicCatalog.js'
 import { chatConfig, serverPageKey, renewalPath, serviceChatPages } from '../src/lib/chatPages.js'
+import { buildingGuide } from '../src/lib/architectureBuild.js'
+import { studioPage } from '../src/lib/interiorStudio.js'
 import { planServiceTurn } from '../src/lib/serviceChat.js'
 
 const ask = (message, page = 'home', previous, language = 'tr', filters = {}) =>
@@ -61,4 +63,32 @@ test('service topics never intercept a property search or active lead capture', 
   assert.equal(ask('What does your architecture service include?', 'architecture', null, 'en').askServer, true)
   assert.equal(ask('How much will it cost?', 'construction', { properties: [{ _id: 'existing' }] }, 'en'), null)
   assert.equal(ask('How much will it cost?', 'construction', null, 'en').to, '/contact?interest=construction')
+})
+
+test('service answers use the current ten style names and eight construction stages', () => {
+  for (const [lang, t] of Object.entries(catalog)) {
+    const styleNames = Object.values(studioPage(t.interiorPage, lang, 'interior').styles).map(s => s.label)
+    const steps = buildingGuide(lang).steps.map(([title]) => title)
+    assert.equal(styleNames.length, 10)
+    assert.equal(steps.length, 8)
+    for (const [topic, index, line] of [
+      ['interior_design', 3, styleNames.join(' · ')],
+      ['construction', 2, steps.join(' → ')],
+    ]) {
+      const question = chatConfig(topic, t, lang).quickQuestions[index]
+      const reply = ask(question, topic, null, lang)
+      assert.equal(reply?.topic, topic, lang + ' ' + topic)
+      assert.ok(reply.text.includes(line), lang + ' ' + topic + ' ' + reply.text)
+      assert.equal(reply.askServer, false)
+    }
+  }
+})
+
+test('Turkish follow-ups reflect current studio service headings', () => {
+  for (const [question, key] of [['Tadilat süreci nasıl işliyor?', 'renovation'], ['İç mimarlık süreci nasıl işliyor?', 'interior']]) {
+    const current = studioPage(catalog.tr[key + 'Page'], 'tr', key)
+    const reply = ask(question)
+    for (const service of current.services) assert.ok(reply.text.includes(service.title), service.title)
+    assert.doesNotMatch(reply.text, /Elektrik ve su tesisatı/)
+  }
 })

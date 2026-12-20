@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../lib/api'
+import { contactStatusLabel } from '../lib/enumLabels'
+import useContactInbox, { inboxLabels } from '../lib/useContactInbox.js'
 import AdminLayout from '../components/AdminLayout'
 import { useAuth } from '../contexts/AuthContext'
 import { useLanguage } from '../contexts/LanguageContext'
@@ -31,40 +33,36 @@ const StatCard = ({ label, value, color = '#202a36' }) => (
 const AdminDashboard = () => {
   const navigate = useNavigate()
   const { user, isOwner, hasPermission } = useAuth()
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const p = t.adminPages?.dashboard || {}
-  const [stats, setStats] = useState({ total: 0, sale: 0, rent: 0, leads: 0, newLeads: 0 })
-  const [recentLeads, setRecentLeads] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [stats, setStats] = useState({})
+  const canView = hasPermission('view_contacts')
+  const { messages, newCount, loading, failed, retry } = useContactInbox(api, canView ? user._id : null)
+  const [loadError, retryLabel] = inboxLabels(language)
+  const recentLeads = messages.slice(0, 4)
   // null until the four requests resolve, so the card appears with a real
   // number rather than flashing 0. A failed service contributes 0 and the
   // rest of the card still renders.
   const [showroomStats, setShowroomStats] = useState(null)
 
   useEffect(() => {
-    const fetches = [
-      api.get('/properties').catch(() => ({ data: { count: 0 } })),
-      api.get('/properties/sale').catch(() => ({ data: { count: 0 } })),
-      api.get('/properties/rent').catch(() => ({ data: { count: 0 } })),
-    ]
-    if (hasPermission('view_contacts')) {
-      fetches.push(api.get('/contact').catch(() => ({ data: { submissions: [] } })))
+    // A slow listing endpoint must not block incoming customer messages.
+    const controller = new AbortController()
+    const { signal } = controller
+    for (const [key, path] of Object.entries({ total: '/properties', sale: '/properties/sale', rent: '/properties/rent' })) {
+      api.get(path, { signal, timeout: 20000 }).then(({ data }) => {
+        if (!signal.aborted && data?.success !== false && Number.isInteger(data?.count) && data.count >= 0) {
+          setStats(previous => ({ ...previous, [key]: data.count }))
+        }
+      }).catch(() => {}) // Leave an unavailable count as a dash.
     }
-    Promise.all(fetches).then(([all, sale, rent, contacts]) => {
-      const subs = contacts?.data?.submissions || []
-      setStats({
-        total: all.data.count || 0,
-        sale: sale.data.count || 0,
-        rent: rent.data.count || 0,
-        leads: subs.length,
-        newLeads: subs.filter(s => s.status === 'New').length,
-      })
-      setRecentLeads(subs.slice(0, 4))
-    }).finally(() => setLoading(false))
+    return () => controller.abort()
+  }, [])
 
+  useEffect(() => {
     // Gated the way every other admin surface is: someone without
     // manage_showroom would get four 403s and an empty card, so they are not
-    // requested at all. Separate from the Promise.all above so a slow showroom
+    // requested at all. Keep these independent so a slow showroom
     // response never delays the property stats.
     if (!hasPermission('manage_showroom')) return
 
@@ -77,7 +75,7 @@ const AdminDashboard = () => {
         })
       })
       .catch(() => {})
-  }, [])
+  }, [hasPermission])
 
   return (
     <AdminLayout>
@@ -94,7 +92,8 @@ const AdminDashboard = () => {
           <StatCard label={p.forSale || 'For Sale'} value={stats.sale} color="#4b6741" />
           <StatCard label={p.forRent || 'For Rent'} value={stats.rent} color="#4b6741" />
           {hasPermission('view_contacts') ? (
-            <StatCard label={`${p.leads || 'Leads'} (${stats.newLeads} ${p.new || 'New'})`} value={stats.leads} color="#d97706" />
+            <StatCard label={newCount == null ? (p.leads || 'Leads') : `${p.leads || 'Leads'} (${newCount} ${p.new || 'New'})`}
+              value={newCount == null ? null : messages.length} color="#d97706" />
           ) : (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 flex items-center justify-center text-sm text-slate-400">{p.noContactsAccess || 'No contacts access'}</div>
           )}
@@ -130,7 +129,14 @@ const AdminDashboard = () => {
                 <h2 style={{ fontFamily: 'Cinzel, serif' }} className="text-lg font-semibold text-[#202a36]">{p.recentLeads || 'Recent Leads'}</h2>
                 <button onClick={() => navigate('/admin/messages')} className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">{p.viewAll || 'View All'}</button>
               </div>
-              {recentLeads.length === 0 ? (
+              {failed ? (
+                <div role="alert" className="text-sm text-amber-900">
+                  <p>{loadError}</p>
+                  <button type="button" onClick={retry} className="mt-2 min-h-11 cursor-pointer font-semibold underline">{retryLabel}</button>
+                </div>
+              ) : loading ? (
+                <div aria-busy="true" className="h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#4b6741]" />
+              ) : recentLeads.length === 0 ? (
                 <p className="text-sm text-slate-400">{p.noLeads || 'No leads yet.'}</p>
               ) : (
                 <div className="space-y-4">
@@ -141,7 +147,7 @@ const AdminDashboard = () => {
                         <p className="text-xs text-slate-500 mt-0.5">{msg.interestType} — {msg.email}</p>
                         <p className="text-sm text-slate-600 mt-1 line-clamp-1">{msg.message}</p>
                       </div>
-                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${msg.status === 'New' ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'}`}>{msg.status}</span>
+                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${msg.status === 'New' ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'}`}>{contactStatusLabel(msg.status, language)}</span>
                     </div>
                   ))}
                 </div>

@@ -1,6 +1,8 @@
-# Varlı Kent · V21 review for Monday, 21 December
+# Varlı Kent · V21.1 review for Monday, 21 December
 
-**Start from the team's `de637cf`.** The site in `Deniz` continues from V20 (`4098992`). Its development history diverged from the team's integration. This commit leaves `main` alone. The optional [review patch](compat/de637cf-v21.patch) contains the reconciled V20 and V21 changes for the team's version. It has no runtime role and ships no media, credentials or database export.
+**Start from the team's `de637cf`.** The site in `Deniz` continues from V20 (`4098992`). Its development history diverged from the team's integration. This commit leaves `main` alone. The optional [review patch](compat/de637cf-v21.patch) contains the reconciled V20 through V21.1 changes for the team's version. It has no runtime role and ships no media, credentials or database export.
+
+**20 December update.** Use the latest patch at the same path, including today's fixes. If you already applied yesterday's version, start a fresh local review branch from the base below. No new production API or schema change since V21. The backend change today only updates a filter contract test to read the shared room list.
 
 ## Short path to review
 
@@ -9,16 +11,24 @@ From a clean clone with the latest remote refs, use a disposable local branch. U
 ```sh
 git fetch origin
 git rev-parse origin/main
-git switch -c review-v21 de637cfbf46deb21e0224bd0aaab18f4b852bd6a
+git switch -c review-v21-1 de637cfbf46deb21e0224bd0aaab18f4b852bd6a
 git show origin/Deniz:frontend/compat/de637cf-v21.patch > ../varli-kent-v21.patch
 git apply --check ../varli-kent-v21.patch
 git apply ../varli-kent-v21.patch
 git status --short
 ```
 
-Use a shell that preserves UTF-8 on redirection, such as Git Bash. If main has advanced, account for those changes separately before integration. Review new files as well as the diff. The patch was checked against the stated commit and the 55 output files were compared byte for byte with the tested copy. A dry run of a direct three-way integration found 14 overlapping files with text conflicts, including five in application code.
+Use a shell that preserves UTF-8 on redirection, such as Git Bash. If main has advanced, account for those changes separately before integration. Review new files as well as the diff. The patch was checked against the stated commit and the 64 output files were compared byte for byte with the tested copy. A dry run of a direct three-way integration found 14 overlapping files with text conflicts, including five in application code.
 
 The review copy keeps the team's sign-in fix, nine-language menu, saved CMS copy, review ownership, contact settings and schedule. It retains V20's admin safeguards, single team roster, deferred homepage covers, gallery handling, contact delivery feedback and chat isolation. The optional staging origin in V20 is the only backend feature included. No migration, new dependency or API payload change is required. Leave production origins unchanged. See [V20](RELEASE_V20.md) for the isolated preview setup and [the team's checklist](https://github.com/Arqam709/varli-kent/blob/de637cfbf46deb21e0224bd0aaab18f4b852bd6a/BUSINESS_REVIEW.md) for business approval.
+
+## Priorities for Monday
+
+1. Submit one staging quote and check both the admin inbox and the real recipient. Site Settings controls published contact details. Check the notification recipient and per-interest lead routing separately, including `OWNER_EMAIL`, `RESEND_API_KEY` and `EMAIL_FROM` on the server. Keep credentials out of Git.
+2. Verify production sign-in and permission settings on a staging copy, then check an actual phone and the separate app. Exercise a signed-in service chat and a listing follow-up against the intended provider.
+3. Confirm hours, visible email, role labels and counters below. Keep the team's business review before publishing.
+
+The inbox and dashboard now show a failed lead read separately from an empty inbox. A view-only account cannot change message status in the UI. The showroom discards late replies after switching tabs, offers retry, and changes visibility without sending old captions or crop settings. The team gallery in this integration copy follows the construction section restored by the team. Hidden projects stay hidden. Local guide responses match the ten interior styles, eight build stages and current service headings. Open-ended AI support remains Turkish, English and Arabic with existing language fallbacks.
 
 ## What to try
 
@@ -34,16 +44,11 @@ The review copy keeps the team's sign-in fix, nine-language menu, saved CMS copy
 3. Verify the current counters before publication. Add staff portraits and review the role text, including Deniz and Tuna. Three English section titles still contain Turkish. Suggested English titles are “Exterior Design”, “Kitchen Design” and “Retail Store Design”.
 4. In Meryem’s Mağaza Tasarımı gallery, images 1, 2 and 4 in the reviewed order are native 960 × 540. Replace those from higher-resolution originals when available. Upload real project covers, client-approved reviews and references through the panel.
 
-## Local evidence
+## Local checks on 20 December
 
-| Check | Deniz V21 | Review copy on de637cf |
-| --- | --- | --- |
-| Production build and frontend unit / contract tests | Build passed, 968 passed | Build passed, 1,013 passed |
-| End-to-end runs | 30 desktop Chromium and 30 touch Chromium passed | 31 desktop Chromium and 31 mobile WebKit passed |
-| Delayed search followed by another tab | Obsolete request cancelled at 390 and 1366 px | Same result at both widths |
+- Both builds passed. The patched review copy passed 1,018 frontend tests, 31 desktop Chromium scenarios, the same 31 on mobile WebKit and 38 targeted admin, chat and gallery browser tests. The standalone Deniz branch passed 973 frontend tests.
+- 402 targeted backend tests passed, including browser origins, property chat vocabulary, lead handling, mobile service requests and design boards. The wider backend run was interrupted by the environment's external translation restriction. There is no full backend pass claim.
+- Using local Express routes, a disposable MongoDB, synthetic accounts and a 390 px browser, a quote arrived once in the owner inbox. An intentional 503 exposed the retry action, the subsequent read worked and marking a lead replied persisted. A read-only account was also checked. A staff edit appeared publicly and hiding a linked construction image removed its public link. External translation and email delivery were disabled.
+- The updated patch was applied offline on a disposable copy of the specified base. Every changed file matched the tested version.
 
-The review run also covered 32 targeted localization cases and 36 admin, chat, property detail and gallery browser cases with isolated responses. Eleven public routes on Deniz passed 110 Chromium and 22 WebKit layout and metadata checks. The 18 portfolio thumbnails decoded at five viewport sizes. For this sample the smaller set totals 223 KB and the larger set 731 KB. The full saved views total about 37 MB. These are alternative asset sizes, not a claim that the entire set downloads on every visit.
-
-These checks used local test data and replayed public responses. They do not certify a physical phone, the separate native app, real lead delivery, current production performance or live AI provider responses. The remaining build warning concerns large bundles, including the optional construction viewer. Verify first-load timing with real hosting, fonts and network conditions.
-
-A synthetic homepage scroll over 1.8 screen heights in Chromium returned medians of 50.4 / 59.3 fps on Deniz and 56.6 / 59.3 fps on the review copy (390 / 1366 px, three runs per size). The worst single mobile frame took 200 ms on Deniz and 67 ms in the review copy. The sample is too small for a speedup claim. Check scrolling again on an ordinary phone with an empty cache.
+The local tests do not verify live mail delivery, real provider responses, actual hardware, the separate native app or production speed. The build still warns about large bundles including the optional construction viewer. Check a cold load on a real phone. Prior V21 performance figures were browser simulations.

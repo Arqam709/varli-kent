@@ -464,3 +464,48 @@ test('Team read failures allow retry without an empty state, creating duplicates
     assert.equal(state.saves.length, 0)
   }
 })
+
+test('Showroom keeps the active tab on late replies, protects failed reads and sends visibility only', async t => {
+  const { page } = await setup(t)
+  const { showroom, common } = translations.en.adminPages
+  const button = name => page.getByRole('button', { name, exact: true })
+  const add = button(showroom.addMedia)
+  await expect(add).toBeEnabled()
+  const item = { _id: 'one', serviceType: 'renovation', title: 'New kitchen', url: base + '/original.png', visible: true }
+  const pending = Promise.withResolvers()
+  await page.route('**/api/showroom/interior/all', route => { pending.resolve(route) })
+  await page.route('**/api/showroom/renovation/all', route => route.fulfill({ json: { success: true, images: [item] } }))
+  await button(showroom.tabs.interior).click()
+  const late = await pending.promise
+  await expect(add).toBeDisabled()
+  await button(showroom.tabs.renovation).click()
+  await expect(page.getByText(item.title)).toBeVisible()
+  await late.fulfill({ json: { success: true, images: [{ ...item, serviceType: 'interior', title: 'Stale' }] } })
+  let sent
+  await page.route('**/api/showroom/one', route => {
+    sent = route.request().postDataJSON()
+    return route.fulfill({ json: { success: true, image: { ...item, visible: false } } })
+  })
+  await button(common.visible).click()
+  await expect(button(common.hidden)).toBeEnabled()
+  assert.deepEqual(sent, { visible: false })
+  await expect(page.getByText(item.title)).toBeVisible()
+  await expect(page.getByText('Stale')).toHaveCount(0)
+
+  let tries = 0
+  await page.route('**/api/showroom/construction/all', route => {
+    if (++tries === 1) return route.fulfill({ status: 503, json: { success: false } })
+    return route.fulfill({ json: { success: true, images: tries === 2 ? [item] : [] } })
+  })
+  await button(showroom.tabs.construction).click()
+  const retry = button(translations.en.errorBoundary.retry)
+  await expect(retry).toBeVisible()
+  await expect(add).toBeDisabled()
+  await expect(page.getByText(showroom.empty)).toHaveCount(0)
+  await retry.click()
+  await expect(retry).toBeVisible()
+  await expect(add).toBeDisabled()
+  await retry.click()
+  await expect(page.getByText(showroom.empty)).toBeVisible()
+  await expect(add).toBeEnabled()
+})

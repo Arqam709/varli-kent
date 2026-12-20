@@ -817,13 +817,14 @@ test('48. chat vocabularies match the REST route exactly', async (t) => {
 })
 
 test('49. chat vocabularies match the public filter page exactly', async (t) => {
-  // rooms / heating / parking / buildingAge have no Mongoose enum and no
-  // REST allowlist, so PropertiesPage.jsx is the authority on what the admin
-  // form actually writes.
+  // The page imports the same room labels as the editable property request.
+  // The remaining filters are still declared directly in the page.
   const page = fs.readFileSync(
     path.join(here, '..', '..', 'frontend', 'src', 'pages', 'PropertiesPage.jsx'),
     'utf8'
   )
+  const request = readSource('../frontend/src/lib/propertyRequest.js')
+  assert.match(page, /import \{[^}]*\bROOM_OPTIONS\b[^}]*\} from ['"]\.\.\/lib\/propertyRequest\.js['"]/)
   const CASES = [
     ['ROOM_OPTIONS', CANONICAL_ROOMS],
     ['HEATING', CANONICAL_HEATING],
@@ -832,7 +833,7 @@ test('49. chat vocabularies match the public filter page exactly', async (t) => 
   ]
   for (const [name, chatList] of CASES) {
     await t.test(name, () => {
-      assert.deepEqual([...chatList].sort(), [...extractArray(page, name)].sort())
+      assert.deepEqual([...chatList].sort(), [...extractArray(name === 'ROOM_OPTIONS' ? request : page, name)].sort())
     })
   }
 })

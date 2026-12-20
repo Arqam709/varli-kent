@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { toast } from 'react-toastify'
 import api from '../lib/api'
+import useContactInbox, { inboxLabels } from '../lib/useContactInbox.js'
 import AdminLayout from '../components/AdminLayout'
 import { useAuth } from '../contexts/AuthContext'
 import { useLanguage } from '../contexts/LanguageContext'
@@ -8,24 +9,20 @@ import { localeFor } from '../lib/locale'
 import { contactStatusLabel } from '../lib/enumLabels'
 
 const AdminMessages = () => {
-  const { hasPermission } = useAuth()
+  const { user, hasPermission } = useAuth()
   const { t, language } = useLanguage()
   const p = t.adminPages?.messages || {}
-  const [messages, setMessages] = useState([])
-  const [loading, setLoading] = useState(true)
+  const canView = hasPermission('view_contacts')
+  const canReply = canView && hasPermission('reply_contacts')
+  const { messages, setMessages, newCount, loading, failed, retry } = useContactInbox(api, canView ? user._id : null)
+  const [loadError, retryLabel] = inboxLabels(language)
   const [filter, setFilter] = useState('All')
 
-  useEffect(() => {
-    api.get('/contact')
-      .then(r => setMessages(r.data.submissions || []))
-      .catch(() => setMessages([]))
-      .finally(() => setLoading(false))
-  }, [])
-
   const deleteMessage = async (id) => {
-    if (!confirm(p.deleteConfirm || 'Delete this message permanently?')) return
+    if (!canReply || !confirm(p.deleteConfirm || 'Delete this message permanently?')) return
     try {
-      await api.delete(`/contact/${id}`)
+      const { data } = await api.delete(`/contact/${id}`)
+      if (data?.success !== true) throw new Error('Delete failed')
       setMessages(prev => prev.filter(m => m._id !== id))
       toast.success(p.deleted || 'Message deleted')
     } catch {
@@ -34,8 +31,11 @@ const AdminMessages = () => {
   }
 
   const updateStatus = async (id, status) => {
+    if (!canReply) return
     try {
-      await api.patch(`/contact/${id}/status`, { status })
+      const { data } = await api.patch(`/contact/${id}/status`, { status })
+      if (data?.success !== true || (data.submission &&
+        (data.submission._id !== id || data.submission.status !== status))) throw new Error('Status update failed')
       setMessages(prev => prev.map(m => m._id === id ? { ...m, status } : m))
       toast.success((p.markedAs || 'Marked as {status}').replace('{status}', contactStatusLabel(status, language)))
     } catch {
@@ -52,7 +52,7 @@ const AdminMessages = () => {
 
   const filtered = filter === 'All' ? messages : messages.filter(m => m.status === filter)
 
-  if (!hasPermission('view_contacts')) return (
+  if (!canView) return (
     <AdminLayout>
       <div className="flex flex-col items-center justify-center py-20 text-center">
         <svg className="h-16 w-16 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
@@ -67,18 +67,23 @@ const AdminMessages = () => {
       <div className="space-y-6">
         <div>
           <h1 style={{ fontFamily: 'Cinzel, serif' }} className="text-2xl font-bold text-[#202a36]">{p.title || 'Lead Inbox'}</h1>
-          <p className="mt-1 text-sm text-slate-500">{messages.filter(m => m.status === 'New').length} {p.newMessages || 'new messages'}</p>
+          {newCount != null && <p className="mt-1 text-sm text-slate-500">{newCount} {p.newMessages || 'new messages'}</p>}
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        {newCount != null && <div className="flex flex-wrap gap-2">
           {['All', 'New', 'Replied', 'Archived'].map(s => (
             <button key={s} onClick={() => setFilter(s)}
               className={`rounded-full px-4 py-2 text-sm font-medium transition cursor-pointer ${filter === s ? 'bg-[#202a36] text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}
             >{filterLabels[s]} {s === 'All' ? `(${messages.length})` : `(${messages.filter(m => m.status === s).length})`}</button>
           ))}
-        </div>
+        </div>}
 
-        {loading ? (
+        {failed ? (
+          <div role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
+            <p>{loadError}</p>
+            <button type="button" onClick={retry} className="mt-2 min-h-11 cursor-pointer font-semibold underline">{retryLabel}</button>
+          </div>
+        ) : loading ? (
           <div className="flex justify-center py-10"><div className="h-10 w-10 animate-spin rounded-full border-4 border-[#4b6741] border-t-transparent" /></div>
         ) : filtered.length === 0 ? (
           <p className="py-10 text-center text-sm text-slate-400">{p.noMessages || 'No messages found.'}</p>
@@ -109,20 +114,18 @@ const AdminMessages = () => {
                     {contactStatusLabel(msg.status, language)}
                   </span>
                 </div>
-                <p className="mt-3 text-sm text-slate-600 leading-relaxed">{msg.message}</p>
-                <div className="mt-4 flex flex-wrap gap-3">
+                <p className="mt-3 whitespace-pre-line wrap-anywhere text-sm text-slate-600 leading-relaxed">{msg.message}</p>
+                {canReply && <div className="mt-4 flex flex-wrap gap-3">
                   <a href={`mailto:${msg.email}?subject=Re: Your Varlikent Inquiry`} className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">{p.replyByEmail || 'Reply by Email'}</a>
                   {msg.phone && <a href={`tel:${msg.phone}`} className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">{p.call || 'Call'}</a>}
-                  {hasPermission('reply_contacts') && msg.status === 'New' && (
+                  {msg.status === 'New' && (
                     <button onClick={() => updateStatus(msg._id, 'Replied')} className="rounded-full bg-[#4b6741] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3d5535] cursor-pointer">{p.markReplied || 'Mark Replied'}</button>
                   )}
                   {msg.status !== 'Archived' && (
                     <button onClick={() => updateStatus(msg._id, 'Archived')} className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">{p.archive || 'Archive'}</button>
                   )}
-                  {hasPermission('reply_contacts') && (
-                    <button onClick={() => deleteMessage(msg._id)} className="rounded-full bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 cursor-pointer">Delete</button>
-                  )}
-                </div>
+                  <button onClick={() => deleteMessage(msg._id)} className="rounded-full bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 cursor-pointer">{t.adminPages?.common?.delete || 'Delete'}</button>
+                </div>}
               </div>
             ))}
           </div>
