@@ -14,7 +14,29 @@ const editable = (value) => {
   return localizedText(value, source || 'en')
 }
 
-const UPLOAD_HINT = 'JPG, PNG, WEBP, GIF — max 10 MB · MP4, MOV, WEBM — max 100 MB'
+const editorCopy = {
+  tr: {
+    mediaHint: 'JPG, PNG, WEBP, GIF en fazla 10 MB · MP4, MOV, WEBM en fazla 100 MB',
+    avatarHint: 'JPG, PNG, WEBP en fazla 10 MB · Kare görsel önerilir.',
+    url: 'Bağlantı girin veya dosya yükleyin',
+    saved: 'Kaydedildi', loadFailed: 'Hakkımızda sayfasının içeriği yüklenemedi.',
+    paragraph: n => `${n}. Paragraf`, stat: 'Ör. Yıllık deneyim', role: 'Ör. Kıdemli danışman',
+  },
+  en: {
+    mediaHint: 'JPG, PNG, WEBP, GIF up to 10 MB · MP4, MOV, WEBM up to 100 MB',
+    avatarHint: 'JPG, PNG, WEBP up to 10 MB · A square image is recommended.',
+    url: 'Enter a URL or upload a file',
+    saved: 'Saved', loadFailed: 'Could not load the About page content.',
+    paragraph: n => `Paragraph ${n}`, stat: 'e.g. Years of experience', role: 'e.g. Senior agent',
+  },
+  ar: {
+    mediaHint: 'JPG، PNG، WEBP، GIF حتى 10 ميغابايت · MP4، MOV، WEBM حتى 100 ميغابايت',
+    avatarHint: 'JPG، PNG، WEBP حتى 10 ميغابايت · يُفضّل استخدام صورة مربعة.',
+    url: 'أدخل رابطًا أو ارفع ملفًا',
+    saved: 'تم الحفظ', loadFailed: 'تعذّر تحميل محتوى صفحة من نحن.',
+    paragraph: n => `الفقرة ${n}`, stat: 'مثلاً سنوات الخبرة', role: 'مثلاً مستشار أول',
+  },
+}
 
 const inputCls = 'w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#4b6741] bg-white'
 const labelCls = 'block text-xs font-semibold uppercase tracking-widest text-slate-500 mb-1'
@@ -26,7 +48,10 @@ const Section = ({ title, children }) => (
   </div>
 )
 
-function UploadField({ label, value, onChange, hint = UPLOAD_HINT }) {
+function UploadField({ label, value, onChange, hint }) {
+  const { t, language } = useLanguage()
+  const copy = editorCopy[language] || editorCopy.en
+  const { common, pageContent } = t.adminPages
   const ref = useRef()
   const [uploading, setUploading] = useState(false)
 
@@ -40,7 +65,7 @@ function UploadField({ label, value, onChange, hint = UPLOAD_HINT }) {
       const r = await api.post('/upload', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
       onChange(r.data.url)
     } catch {
-      alert('Upload failed')
+      alert(common.uploadFailed)
     } finally {
       setUploading(false)
       e.target.value = ''
@@ -53,20 +78,20 @@ function UploadField({ label, value, onChange, hint = UPLOAD_HINT }) {
     <div>
       <label className={labelCls}>{label}</label>
       <div className="flex gap-2 items-center">
-        <input className={inputCls} value={value} onChange={e => onChange(e.target.value)} placeholder="https://... or upload below" />
+        <input className={inputCls} value={value} onChange={e => onChange(e.target.value)} placeholder={copy.url} />
         <button type="button" onClick={() => ref.current.click()} disabled={uploading}
           className="shrink-0 rounded-lg border border-[#4b6741] px-3 py-2.5 text-xs font-semibold text-[#4b6741] hover:bg-[#4b6741] hover:text-white transition disabled:opacity-50 cursor-pointer">
-          {uploading ? 'Uploading…' : 'Upload'}
+          {uploading ? common.uploading : pageContent.upload}
         </button>
         <input ref={ref} type="file" accept="image/*,video/*" className="hidden" onChange={handleFile} />
       </div>
-      <p className="mt-1 text-[10px] text-slate-400">{hint}</p>
+      <p className="mt-1 text-[10px] text-slate-400">{hint || copy.mediaHint}</p>
       {value && (
         <div className="mt-2 relative inline-block">
           {isVideo
             ? <video src={value} className="h-20 rounded-lg object-cover" muted />
             : <img src={value} alt="" className="h-20 rounded-lg object-cover" />}
-          <button type="button" onClick={() => onChange('')}
+          <button type="button" aria-label={common.removeImage} onClick={() => onChange('')}
             className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white text-[10px] cursor-pointer">✕</button>
         </div>
       )}
@@ -82,6 +107,7 @@ const AdminAbout = () => {
   const { t, language } = useLanguage()
   const p = t.adminPages?.about || {}
   const c = t.adminPages?.common || {}
+  const copy = editorCopy[language] || editorCopy.en
   const [form, setForm] = useState(null)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -115,7 +141,7 @@ const AdminAbout = () => {
             }))
           : [],
       })
-    }).catch(() => setError('Failed to load about content'))
+    }).catch(() => setError('loadFailed'))
   }, [])
 
   const set = (key, val) => setForm(f => ({ ...f, [key]: val }))
@@ -176,7 +202,7 @@ const AdminAbout = () => {
       setSaved(true)
       setTimeout(() => setSaved(false), 3000)
     } catch (err) {
-      setError(err.response?.data?.message || 'Save failed')
+      setError(err.response?.data?.message || c.saveFailed)
     } finally {
       setSaving(false)
     }
@@ -184,7 +210,7 @@ const AdminAbout = () => {
 
   if (!form) return (
     <AdminLayout>
-      <div className="text-sm text-slate-400 py-12 text-center">{p.loading || 'Loading content…'}</div>
+      <div className="text-sm text-slate-400 py-12 text-center">{error ? copy.loadFailed : p.loading}</div>
     </AdminLayout>
   )
 
@@ -198,14 +224,14 @@ const AdminAbout = () => {
           </div>
           <button type="submit" disabled={saving}
             className="flex items-center gap-2 rounded-xl bg-[#4b6741] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3d5535] transition disabled:opacity-60 cursor-pointer">
-            {saving ? (c.saving || 'Saving…') : saved ? '✓ Saved!' : (p.saveChanges || 'Save Changes')}
+            {saving ? c.saving : saved ? `✓ ${copy.saved}` : p.saveChanges}
           </button>
         </div>
 
         {error && <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
         {saved && <div className="rounded-lg bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-700">{p.savedSuccess || 'Changes saved successfully.'}</div>}
 
-        <Section title={p.heroSection || 'Hero Section'}>
+        <Section title={language === 'tr' ? 'Giriş bölümü' : p.heroSection || 'Hero Section'}>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className={labelCls}>{p.labelAbove || 'Label (above heading)'}</label>
@@ -263,7 +289,7 @@ const AdminAbout = () => {
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div className="sm:col-span-2">
                     <label className={labelCls}>{p.heading || 'Heading'}</label>
-                    <input className={inputCls} value={block.heading} onChange={e => setList('contentBlocks', bi, 'heading', e.target.value)} placeholder="Section heading" />
+                    <input className={inputCls} value={block.heading} onChange={e => setList('contentBlocks', bi, 'heading', e.target.value)} placeholder={p.sectionHeading} />
                   </div>
                   <div>
                     <label className={labelCls}>{p.imagePosition || 'Image Position'}</label>
@@ -279,7 +305,7 @@ const AdminAbout = () => {
                   <div className="space-y-2">
                     {block.paragraphs.map((para, pi) => (
                       <div key={pi} className="flex gap-2 items-start">
-                        <textarea className={inputCls} rows={2} value={para} onChange={e => setBlockParagraph(bi, pi, e.target.value)} placeholder={`Paragraph ${pi + 1}`} />
+                        <textarea className={inputCls} rows={2} value={para} onChange={e => setBlockParagraph(bi, pi, e.target.value)} placeholder={copy.paragraph(pi + 1)} />
                         {block.paragraphs.length > 1 && (
                           <button type="button" onClick={() => removeParagraph(bi, pi)} className="mt-1 shrink-0 text-red-400 hover:text-red-600 cursor-pointer">
                             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
@@ -310,7 +336,7 @@ const AdminAbout = () => {
             {form.stats.map((s, i) => (
               <div key={i} className="flex gap-3 items-center">
                 <input className={inputCls} placeholder={p.valueLabel || 'Value e.g. 10+'} value={s.value} onChange={e => setList('stats', i, 'value', e.target.value)} />
-                <input className={inputCls} placeholder="Label e.g. Years Experience" value={s.label} onChange={e => setList('stats', i, 'label', e.target.value)} />
+                <input className={inputCls} placeholder={copy.stat} value={s.label} onChange={e => setList('stats', i, 'label', e.target.value)} />
                 <input type="number" className="w-20 rounded-lg border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#4b6741] bg-white" placeholder={p.orderLabel || 'Order'} value={s.order} onChange={e => setList('stats', i, 'order', orderInputValue(e.target.value))} min={0} />
                 <button type="button" onClick={() => removeItem('stats', i)} className="shrink-0 text-red-400 hover:text-red-600 cursor-pointer">
                   <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
@@ -344,18 +370,18 @@ const AdminAbout = () => {
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div>
                     <label className={labelCls}>{p.nameLabel || 'Name'}</label>
-                    <input className={inputCls} value={m.name} onChange={e => setList('team', i, 'name', e.target.value)} placeholder="Full name" />
+                    <input className={inputCls} value={m.name} onChange={e => setList('team', i, 'name', e.target.value)} placeholder={t.adminPages.team.fullName} />
                   </div>
                   <div>
                     <label className={labelCls}>{p.roleTitle || 'Role / Title'}</label>
-                    <input className={inputCls} value={m.role} onChange={e => setList('team', i, 'role', e.target.value)} placeholder="e.g. Senior Agent" />
+                    <input className={inputCls} value={m.role} onChange={e => setList('team', i, 'role', e.target.value)} placeholder={copy.role} />
                   </div>
                   <div>
                     <label className={labelCls}>{p.orderLabel || 'Order'}</label>
                     <input type="number" className={inputCls} value={m.order} onChange={e => setList('team', i, 'order', orderInputValue(e.target.value))} min={0} />
                   </div>
                 </div>
-                <UploadField label={p.avatarPhoto || 'Avatar Photo'} value={m.avatar} onChange={v => setList('team', i, 'avatar', v)} hint="JPG, PNG, WEBP — max 10 MB · Square crop recommended" />
+                <UploadField label={p.avatarPhoto || 'Avatar Photo'} value={m.avatar} onChange={v => setList('team', i, 'avatar', v)} hint={copy.avatarHint} />
               </div>
             ))}
           </div>

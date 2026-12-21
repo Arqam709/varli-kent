@@ -64,6 +64,7 @@ const vpbStrings = {
   en: ['Properties for sale and rent','Category','Homes','Commercial','Monthly dues (TRY)','Price range','Only listings with recorded dues are shown.','All','Plot area (m²)','More than 10','Studio (1+0)'],
   de: ['Immobilien zum Kauf und zur Miete','Kategorie','Wohnen','Gewerbe','Hausgeld pro Monat (TRY)','Preisspanne','Nur Angebote mit Angabe zum Hausgeld werden angezeigt.','Alle','Grundstücksfläche (m²)','Über 10','Studio (1+0)'],
   ar: ['عقارات للبيع والإيجار','الفئة','سكني','تجاري','رسوم شهرية (ليرة تركية)','نطاق السعر','تظهر فقط الإعلانات التي توضح الرسوم.','الكل','مساحة الأرض (م²)','أكثر من 10','استوديو (1+0)'],
+  ur: ['فروخت اور کرائے کے لیے جائیدادیں','زمرہ','رہائشی','تجارتی','ماہانہ دیکھ بھال کی فیس (ترک لیرا)','قیمت کی حد','صرف وہ اشتہارات دکھائے جائیں گے جن میں ماہانہ فیس درج ہے۔','سبھی','پلاٹ کا رقبہ (مربع میٹر)','۱۰ سے زیادہ','اسٹوڈیو (1+0)'],
   ru: ['Продажа и аренда недвижимости','Категория','Жильё','Бизнес','Обслуживание в месяц (TRY)','Диапазон цен','Показаны только объявления с указанной платой за обслуживание.','Все','Площадь участка (м²)','Более 10','Студия (1+0)'],
   es: ['Inmuebles en venta y alquiler','Categoría','Vivienda','Comercial','Cuota mensual (TRY)','Rango de precios','Solo se muestran anuncios que indican la cuota.','Todos','Superficie de parcela (m²)','Más de 10','Estudio (1+0)'],
   zh: ['出售及出租房源','类别','住宅','商业','每月物业费（土耳其里拉）','价格范围','仅显示已注明物业费的房源。','全部','土地面积（平方米）','10间以上','单间（1+0）'],

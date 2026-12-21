@@ -50,3 +50,16 @@ test('the public card fills missing preset languages without replacing an editor
   assert.equal(profileField({ ...person, bio: { sourceLang: 'tr', tr: person.bio, ja: '変更済み' } }, 'bio', 'ja'), '変更済み')
   assert.equal(profileField({ name: 'Tuna Varlı', role: 'Varlı Kent' }, 'role', 'ja'), '')
 })
+
+test('known team roles use display translations only for missing or copied English text', () => {
+  const en = 'Co owner / Interior Designer'
+  const role = Object.freeze({ sourceLang: 'en', en, tr: en, ru: en, de: 'Individuelle Position' })
+  assert.equal(profileField({ role }, 'role', 'tr'), 'Şirket Ortağı · İç Mekân Tasarımcısı')
+  assert.equal(profileField({ role }, 'role', 'de'), role.de)
+  assert.equal(profileField({ role }, 'role', 'en'), en)
+  assert.equal(profileField({ role: en }, 'role', 'de'), en)
+  assert.equal(profileField({ role: { ...role, sourceLang: 'tr' } }, 'role', 'tr'), en)
+  assert.equal(profileField({ bio: role }, 'bio', 'tr'), en)
+  assert.equal(profileField({ role: { sourceLang: 'en', en: 'Senior Architect' } }, 'role', 'es'), 'Arquitecto sénior')
+  assert.equal(profileField({ role: { sourceLang: 'en', en: 'Custom role' } }, 'role', 'ja'), 'Custom role')
+})

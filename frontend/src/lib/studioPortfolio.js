@@ -3,6 +3,7 @@
 const studioTranslations = new Map([
   ['Beykent Üniversitesi mezunu Meryem Gamze Varlı; yaşam ve çalışma alanlarında ihtiyaç analizi, mekân planlama, malzeme seçimi ve görselleştirme süreçlerini yürütür.', {
     en: 'Meryem Gamze Varlı graduated from Beykent University. She assesses clients’ needs, plans layouts, selects materials and creates visualisations for homes and workplaces.',
+    ur: 'Meryem Gamze Varlı نے بیکنٹ یونیورسٹی سے تعلیم مکمل کی۔ وہ گھروں اور کام کی جگہوں کے لیے ضروریات کا جائزہ لیتی ہیں، جگہ کی ترتیب طے کرتی ہیں، مواد منتخب کرتی ہیں اور مجوزہ ڈیزائن کی تصویری جھلک تیار کرتی ہیں۔',
     de: 'Meryem Gamze Varlı ist Absolventin der Universität Beykent. Für Wohn- und Arbeitsräume ermittelt sie den Bedarf, plant die Raumaufteilung, wählt Materialien aus und erstellt Visualisierungen.',
     ar: 'تخرّجت مريم غامزه وارلي من جامعة بيكنت. تدرس احتياجات العملاء في المنازل وأماكن العمل، وتخطط لتوزيع المساحات وتختار المواد وتعدّ التصورات البصرية.',
     es: 'Meryem Gamze Varlı se graduó en la Universidad de Beykent. Analiza las necesidades de los clientes, planifica la distribución, elige los materiales y crea visualizaciones para viviendas y espacios de trabajo.',
@@ -12,10 +13,12 @@ const studioTranslations = new Map([
   }],
   ['Dış Cephe Tasarımı', {
     en: 'Façade design', de: 'Fassadengestaltung', ar: 'تصميم الواجهات',
+    ur: 'عمارت کے بیرونی رخ کا ڈیزائن',
     es: 'Diseño de fachadas', ru: 'Дизайн фасадов', zh: '立面设计', ja: '外観デザイン',
   }],
   ['Cephe oranı, malzeme, gölge ve çevre ilişkisini birlikte değerlendirerek yapıya güçlü ve zamansız bir kimlik kazandırıyoruz.', {
     en: 'We consider the proportions of the façade, the materials, the play of shadows and the surrounding streetscape to give each building a distinctive, timeless character.',
+    ur: 'ہم عمارت کے بیرونی رخ کے تناسب، مواد، سائے اور اردگرد کے ماحول کو مدنظر رکھتے ہیں تاکہ عمارت کو ایک منفرد اور دیرپا شناخت ملے۔',
     de: 'Wir stimmen Fassadenproportionen, Materialien und Schattenwurf auf die Umgebung ab. So erhält das Gebäude einen unverwechselbaren, zeitlosen Charakter.',
     ar: 'ندرس تناسب أبعاد الواجهة واختيار المواد وتوزيع الظلال وعلاقة المبنى بمحيطه، لنمنحه طابعًا مميزًا يدوم مع الزمن.',
     es: 'Estudiamos las proporciones de la fachada, los materiales, las sombras y la relación con el entorno para dar al edificio una identidad propia y atemporal.',
@@ -25,10 +28,12 @@ const studioTranslations = new Map([
   }],
   ['Mutfak Tasarımı', {
     en: 'Kitchen design', de: 'Küchenplanung', ar: 'تصميم المطابخ',
+    ur: 'باورچی خانے کا ڈیزائن',
     es: 'Diseño de cocinas', ru: 'Дизайн кухни', zh: '厨房设计', ja: 'キッチン設計',
   }],
   ['Ergonomi, depolama ve malzeme bütünlüğünü günlük kullanım alışkanlıklarına göre çözümlüyoruz.', {
     en: 'We tailor the layout and storage to your daily routine, keeping the kitchen comfortable to use and choosing materials that work well together.',
+    ur: 'ہم آپ کے روزمرہ کے معمول کے مطابق کام کرنے اور سامان رکھنے کی جگہیں ترتیب دیتے ہیں اور ایسے مواد کا انتخاب کرتے ہیں جو ایک دوسرے سے میل کھائیں۔',
     de: 'Wir planen ergonomische Arbeitsbereiche und Stauraum passend zu Ihren täglichen Abläufen und stimmen die Materialien aufeinander ab.',
     ar: 'نراعي عاداتكم اليومية في تصميم مساحات عمل مريحة وتوزيع أماكن التخزين واختيار مواد تنسجم معًا.',
     es: 'Adaptamos las zonas de trabajo y el almacenamiento a sus hábitos diarios, cuidando la ergonomía y la armonía entre los materiales.',
@@ -38,10 +43,12 @@ const studioTranslations = new Map([
   }],
   ['Banyo ve Balkon', {
     en: 'Bathroom & Balcony', de: 'Bad & Balkon', ar: 'الحمام والشرفة',
+    ur: 'باتھ روم اور بالکنی',
     es: 'Baño y balcón', ru: 'Ванная и балкон', zh: '浴室与阳台', ja: '浴室とバルコニー',
   }],
   ['Islak hacimlerde doğru yerleşim, dayanıklı malzeme ve katmanlı aydınlatmayla sakin ve işlevsel alanlar oluşturuyoruz.', {
     en: 'In areas exposed to moisture, we combine thoughtful layouts, durable materials and layered lighting to create calm, practical spaces.',
+    ur: 'نمی والی جگہوں میں ہم مناسب ترتیب، پائیدار مواد اور مختلف سطحوں پر روشنی کے ذریعے ایک پُرسکون اور کارآمد ماحول بناتے ہیں۔',
     de: 'In feuchtigkeitsbelasteten Bereichen schaffen wir mit durchdachter Raumaufteilung, robusten Materialien und abgestimmten Lichtquellen eine ruhige, funktionale Umgebung.',
     ar: 'في الأماكن المعرّضة للرطوبة، ننسّق بين التوزيع المدروس والمواد المتينة والإضاءة المتعددة المستويات لنصمم مساحات هادئة وعملية.',
     es: 'En zonas húmedas combinamos una distribución cuidada, materiales resistentes y distintos niveles de iluminación para crear ambientes tranquilos y funcionales.',
@@ -51,10 +58,12 @@ const studioTranslations = new Map([
   }],
   ['Mağaza Tasarımı', {
     en: 'Retail design', de: 'Ladengestaltung', ar: 'تصميم المتاجر',
+    ur: 'دکان کا ڈیزائن',
     es: 'Diseño de tiendas', ru: 'Дизайн магазинов', zh: '店铺设计', ja: '店舗設計',
   }],
   ['Ürün sergileme, müşteri dolaşımı ve satış alanı düzenini aynı mekânsal kurgu içinde çözüyoruz.', {
     en: 'We plan product displays, customer circulation and the layout of the sales floor together.',
+    ur: 'ہم مصنوعات کی نمائش، گاہکوں کی آمدورفت اور فروخت کی جگہ کی ترتیب کے لیے ایک مربوط منصوبہ بناتے ہیں۔',
     de: 'Wir verbinden Warenpräsentation, Kundenwege und die Aufteilung der Verkaufsfläche in einem gemeinsamen Raumkonzept.',
     ar: 'نخطط لعرض المنتجات ومسارات تسوّق العملاء وتوزيع مساحة البيع ضمن تصميم متكامل للمتجر.',
     es: 'Integramos la exposición de los productos, el recorrido de los clientes y la distribución de la zona de venta en un único diseño.',

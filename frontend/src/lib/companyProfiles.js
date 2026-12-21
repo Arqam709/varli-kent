@@ -10,7 +10,7 @@ const vkCompanyCopy = {
     horizon: 'Beylikdüzü ve Büyükçekmece başta olmak üzere İstanbul genelinde, nitelikli mimarisi ve güvenilir uygulamalarıyla tanınan bir marka olmayı hedefliyoruz. Tasarladığımız ve yenilediğimiz yapıların değişen yaşam koşullarına uyum sağlamasını, bulundukları mahallenin kimliğini koruyarak çevresine değer katmasını önemsiyoruz.',
     mission: 'Misyonumuz',
     purpose: 'Arsa sahiplerinin, yatırımcıların ve mekânı kullanacak kişilerin ihtiyaçlarını ortak bir projede buluşturuyoruz. Gayrimenkulün potansiyelini imar koşulları, kullanım amacı ve bütçeyle birlikte değerlendiriyoruz. İlk fizibiliteden tasarım ve uygulamaya kadar her aşamada maliyetleri, takvimi ve teknik kararları müşterilerimizle açıkça paylaşıyoruz.',
-    roles: ['Founder · Broker', 'Co-Founder · Interior Designer', 'Mimar', 'Tadilat ve Renovasyon Uzmanı', '', 'Gayrimenkul Danışmanı'],
+    roles: ['Kurucu · Gayrimenkul Brokerı', 'Kurucu Ortak · İç Mekân Tasarımcısı', 'Mimar', 'Tadilat ve Renovasyon Uzmanı', '', 'Gayrimenkul Danışmanı'],
     bios: [
       'Varlı Kent’in kurucusu Deniz Arda Varlı, gayrimenkul danışmanlığı ekibini yönetir. İnşaat teknikeri olarak arsa ve yapı incelemelerinde, uygulama planlamasında ve saha koordinasyonunda görev alır. Müşterilerin yatırım hedeflerini ve bütçesini tasarım ve uygulama ekipleriyle birlikte değerlendirir.',
       'Meryem, konut ve ticari mekânlar için yerleşim planları, malzeme seçimleri ve 3D görselleştirmeler hazırlar. Bir mekânın gün içinde nasıl kullanıldığı tasarımlarına yön verir.',
@@ -169,6 +169,20 @@ const vkCompanyCopy = {
     ],
     shortcuts: 'メンバー一覧から選択', link: 'サービスページのプロジェクトを関連付ける', hidden: '非公開', noRole: '役職を非表示', selected: '主なプロジェクト',
   },
+}
+
+vkCompanyCopy.ur = {
+  ...vkCompanyCopy.en,
+  location: 'استنبول · بیلیک دوزو',
+  summary: 'بیلیک دوزو میں ہم عمارتوں کے نقشے، اندرونی ڈیزائن، تزئین و آرائش، تعمیرات اور جائیداد سے متعلق مشاورت فراہم کرتے ہیں۔',
+  priorityTitle: 'ہماری ترجیحات',
+  priorities: 'ہم روزمرہ استعمال کے لیے موزوں نقشے، آسان دیکھ بھال والے سامان اور شروع ہی سے واضح بجٹ کو اہمیت دیتے ہیں۔',
+  vision: 'ہمارا وژن',
+  horizon: 'بیلیک دوزو اور بویوک چیکمجہ سے آغاز کرتے ہوئے ہم پورے استنبول میں معیاری ڈیزائن اور قابل اعتماد تعمیر کے لیے پہچانے جانا چاہتے ہیں۔ ہم ایسی عمارتیں بناتے اور ان کی تجدید کرتے ہیں جو بدلتی ضروریات پوری کریں اور محلے کی شناخت برقرار رکھیں۔',
+  mission: 'ہمارا مقصد',
+  purpose: 'ہم زمین کے مالکان، سرمایہ کاروں اور عمارت استعمال کرنے والوں کی ضروریات کو ایک ہی منصوبے میں شامل کرتے ہیں۔ مقامی ضوابط، استعمال اور بجٹ کو سامنے رکھ کر امکانات کا جائزہ لیتے ہیں اور ابتدا سے تعمیر تک اخراجات، مدت اور فنی فیصلے واضح کرتے ہیں۔',
+  shortcuts: 'ٹیم کی فہرست سے منتخب کریں', link: 'خدمات کے صفحات سے منصوبہ شامل کریں',
+  hidden: 'غیر شائع شدہ', noRole: 'عہدہ چھپائیں', selected: 'منتخب منصوبے',
 }
 
 export function companyValues(language) {

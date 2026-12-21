@@ -13,11 +13,12 @@ export const visitorCodes = visitorLanguages.map(([code]) => code)
 const catalog = { ...shared, ...extraLanguages(shared.en) }
 for (const [code, copy] of Object.entries(catalog)) {
   const { location, summary } = companyValues(code)
-  // The company copy has no Urdu version; Urdu keeps its catalogue text.
+  // Preserve the separate Urdu introduction used on the About page.
   const aboutPage = visitorCodes.includes(code) && code !== 'ur'
     ? { ...copy.aboutPage, heroLabel: location, heroSubtext: summary }
     : copy.aboutPage
-  catalog[code] = { ...copy, aboutPage, ...siteDocuments(code, copy.privacyPolicy) }
+  const hero = code === 'tr' ? { ...copy.hero, ctaSecondary: 'İlanları gör' } : copy.hero
+  catalog[code] = { ...copy, hero, aboutPage, ...siteDocuments(code, copy.privacyPolicy) }
 }
 export default catalog
 

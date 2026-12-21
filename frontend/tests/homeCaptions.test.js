@@ -5,8 +5,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { pageFieldPreview } from '../src/lib/pageContentCatalogue.js'
-import { enquiryCopy } from '../src/lib/enquiry.js'
-import translations from '../src/locales/publicCatalog.js'
+import { enquiryCopy, hasHomeCopy, homeDefault } from '../src/lib/enquiry.js'
+import { listingCountLabel } from '../src/lib/homeUI.js'
+import translations, { visitorCodes } from '../src/locales/publicCatalog.js'
 
 const saved = (en, tr) => ({ type: 'text', sourceLang: 'en', en, ...(tr ? { tr } : {}) })
 const shown = (key, language, field) => pageFieldPreview('home', key, language, field).text
@@ -49,4 +50,43 @@ test('a saved partners heading is shown even when every partner is a listing pla
   assert.equal(pageFieldPreview('home', 'partnersLabel', 'en', undefined, platforms).text, translations.en.homeExtras.platforms)
   const home = await readFile(new URL('../src/pages/HomePage.jsx', import.meta.url), 'utf8')
   assert.match(home, /<h2>\{cms\('partnersLabel', platforms\.length === partners\.length\s*\? t\.homeExtras\.platforms\s*: platforms\.length \? ui\.partnersAndPlatforms : t\.partners\.label\)\}<\/h2>/)
+})
+
+const cleared = { type: 'text', sourceLang: 'en', en: '' }
+
+test('clearing a home field restores the same captions as a new page in every language', () => {
+  assert.equal(hasHomeCopy(cleared), false)
+  for (const language of visitorCodes) {
+    for (const key of ['heroLabel', 'heroHeading1', 'heroHeading2', 'heroHeading3', 'heroCtaPrimary', 'heroCtaSecondary', 'ctaBrowse', 'trustHeading', 'trustBody']) {
+      const preview = pageFieldPreview('home', key, language, cleared)
+      assert.equal(preview.text, pageFieldPreview('home', key, language).text)
+      assert.equal(preview.text, homeDefault(key, translations[language], language) ?? preview.builtIn)
+    }
+  }
+  const line = [1, 2, 3].map(n => pageFieldPreview('home', 'heroHeading' + n, 'tr', cleared).text)
+  assert.equal(line.join(' '), 'Beş hizmet, tek çatı altında')
+  assert.equal(pageFieldPreview('home', 'heroCtaSecondary', 'tr', cleared).text, 'İlanları gör')
+})
+
+test('a saved caption still takes priority over the home defaults', () => {
+  const saved = { type: 'text', sourceLang: 'tr', tr: 'Özel başlık', en: 'Custom heading' }
+  assert.equal(hasHomeCopy(saved), true)
+  assert.equal(pageFieldPreview('home', 'heroHeading1', 'tr', saved).text, saved.tr)
+  assert.equal(pageFieldPreview('home', 'heroHeading1', 'en', saved).text, saved.en)
+})
+
+test('reset statistics follow the office records in the correct order', () => {
+  const about = { stats: [{ label: 'YILLIK DENEYİM', value: '3+' }, { label: 'LİSTELENEN MÜLK', value: '100+' }] }
+  for (const language of visitorCodes) {
+    for (const i of [0, 1]) {
+      const preview = pageFieldPreview('home', 'statsLabel' + (i + 1), language, cleared, { about })
+      assert.equal(preview.text, translations[language].aboutPage.stats[i])
+    }
+  }
+})
+
+test('the listing counter inflects built-in labels only', () => {
+  assert.equal(listingCountLabel('en', 1, translations.en.browse.listings), 'listing available')
+  assert.equal(listingCountLabel('en', 2, translations.en.browse.listings), 'listings available')
+  assert.equal(listingCountLabel('de', 1, 'Angebote im Büro'), 'Angebote im Büro')
 })

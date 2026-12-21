@@ -70,3 +70,19 @@ test('all six languages have portfolio labels and both RTL languages are support
   for (const language of ['en', 'tr', 'ar', 'de', 'ru', 'ur']) assert.ok(Object.values(teamWorkLabels(language)).every(value => typeof value === 'string' && value.trim()))
   assert.match(await read('../src/components/TeamWorkPortfolio.jsx'), /\['ar', 'ur'\].includes\(language\)/)
 })
+
+test('portfolio controls and captions keep the visitor language without replacing saved edits', () => {
+  for (const lang of ['es', 'ja', 'zh']) {
+    const labels = teamWorkLabels(lang)
+    assert.ok(Object.values(labels).every(text => typeof text === 'string' && text.trim()))
+    for (const key of ['image', 'documents', 'closeImage']) assert.notEqual(labels[key], teamWorkLabels('en')[key])
+  }
+  const tr = 'Mutfak Tasarımı'
+  const title = Object.freeze({ sourceLang: 'tr', tr, ur: tr, de: tr, en: 'Our kitchen projects' })
+  const member = { workSections: [{ title }] }
+  assert.equal(teamWorkView(member, 'ur').sections[0].title, 'باورچی خانے کا ڈیزائن')
+  assert.equal(teamWorkView(member, 'tr').sections[0].title, tr)
+  assert.equal(teamWorkView(member, 'de').sections[0].title, 'Küchenplanung')
+  assert.equal(teamWorkView(member, 'en').sections[0].title, title.en)
+  assert.equal(editableWorkSections(member.workSections)[0].title, tr)
+})

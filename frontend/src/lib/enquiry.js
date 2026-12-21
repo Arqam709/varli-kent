@@ -1,3 +1,4 @@
+import { editableText } from './localizedText.js'
 import { findContactInterest } from './contactInterests.js'
 
 // Public site copy. Submitted values always come from the shared interest list.
@@ -42,7 +43,7 @@ export const enquiryCopy = {
     clients: 'Müşteri', sample: 'Örnek veriler · Henüz doğrulanmadı',
   },
   en: {
-    heading: ['Five services,', 'one', 'roof'],
+    heading: ['Five services,', 'under one', 'roof'],
     hint: 'Choose a service and tell us the district, approximate area and scope of work.',
     message: 'Hello, I would like a quote.',
     clients: 'Clients', sample: 'Sample figures · Unverified',
@@ -78,14 +79,19 @@ export function initialInterest(interests, requested) {
     || findContactInterest(interests, 'general') || interests[0])?.value ?? ''
 }
 
-// The homepage's built-in copy for a field nobody has saved in Page Content.
-// A saved value is always shown as saved; this never replaces one. The studio
-// note heading and body are optional, so they have no built-in text.
+// Clearing a CMS textbox leaves a record with an empty source. Treat that
+// exactly like an unsaved field, in both the editor and the public page.
+// A real source or translation still wins, even if it is an older caption.
+export function hasHomeCopy(field) {
+  return Boolean(editableText(field).trim())
+}
+
+// The optional studio note has no built-in heading or body.
 export function homeDefault(key, t, language) {
   const copy = enquiryCopy[language] || enquiryCopy.en
   return {
     heroHeading1: copy.heading[0], heroHeading2: copy.heading[1], heroHeading3: copy.heading[2],
-    heroLabel: 'İstanbul · Beylikdüzü',
+    heroLabel: language === 'ur' ? 'استنبول · بیلیک دوزو' : t.aboutPage?.heroLabel || 'İstanbul · Beylikdüzü',
     heroCtaPrimary: t.constructionPage.ctaPrimary, ctaBrowse: t.constructionPage.ctaPrimary,
     trustHeading: '', trustBody: '',
   }[key]

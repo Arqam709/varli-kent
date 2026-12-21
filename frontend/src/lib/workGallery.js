@@ -39,6 +39,7 @@ export function workLabels(language) {
     de: ['Projekt', 'Vorheriges Projekt', 'Nächstes Projekt', 'Vorheriges Bild', 'Nächstes Bild', 'Schließen', 'Bild'],
     es: ['Proyecto', 'Proyecto anterior', 'Proyecto siguiente', 'Imagen anterior', 'Imagen siguiente', 'Cerrar', 'Imagen'],
     ar: ['المشروع', 'المشروع السابق', 'المشروع التالي', 'الصورة السابقة', 'الصورة التالية', 'إغلاق', 'صورة'],
+    ur: ['منصوبہ', 'پچھلا منصوبہ', 'اگلا منصوبہ', 'پچھلی تصویر', 'اگلی تصویر', 'بند کریں', 'تصویر'],
     ru: ['Проект', 'Предыдущий проект', 'Следующий проект', 'Предыдущее фото', 'Следующее фото', 'Закрыть', 'Фото'],
     zh: ['项目', '上一个项目', '下一个项目', '上一张', '下一张', '关闭', '图片'],
     ja: ['プロジェクト', '前のプロジェクト', '次のプロジェクト', '前の画像', '次の画像', '閉じる', '画像'],

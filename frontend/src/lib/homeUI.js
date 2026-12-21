@@ -1,5 +1,21 @@
 import translations from '../locales/publicCatalog.js'
 
+// Only inflect the default label. Never edit a custom CMS caption.
+export function listingCountLabel(language, count, caption) {
+  const t = translations[language] || translations.en
+  if (caption !== t.browse.listings) return caption
+  const category = new Intl.PluralRules(language).select(count)
+  const forms = {
+    en: { one: 'listing available' },
+    de: { one: 'verfügbares Angebot' },
+    es: { one: 'anuncio disponible' },
+    ru: { one: 'доступное предложение', few: 'доступных предложения' },
+    ur: { one: 'دستیاب فہرست' },
+    ar: { two: 'إعلانان متاحان', few: 'إعلانات متاحة' },
+  }
+  return forms[language]?.[category] || caption
+}
+
 // Additional homepage labels shared by navigation, quote dialog and footer.
 const labels = {
   es: {
@@ -42,7 +58,7 @@ const labels = {
   },
   en: {
     partnersAndPlatforms: 'Companies and platforms', listingPlatform: 'Listing platform',
-    references: 'References', renewal: 'Urban renewal & land share',
+    references: 'References', renewal: 'Urban renewal and land share projects',
     renewalMessage: 'Hello, I would like to discuss urban renewal or a land share project.',
     realEstateMessage: 'Hello, I would like advice on real estate.',
     referenceRequest: 'Tell us about your plans and we can show you examples of similar work.',

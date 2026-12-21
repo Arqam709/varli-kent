@@ -40,13 +40,13 @@ const SPEC_GROUPS = [
 ]
 
 /*
- * Fields whose stored value is a canonical English enum with a translated
- * display label. Everything else renders its stored value verbatim: rooms,
- * heating, parking and buildingAge are CURRENT vocabularies that PropertiesPage
- * already shows canonically, and inventing a second, translated vocabulary for
- * them here would let the two drift apart.
+ * Reuse the same display labels as the search filters. Unrecognised
+ * values retain their original wording and no stored values are changed.
  */
 const ENUM_LABEL_MAPS = {
+  buildingAge: 'buildingAgeOptions',
+  heating: 'heatingOptions',
+  parking: 'parkingOptions',
   floorLocation: 'floorLocationOptions',
   kitchenType: 'kitchenOptions',
   usageStatus: 'usageStatusOptions',

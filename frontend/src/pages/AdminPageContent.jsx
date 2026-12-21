@@ -14,6 +14,19 @@ import { useLanguage } from '../contexts/LanguageContext'
 import ContactInterestsManager from '../components/ContactInterestsManager'
 import { visitorLanguageNote } from '../lib/pageContentShipped.js'
 
+const homeCaptionsTr = {
+  heroLabel: 'Konum', heroHeading1: 'Başlık · İlk satır', heroHeading2: 'Başlık · İkinci satırın başı',
+  heroHeading3: 'Başlık · İkinci satırın sonu', heroCtaPrimary: 'Teklif formu butonu',
+  heroCtaSecondary: 'Gayrimenkul ilanları bağlantısı',
+}
+
+const homeSectionsTr = {
+  services: 'Hizmetler', about: 'Ekibimiz ve tanıtım', browse: 'Satılık ve kiralık ilanlar',
+  trust: 'Ek bilgi kutusu', process: 'Çalışma süreci', featured: 'Öne çıkan ilanlar',
+  projects: 'Öne çıkan hizmetler ve seçili projeler', partners: 'Referanslar ve ilan platformları',
+  cta: 'İletişim ve teklif bölümü',
+}
+
 const GOLD = '#C9A35A'
 const GREEN = '#4b6741'
 const inputCls = 'w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-800 transition focus:outline-none focus:ring-2 focus:ring-[#4b6741]/40 focus:border-[#4b6741] bg-white'
@@ -79,7 +92,7 @@ function ImageField({ label, value, onChange, pc }) {
   )
 }
 
-function FieldRows({ fields, values, setField, pc, translations, language, retry }) {
+function FieldRows({ homeHero = false, fields, values, setField, pc, translations, language, retry }) {
   if (!fields.length) {
     return <p className="text-sm italic text-slate-400">{pc.managedElsewhere || 'The records in this section are managed on their own admin page — here you can only show or hide it.'}</p>
   }
@@ -90,7 +103,7 @@ function FieldRows({ fields, values, setField, pc, translations, language, retry
         // Layout keys off the stable ENGLISH caption, so a translation can never
         // change which fields get the wide textarea.
         const isLong = /paragraph|body|description|subtitle|subheading/i.test(f.label)
-        const caption = pageContentFieldLabel(pc, f)
+        const caption = (homeHero && language === 'tr' && homeCaptionsTr[f.key]) || pageContentFieldLabel(pc, f)
         return (
           <div key={f.key} className={isLong || f.type === 'image' ? 'sm:col-span-2' : ''}>
             {f.type === 'image' ? (
@@ -241,6 +254,10 @@ const AdminPageContent = () => {
   const [pageKey, setPageKey] = useState(PAGE_CONTENT_KEYS[0])
   const page = PAGE_CONTENT_REGISTRY[pageKey]
 
+  // Capture the UI language when a page is opened, without reloading a
+  // half-edited form if the administrator later switches languages.
+  const editorLanguage = useRef(language)
+  useEffect(() => { editorLanguage.current = language }, [language])
   const [values, setValues] = useState({})
   const [sections, setSections] = useState({})
   const [loading, setLoading] = useState(true)
@@ -332,7 +349,7 @@ const AdminPageContent = () => {
 
     const fallback = defaultValues(key)
     for (const def of allFieldDefs(key)) {
-      if (def.type !== 'image') fallback[def.key] = catalogueText(key, def.key, 'en')
+      if (def.type !== 'image') fallback[def.key] = catalogueText(key, def.key, editorLanguage.current)
     }
     setValues(fallback)
     setSections({})
@@ -546,6 +563,15 @@ const AdminPageContent = () => {
           <p className="mt-1 text-sm text-slate-500">
             {pc.subtitle || 'Show or hide sections and edit their text and images. Write in English, Turkish or Arabic — it is translated into the other languages automatically when you save.'}
           </p>
+          {pageKey === 'home' && (
+            <p className="mt-2 max-w-3xl text-sm text-slate-600">
+              {language === 'tr'
+                ? 'Giriş başlığının ikinci ve üçüncü alanı aynı satırda görünür. Varsayılan çevirilere dönmek için ilgili metni silip kaydedin. İkinci buton gayrimenkul ilanlarına gider.'
+                : language === 'ar'
+                  ? 'يظهر الجزءان الثاني والثالث من العنوان معًا. لاستعادة الترجمة الأصلية، امسح النص ثم احفظ التغييرات. يفتح الزر الثاني قائمة العقارات.'
+                  : 'The last two heading fields share a line. Clear a field and save to restore its built-in translations. The secondary button opens the property listings.'}
+            </p>
+          )}
           <p data-testid="visitor-language-note" className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-500">{visitorLanguageNote(language)}</p>
         </div>
 
@@ -596,7 +622,7 @@ const AdminPageContent = () => {
               </div>
               {heroOpen && (
                 <div className="border-t border-slate-100 px-6 py-6" style={{ background: 'linear-gradient(180deg, #FAFAF7, #F7F6F2)' }}>
-                  <FieldRows fields={page.hero.fields} values={values} setField={setField} pc={pc} translations={translations} language={language} retry={retry} />
+                  <FieldRows homeHero={pageKey === 'home'} fields={page.hero.fields} values={values} setField={setField} pc={pc} translations={translations} language={language} retry={retry} />
                 </div>
               )}
             </div>
@@ -605,7 +631,9 @@ const AdminPageContent = () => {
               <SectionCard
                 key={section.key}
                 section={section}
-                title={pageContentSectionTitle(pc, pageKey, section)}
+                title={pageKey === 'home' && language === 'tr'
+                  ? homeSectionsTr[section.key] || pageContentSectionTitle(pc, pageKey, section)
+                  : pageContentSectionTitle(pc, pageKey, section)}
                 hint={pageKey === 'home' && section.key === 'projects' ? (projectsHint[language] || projectsHint.en) : undefined}
                 visible={isVisible(section.key)}
                 onToggleVisible={() => toggleSection(section.key)}

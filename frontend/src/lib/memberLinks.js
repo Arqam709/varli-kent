@@ -27,14 +27,33 @@ export function selectedProjects(links, projects) {
   return [...new Set(links.map(url => index.get(linkedWorkId(url))).filter(Boolean))]
 }
 
-// A stored role or bio is shown as stored. The admin's explicit "hide role"
-// choice (role 'Varlı Kent') hides the title. The only addition is a missing
-// language: a stored text identical to a preset profile gets that preset's
-// translation, which is a translation of the same words.
+// The server does not store ES/ZH/JA. Older records can also contain the
+// English source in every slot. Translate only these known English titles
+// for display, without assigning anyone a role based on their name.
+const roleTranslations = new Map([
+  ['Co owner / Interior Designer', {
+    tr: 'Şirket Ortağı · İç Mekân Tasarımcısı', de: 'Mitinhaberin · Innenraumdesignerin',
+    ar: 'شريكة في الملكية ومصممة داخلية', ru: 'Совладелица и дизайнер интерьеров',
+    ur: 'شریک مالکہ اور انٹیریئر ڈیزائنر', es: 'Copropietaria y diseñadora de interiores',
+    zh: '合伙人兼室内设计师', ja: '共同オーナー・インテリアデザイナー',
+  }],
+  ['Owner', { es: 'Propietario', zh: '公司所有者', ja: 'オーナー' }],
+  ['Senior Architect', { es: 'Arquitecto sénior', zh: '资深建筑师', ja: 'シニア建築家' }],
+  ['Architectural Consultant', { es: 'Asesor de arquitectura', zh: '建筑顾问', ja: '建築コンサルタント' }],
+  ['Renovation Expert', { es: 'Especialista en reformas', zh: '翻新专家', ja: 'リノベーション専門家' }],
+  ['Renovation', { es: 'Reformas', zh: '翻新', ja: 'リノベーション' }],
+  ['Real Estate Agent', { es: 'Agente inmobiliario', zh: '房地产经纪人', ja: '不動産仲介担当' }],
+])
+
 export function profileField(member, field, language, fallback = localizedText(member[field], language)) {
   const value = member[field]
   const source = editableText(value)
   if (field === 'role' && source.trim() === 'Varlı Kent') return ''
+  if (field === 'role' && value?.sourceLang === 'en' && isUsable(value.en) &&
+      (!isUsable(value[language]) || value[language].trim() === value.en.trim())) {
+    const translation = roleTranslations.get(value.en.trim())?.[language]
+    if (typeof translation === 'string') return translation
+  }
   if (!source || isUsable(value?.[language])) return fallback
   const person = companyPeople(language).find(item => item.name === member.name)
   if (person && ['tr', 'en', 'es', 'de', 'ru', 'ar', 'ja', 'zh'].some(lang =>

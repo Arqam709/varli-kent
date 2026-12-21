@@ -9,7 +9,7 @@ import PropertyCard from '../components/PropertyCard'
 import { useSiteSettings } from '../contexts/SiteSettingsContext'
 import { homeContacts, projectInfo, isListingPlatform } from '../lib/homeShowcase.js'
 import { renewalCopy } from '../lib/renewalCopy.js'
-import { homeUI, serviceInterest } from '../lib/homeUI.js'
+import { homeUI, serviceInterest, listingCountLabel } from '../lib/homeUI.js'
 import { installHomeMotion } from '../lib/homeMotion.js'
 import { homeExamples } from '../lib/homeExamples.js'
 import HomeExamplePage from './HomeExamplePage'
@@ -23,7 +23,7 @@ import usePageContent from '../lib/usePageContent'
 import { sectionBackground } from '../lib/pageContentResolve'
 import { C } from '../contexts/ThemeContext'
 import useSeo from '../lib/useSeo'
-import { homeDefault } from '../lib/enquiry'
+import { hasHomeCopy, homeDefault } from '../lib/enquiry'
 import './homeEnquiry.css'
 import './homeSections.css'
 import './homePortfolio.css'
@@ -401,8 +401,7 @@ function HomeLanding({ examples, content }) {
   const ui = homeUI(language)
   const mv       = useMotionVariants()
   const { get: cms, isSectionVisible, bandFor, loading: loadingPage } = content
-  // Built-in homepage copy fills a field nobody has saved; saved text is shown as saved.
-  const own = (key, value) => content.fields?.[key] ? value : homeDefault(key, t, language) ?? value
+  const own = (key, value) => hasHomeCopy(content.fields?.[key]) ? value : homeDefault(key, t, language) ?? value
   const bg = (key) => sectionBackground(key, bandFor(key), DEFAULT_BANDS, SECTION_BG, CANONICAL_BG)
   const isDark = (key) => bandFor(key) === 'dark'
   const fg = (key) => (isDark(key) ? C.marble : C.charcoal)
@@ -802,7 +801,7 @@ function HomeLanding({ examples, content }) {
                     <h3>{cms('browseSaleTitle', t.browse.sale.title)}</h3>
                     <p>{cms('browseSaleDesc', t.browse.sale.desc)}</p>
                     <span>{cms('browseSaleBtn', t.browse.sale.btn)} ↗</span>
-                    {saleCount != null && <small>{saleCount} {cms('browseListings', t.browse.listings)}</small>}
+                    {saleCount != null && <small>{saleCount} {listingCountLabel(language, saleCount, cms('browseListings', t.browse.listings))}</small>}
                   </div>
                 </Link>
                 <Link to="/rent">
@@ -813,7 +812,7 @@ function HomeLanding({ examples, content }) {
                     <h3>{cms('browseRentTitle', t.browse.rent.title)}</h3>
                     <p>{cms('browseRentDesc', t.browse.rent.desc)}</p>
                     <span>{cms('browseRentBtn', t.browse.rent.btn)} ↗</span>
-                    {rentCount != null && <small>{rentCount} {cms('browseListings', t.browse.listings)}</small>}
+                    {rentCount != null && <small>{rentCount} {listingCountLabel(language, rentCount, cms('browseListings', t.browse.listings))}</small>}
                   </div>
                 </Link>
               </div>

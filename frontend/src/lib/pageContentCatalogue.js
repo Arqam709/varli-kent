@@ -2,7 +2,7 @@ import translations from '../locales/publicCatalog.js'
 import { buildingGuide } from './architectureBuild.js'
 import { renovationShowroom } from './renovationPortfolio.js'
 import { studioPage } from './interiorStudio.js'
-import { homeDefault } from './enquiry.js'
+import { hasHomeCopy, homeDefault } from './enquiry.js'
 import { homeExamples } from './homeExamples.js'
 import { companyStats } from './aboutContent.js'
 import { homeUI } from './homeUI.js'
@@ -60,7 +60,8 @@ export function pageFieldPreview(page, key, language, field, context = {}) {
   // A saved field is shown as saved; built-in copy only fills unsaved fields.
   const unsaved = page === 'home' ? homeDefault(key, t, language) : undefined
   const builtIn = (unsaved ?? fallback) || ''
-  const text = (field ? resolveCmsField(field, language, fallback) : builtIn) || ''
+  const saved = page === 'home' ? hasHomeCopy(field) : Boolean(field)
+  const text = (saved ? resolveCmsField(field, language, fallback) : builtIn) || ''
   return { text, builtIn, conditional, replaced: false }
 }
 
