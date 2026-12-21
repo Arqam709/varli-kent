@@ -34,6 +34,54 @@ const SECTION_BG = {
 }
 const CANONICAL_BG = { dark: C.charcoal, light: C.softWhite }
 
+// An empty response is an editorial decision. A failed request is recoverable.
+function useArchitectureGallery(enabled) {
+  const [{ status, images }, setGallery] = useState({ status: 'loading', images: [] })
+
+  useEffect(() => {
+    if (!enabled || status !== 'loading') return
+    const controller = new AbortController()
+    const { signal } = controller
+    let timer
+
+    async function load(retry = false) {
+      try {
+        const { data } = await api.get('/showroom/architecture', { signal, timeout: retry ? 20000 : 10000 })
+        if (signal.aborted) return
+        if (data?.success === false || !Array.isArray(data?.images)) throw new Error('Invalid gallery response')
+        const visible = data.images.filter(item => item?.visible !== false && typeof item?.url === 'string' && item.url.trim())
+        setGallery({ status: visible.length ? 'ready' : 'empty', images: visible })
+      } catch (error) {
+        if (signal.aborted) return
+        const code = error.response?.status
+        if (!retry && (!code || code === 408 || code >= 500)) {
+          timer = window.setTimeout(() => load(true), 650)
+          return
+        }
+        setGallery({ status: 'failed', images: [] })
+      }
+    }
+
+    load()
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+    }
+  }, [enabled, status])
+
+  function retryGallery() {
+    setGallery({ status: 'loading', images: [] })
+  }
+
+  useEffect(() => {
+    if (!enabled || status !== 'failed') return
+    window.addEventListener('online', retryGallery)
+    return () => window.removeEventListener('online', retryGallery)
+  }, [enabled, status])
+
+  return { status, images, retryGallery }
+}
+
 export default function ArchitecturePage() {
   const { t, language } = useLanguage()
   const p = t.architecturePage
@@ -49,23 +97,9 @@ export default function ArchitecturePage() {
   })
 
   const { settings } = useSiteSettings()
-  const [images, setImages] = useState([])
   const showroomEnabled = isSectionVisible('showroom') && settings?.showroomEnabled?.architecture !== false
-  useEffect(() => {
-    if (!showroomEnabled) return
-    const controller = new AbortController()
-    const { signal } = controller
-    api.get('/showroom/architecture', { signal })
-      .then(({ data }) => {
-        if (signal.aborted) return
-        const gallery = Array.isArray(data?.images) ? data.images : []
-        setImages(gallery.filter(item => item?.visible !== false && typeof item?.url === 'string' && item.url.trim()))
-      })
-      .catch(() => { if (!signal.aborted) setImages([]) })
-    return () => controller.abort()
-  }, [showroomEnabled])
-
-  const hasGallery = showroomEnabled && images.length > 0
+  const { status, images, retryGallery } = useArchitectureGallery(showroomEnabled)
+  const hasGallery = showroomEnabled && status !== 'empty'
   const [draft, setDraft] = useState(null)
   const brief = plotBrief(language)
   const scope = buildingGuide(language).scope
@@ -116,9 +150,22 @@ export default function ArchitecturePage() {
                 <h2>{cms('showroomHeading', p.showroomHeading)}</h2>
               </div>
             </div>
-            <div className="vi-gallery" dir="ltr" data-total={images.length}>
-              <WorkGallery service="architecture" images={images} dark={bandFor('showroom') === 'dark'} />
-            </div>
+            {status === 'ready' ? (
+              <div className="vi-gallery" dir="ltr" data-total={images.length}>
+                <WorkGallery service="architecture" images={images} dark={bandFor('showroom') === 'dark'} />
+              </div>
+            ) : (
+              <div className="va-gallery-state">
+                <p role="status">{status === 'loading'
+                  ? t.adminPages.projects.loadingProjects
+                  : t.errorBoundary.sectionFailed.replace('{section}', p.showroomHeading)}</p>
+                {status === 'failed' && (
+                  <button type="button" className="vi-button vi-primary" onClick={retryGallery}>
+                    {t.errorBoundary.retry}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </section>
       )}

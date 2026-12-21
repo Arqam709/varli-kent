@@ -22,6 +22,26 @@
   transform-origin: top;
 }
 
+/* Reserve space for the covers and captions while the project list loads. */
+.va-page #architecture-portfolio { scroll-margin-top: 5.7rem; }
+.va-gallery-state {
+  min-height: calc(min(26.5vw, 22.5rem) + 6rem);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
+  background: #aba59312;
+  border-radius: .38rem;
+}
+.va-gallery-state p { margin: 0; }
+@media (max-width: 950px) {
+  .va-gallery-state { min-height: calc(41vw + 9rem); }
+}
+@media (max-width: 580px) {
+  .va-gallery-state { min-height: calc(94vw + 6.5rem); }
+}
+
 .va-page .va-stats > .vi-wrap { padding-block: clamp(1.8rem, 3vw, 3rem); text-align: center }
 .va-stats dl, .va-process ol {
   display: grid;

@@ -201,3 +201,57 @@ test('the dark design stages sit between the light architecture gallery and proj
   await gallery.locator('.vwg-card').first().click()
   await expect(page.locator('dialog.vwg-modal')).toBeVisible()
 })
+
+test('architecture keeps its projects link and scope through a temporary outage', async ({ page }) => {
+  const gallery = page.locator('#architecture-portfolio')
+  const url = '/images/architectureHero.webp'
+  let failed = false
+  let release
+  const pending = new Promise(resolve => { release = resolve })
+  await page.route('**/api/showroom/architecture', async route => {
+    if (!failed) {
+      failed = true
+      return route.fulfill({ status: 503, json: { success: false } })
+    }
+    await pending
+    return route.fulfill({ json: { images: [
+      { title: 'Marina 24', url }, { title: 'Private', url, visible: false },
+    ] } })
+  })
+  await page.goto('/architecture')
+  try {
+    await expect(page.locator('a[href="#architecture-portfolio"]')).toBeVisible()
+    await expect(gallery.getByRole('status')).toBeVisible()
+    await expect(page.locator('.vi-services article')).toHaveCount(4)
+  } finally {
+    release()
+  }
+  await expect(gallery.locator('.vwg-card')).toHaveCount(1)
+  await expect(gallery.locator('.vwg-card')).toContainText('Marina 24')
+  await expect(page.locator('#architecture-portfolio + .va-process + .vi-services')).toBeVisible()
+})
+
+test('architecture lets visitors reload only the gallery after a failed retry', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('vk_lang', 'tr'))
+  let restored = false
+  await page.route('**/api/showroom/architecture', route => restored
+    ? route.fulfill({ json: { images: [{ title: 'Marina 24', url: '/images/architectureHero.webp' }] } })
+    : route.abort('failed'))
+  await page.goto('/architecture')
+  const gallery = page.locator('#architecture-portfolio')
+  const retry = gallery.getByRole('button', { name: 'Tekrar dene' })
+  await expect(retry).toBeVisible()
+  await expect(page.locator('.vi-services article')).toHaveCount(4)
+  const field = page.locator('.va-plot input').first()
+  await field.fill('İstanbul')
+  restored = true
+  await retry.click()
+  await expect(gallery.locator('.vwg-card')).toContainText('Marina 24')
+  await expect(field).toHaveValue('İstanbul')
+})
+
+test('a genuinely empty architecture gallery leaves the scope visible without a dead link', async ({ page }) => {
+  await page.goto('/architecture')
+  await expect(page.locator('.vi-services article')).toHaveCount(4)
+  await expect(page.locator('#architecture-portfolio, a[href="#architecture-portfolio"]')).toHaveCount(0)
+})
