@@ -120,22 +120,18 @@
   }
 }
 @media (min-width: 981px) {
-  .vk-shortcuts { width: min(100%, 96rem); }
+  .vk-shortcuts { width: min(100%, clamp(65rem, 75vw, 88rem)); }
   .vk-shortcuts nav { gap: clamp(.625rem, .83vw, 1rem); }
   .vk-shortcut {
-    font-size: clamp(.94rem, 1.09vw, 1.25rem);
+    font-size: clamp(.96rem, 1.13vw, 1.32rem);
     border-radius: .78em;
     min-height: 4.36em;
-    gap: .55em;
-    padding: .9em .72em;
+    gap: .75em;
+    padding: .9em clamp(.55rem, calc(2.5vw - 1.1rem), 1em);
   }
   .vk-shortcut span svg { width: 1.56em; height: 1.56em; }
   .vk-forward { width: 1.1em; height: 1.1em; }
   .vk-home[lang=tr] .vk-shortcut { line-height: 1.12; }
-}
-@media (min-width: 981px) and (max-width: 1199px) {
-  .vk-shortcuts { max-width: 52rem; }
-  .vk-shortcuts nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 75rem) {
   body:has(.vk-home-hero) .vk-nav-bar {
@@ -172,7 +168,7 @@
   .vk-home-hero .vk-shortcuts { margin-top: clamp(1.25rem, 4.5svh, 2.6rem); }
 }
 
-/* Keep the first-visit notice and all six links within reach. */
+/* Keep the first-visit notice and all five links within reach. */
 body:has(.vk-home-hero) .vk-notice-banner {
   background: #1e221ff5;
   color: #fff;

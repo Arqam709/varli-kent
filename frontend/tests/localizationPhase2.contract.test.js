@@ -11,7 +11,6 @@ import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import translations from '../src/locales/translations.js'
-import { enquiryCopy } from '../src/lib/enquiry.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const LANGS = ['en', 'tr', 'ar', 'de', 'ru', 'ur']
@@ -152,15 +151,13 @@ test('2. the translated hero tagline follows the same service order as the links
   const list = source.match(/const SVC_KEYS\s*=\s*\[([^\]]+)\]/)
   assert.ok(list)
   const keys = [...list[1].matchAll(/'([a-z]+)'/g)].map(match => match[1])
-  assert.deepEqual(keys, ['architecture', 'interior', 'renovation', 'renewal', 'realestate', 'construction'])
-  assert.match(source, /const shortcuts = SVC_KEYS\.map\(key =>/)
-  assert.match(source, /label: key === 'renewal' \? .*\.renewal : t\.services\.items\[key\]\.label/)
-  assert.match(source, /shortcuts\.map\(\(\{ key, label \}\) =>/)
-  assert.match(source, /shortcuts\s*\.map\(item => item\.label\)/)
-  const labels = lang => keys.map(key => key === 'renewal' ? enquiryCopy[lang].renewal : translations[lang].services.items[key].label)
-  for (const lang of LANGS) assert.ok(labels(lang).every(isText))
-  assert.deepEqual(labels('tr'),
-    ['Mimarlık', 'İç Mimarlık', 'Tadilat ve Renovasyon', 'Kentsel Dönüşüm', 'Gayrimenkul', 'İnşaat'])
+  assert.deepEqual(keys, ['architecture', 'interior', 'renovation', 'realestate', 'construction'])
+  assert.match(source, /SVC_KEYS\s*\.map\(key => t\.services\.items\[key\]\.label\)/)
+  for (const lang of LANGS) {
+    assert.ok(keys.every(key => isText(translations[lang].services.items[key].label)))
+  }
+  assert.deepEqual(keys.map(key => translations.tr.services.items[key].label),
+    ['Mimarlık', 'İç Mimarlık', 'Tadilat ve Renovasyon', 'Gayrimenkul', 'İnşaat'])
 })
 
 test('2. homepage section labels and image alt text come from translations', async () => {

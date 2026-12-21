@@ -14,19 +14,20 @@ test.describe('Homepage', () => {
     await expect(hero).toBeVisible()
   })
 
-  test('the six hero shortcuts have distinct service routes', async ({ page }) => {
+  test('five hero shortcuts and their scrolling caption match the headline', async ({ page }) => {
     await useTurkish(page)
     await page.goto('/')
-    const shortcuts = page.locator('.vk-home-hero .vk-shortcut')
-    await expect(shortcuts).toHaveCount(6)
-    await expect(shortcuts.nth(3)).toHaveAccessibleName('Kentsel Dönüşüm')
-    await expect(shortcuts.last()).toHaveAccessibleName('İnşaat')
-    await expect(page.locator('.vk-brand-tagline')).toContainText('Kentsel Dönüşüm')
-    const targets = ['/architecture', '/interior-design', '/renovation', '/kentsel-donusum-kat-karsiligi', '/properties', '/construction']
+    const hero = page.locator('.vk-home-hero')
+    await expect(hero.locator('h1')).toHaveText(/Beş hizmet,\s*tek çatı altında/)
+    const shortcuts = hero.locator('.vk-shortcut')
+    await expect(shortcuts).toHaveCount(5)
+    const targets = ['/architecture', '/interior-design', '/renovation', '/properties', '/construction']
     for (const [index, path] of targets.entries()) {
       await expect(shortcuts.nth(index)).toBeVisible()
       await expect(shortcuts.nth(index)).toHaveAttribute('href', path)
     }
+    await expect(hero.locator('.vk-brand-tagline')).toHaveText('Mimarlık · İç Mimarlık · Tadilat ve Renovasyon · Gayrimenkul · İnşaat')
+    await expect(page.locator('#renewal .vk-renewal-details')).toHaveAttribute('href', '/kentsel-donusum-kat-karsiligi')
   })
 
   test('quotes open in-place for every service, with no unexpected submissions', async ({ page, browserName }) => {
