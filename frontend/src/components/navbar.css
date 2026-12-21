@@ -37,11 +37,9 @@
   letter-spacing: .18em;
   color: white;
 }
-.vk-nav-logo img { flex: none; width: 2rem; height: 2rem; margin-inline-end: .55rem; border-radius: 50%; }
 .vk-nav-logo span:first-of-type { font: inherit; margin-inline-start: .23em; color: color-mix(in srgb, var(--vk-green) 65%, white); }
 @media (max-width: 26rem) {
   .vk-nav-bar .vk-nav-logo { font-size: .95rem; letter-spacing: .1em; }
-  .vk-nav-logo img { width: 1.65rem; height: 1.65rem; margin-inline-end: .36rem; }
 }
 .vk-nav-links, .vk-nav-actions { display: flex; align-items: center; gap: clamp(1.05rem, 1.8vw, 1.85rem); }
 .vk-nav-actions { gap: 1rem; }
@@ -117,7 +115,7 @@
   #vk-nav-services { inset-inline: auto 4%; top: 100%; width: min(19rem, 92%); }
 }
 @media (max-width: 24rem) {
-  .vk-nav-bar .vk-nav-logo { font-size: .88rem; letter-spacing: .08em; }
+  .vk-nav-bar .vk-nav-logo { font-size: .95rem; letter-spacing: .1em; }
   .vk-nav-bar { gap: .35rem; }
   .vk-nav-bar .vk-nav-links { font-size:.7rem; letter-spacing:.02em; }
 }

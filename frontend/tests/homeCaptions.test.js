@@ -68,7 +68,9 @@ test('clearing a home field restores the same captions as a new page in every la
     }
   }
   const line = [1, 2, 3].map(n => pageFieldPreview('home', 'heroHeading' + n, 'tr', cleared).text)
-  assert.equal(line.join(' '), 'Beş hizmet, tek çatı altında')
+  assert.equal(line.join(' '), 'Altı hizmet, tek çatı altında')
+  assert.equal(enquiryCopy.tr.renewal, 'Kentsel Dönüşüm')
+  for (const language of visitorCodes) assert.ok(enquiryCopy[language].renewal.trim())
   assert.equal(pageFieldPreview('home', 'heroCtaSecondary', 'tr', cleared).text, 'İlanları gör')
 })
 

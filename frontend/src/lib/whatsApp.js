@@ -1,3 +1,4 @@
+import { noteSource } from './enquirySource.js'
 import { homeContacts } from './homeShowcase.js'
 import { enquiryCopy } from './enquiry.js'
 import { homeUI } from './homeUI.js'
@@ -30,6 +31,6 @@ export function whatsAppUrl(settings, topic, message) {
   const { wa } = homeContacts(settings)
   if (!wa) return ''
   const url = new URL(wa)
-  url.searchParams.set('text', [topic, message].filter(Boolean).join('\n').trim())
+  url.searchParams.set('text', noteSource([topic, message].filter(Boolean).join('\n').trim()))
   return url.href
 }

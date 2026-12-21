@@ -98,7 +98,7 @@ test('the visitor catalogue uses the same location in About headings and metadat
 
 test('the first response is useful even before the app or its sign-in libraries load', () => {
   const home = bundle['index.html'].source
-  assert.match(home, /<h1>Beş hizmet, tek çatı altında<\/h1>/)
+  assert.match(home, /<h1>Altı hizmet, tek çatı altında<\/h1>/)
   assert.match(home, /fetchpriority="high" href="\/images\/homeHero.webp"/)
   assert.match(home, /"legalName":"VARLI KENT İNŞAAT/)
   const linked = [...home.matchAll(/<a href="(\/[^"]*)">/g)].map(m => m[1])

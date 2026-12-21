@@ -152,7 +152,10 @@ test('2. the translated hero tagline follows the same service order as the links
   assert.ok(list)
   const keys = [...list[1].matchAll(/'([a-z]+)'/g)].map(match => match[1])
   assert.deepEqual(keys, ['architecture', 'interior', 'renovation', 'construction', 'realestate'])
-  assert.match(source, /SVC_KEYS\s*\.map\(key => t\.services\.items\[key\]\.label\)/)
+  assert.match(source, /const shortcuts = SVC_KEYS\.map\(key => \(\{ key, label: t\.services\.items\[key\]\.label \}\)\)/)
+  assert.match(source, /shortcuts\.push\(\{ key: 'renewal', label: .*\.renewal \}\)/)
+  assert.match(source, /shortcuts\.map\(\(\{ key, label \}\) =>/)
+  assert.match(source, /shortcuts\s*\.map\(item => item\.label\)/)
   for (const lang of LANGS) {
     assert.ok(keys.every(key => isText(translations[lang].services.items[key].label)))
   }

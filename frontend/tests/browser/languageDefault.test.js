@@ -1,4 +1,4 @@
-// Browser preference, Turkish fallback and one-time legacy-English migration.
+// Turkish default, saved preferences and one-time legacy-English migration.
 // Run from frontend: node --test tests/browser/languageDefault.test.js
 //
 // Why this exists: the build before the Turkish default wrote `vk_lang: "en"`
@@ -26,13 +26,19 @@ const html = `<!doctype html><html><head><meta name="viewport" content="width=de
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
-import { LanguageProvider } from '/src/contexts/LanguageContext.jsx';
+import { LanguageProvider, useLanguage } from '/src/contexts/LanguageContext.jsx';
+import useSeo from '/src/lib/useSeo.js';
 import { AuthProvider } from '/src/contexts/AuthContext.jsx';
 import Navbar from '/src/components/Navbar.jsx';
 import '/src/index.css';
 const e = React.createElement;
+function HomeHeader() {
+  const { language, t } = useLanguage();
+  useSeo({ title: t.seo.home, description: t.seoDescriptions.home, language, path: '/' });
+  return e(Navbar);
+}
 createRoot(document.getElementById('root')).render(
-  e(React.StrictMode, null, e(MemoryRouter, null, e(LanguageProvider, null, e(AuthProvider, null, e(Navbar)))))
+  e(React.StrictMode, null, e(MemoryRouter, null, e(LanguageProvider, null, e(AuthProvider, null, e(HomeHeader)))))
 );
 </script></body></html>`
 
@@ -200,27 +206,34 @@ test('the language switcher renders no unexpected words', async (t) => {
   }
 })
 
-test('first visit uses browser preferences, supports Arabic layout and falls back for unsupported locales', async (t) => {
-  for (const [locale, expected] of [['zh-Hant-TW', 'zh'], ['ar-SA', 'ar'], ['ru-RU', 'ru'], ['fr-FR', 'tr']]) {
-    const s = await state(await boot(t, { locale }))
-    assert.equal(s.lang, expected)
-    assert.equal(s.dir, expected === 'ar' ? 'rtl' : 'ltr')
-    assert.equal(s.stored, expected)
+test('fresh visits in all device locales keep Turkish text, metadata and direction', async (t) => {
+  for (const locale of ['en-US', 'zh-Hant-TW', 'ar-SA', 'ru-RU', 'fr-FR']) {
+    const page = await boot(t, { locale })
+    const s = await state(page)
+    assert.equal(s.lang, 'tr')
+    assert.equal(s.dir, 'ltr')
+    assert.equal(s.stored, 'tr')
     assert.equal(s.explicit, null)
+    assert.match(s.text, /Ana Sayfa/)
+    assert.equal(await page.locator('meta[name="description"]').getAttribute('content'), translations.tr.seoDescriptions.home)
+    assert.equal(await page.title(), translations.tr.seo.home + ' | Varlı Kent')
+    assert.equal(await page.locator('meta[property="og:locale"]').getAttribute('content'), 'tr_TR')
   }
 })
 
-test('clicking the detected English option counts as explicit intent', async (t) => {
+test('English is selectable on an English browser and updates metadata', async (t) => {
   const page = await boot(t, { locale: 'en-GB' })
-  assert.equal((await state(page)).lang, 'en')
+  assert.equal((await state(page)).lang, 'tr')
   await page.locator('button[aria-controls="vk-nav-languages"]').click()
   await page.locator('#vk-nav-languages button:has([lang="en"])').click()
+  await page.waitForFunction(() => document.documentElement.lang === 'en' && document.querySelector('meta[property="og:locale"]')?.content === 'en_US')
   assert.equal((await state(page)).explicit, '1')
+  assert.equal(await page.title(), translations.en.seo.home + ' | Varlı Kent')
 })
 
-test('blocked language storage still permits discovery and in-tab changes', async (t) => {
+test('blocked language storage keeps Turkish and permits in-tab changes', async (t) => {
   const page = await boot(t, { locale: 'ja-JP', denyLanguageStorage: true })
-  assert.equal(await page.locator('html').getAttribute('lang'), 'ja')
+  assert.equal(await page.locator('html').getAttribute('lang'), 'tr')
   await page.locator('button[aria-controls="vk-nav-languages"]').click()
   await page.locator('#vk-nav-languages button:has([lang="ar"])').click()
   assert.equal(await page.locator('html').getAttribute('lang'), 'ar')

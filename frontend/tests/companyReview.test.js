@@ -122,3 +122,29 @@ test('nine localised company pages preserve custom stats and omit missing ones',
     assert.equal(result[0].label, copy.stats[2])
   }
 })
+
+test('the portfolio numbers use the CMS values and localized output in both views', () => {
+  const stats = ['Teslim edilen iş', 'Memnuniyet oranı', 'Google değerlendirmesi', 'Ana hizmet'].map((tr, order) => ({
+    label: { tr, sourceLang: 'tr' }, order, value: ['250+', '%97', '50+', '6'][order],
+  }))
+  const about = { stats }
+  for (const lang of visitorCodes) {
+    const items = officeFacts(about, lang)
+    assert.deepEqual(items.map(m => m.count), [250, 97, 50, 6])
+    assert.deepEqual(companyStats(about, lang, translations[lang].aboutPage.stats), items)
+    assert.equal(items[1].percent, true)
+    assert.equal(items[1].text, new Intl.NumberFormat(lang, { style: 'percent' }).format(0.97))
+    assert.equal(items[2].text, new Intl.NumberFormat(lang).format(50) + '+')
+    const old = { type: 'text', sourceLang: 'en', en: 'Properties Listed', verified: false }
+    assert.equal(pageFieldPreview('home', 'statsLabel1', lang, old, { about }).text, items[0].label)
+  }
+  assert.deepEqual(officeFacts(about, 'tr').map(m => m.text), ['250+', '%97', '50+', '6'])
+  stats[0].value = '275+'
+  stats[1].value = '96%'
+  assert.deepEqual(officeFacts(about, 'tr').map(m => m.text), ['275+', '%96', '50+', '6'])
+  stats[1].value = '110%'
+  assert.deepEqual(officeFacts(about, 'tr'), [])
+  stats[1].value = '0%'
+  stats[0].visible = false
+  assert.deepEqual(officeFacts(about, 'tr'), [])
+})

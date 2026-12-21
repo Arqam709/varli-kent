@@ -10,6 +10,8 @@ test.describe('Navbar', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
     await expect(page.locator('.vk-nav .vk-nav-logo')).toHaveAttribute('href', '/')
+    await expect(page.locator('.vk-nav .vk-nav-logo img')).toHaveCount(0)
+    await expect(page.locator('.vk-nav .vk-nav-logo')).toContainText('VARLI KENT')
   })
 
   test('primary links and service links stay in the advertised order', async ({ page }) => {

@@ -24,7 +24,7 @@ import { sectionBackground } from '../lib/pageContentResolve'
 import { C } from '../contexts/ThemeContext'
 import useSeo from '../lib/useSeo'
 import { websiteMeta } from '../lib/serviceMeta.js'
-import { hasHomeCopy, homeDefault } from '../lib/enquiry'
+import { enquiryCopy, hasHomeCopy, homeDefault } from '../lib/enquiry'
 import './homeEnquiry.css'
 import './homeSections.css'
 import './homePortfolio.css'
@@ -68,6 +68,7 @@ const SectionLabel = ({ children, dark = false }) => (
 )
 
 const SVC_ICONS = {
+  renewal:      <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a9.5 9.5 0 0 1 16-3l2 2m0-5v5h-5M21 15a9.5 9.5 0 0 1-16 3l-2-2m0 5v-5h5M8 11l4-3 4 3m-7 0v5h6v-5m-3 5v-2" /></svg>,
   realestate:   <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 12l9-9 9 9M5 10v9a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1v-9" /></svg>,
   architecture: <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>,
   construction: <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 17v-1a9 9 0 0 1 6-8.5M15 7.5A9 9 0 0 1 21 16v1M9 13V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v7M3 17h18a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-1a1 1 0 0 1 1-1Z" /></svg>,
@@ -75,7 +76,7 @@ const SVC_ICONS = {
   interior:     <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" /></svg>,
 }
 const SVC_KEYS  = ['architecture', 'interior', 'renovation', 'construction', 'realestate']
-const SVC_HREFS = { realestate: '/properties', architecture: '/architecture', construction: '/construction', renovation: '/renovation', interior: '/interior-design' }
+const SVC_HREFS = { realestate: '/properties', architecture: '/architecture', construction: '/construction', renovation: '/renovation', interior: '/interior-design', renewal: '/kentsel-donusum-kat-karsiligi' }
 
 // Same order as the page. Renewal is an independent band with its own colours.
 const SECTION_ORDER = ['stats', 'about', 'trust', 'partners', 'testimonials', 'services', 'projects', 'process', 'browse', 'featured', 'cta']
@@ -108,6 +109,9 @@ function PinnedHero({ t, cms, own, language, showServices, onQuote }) {
   ]
   const place = own('heroLabel', cms('heroLabel', t.hero.label))
   const quote = own('heroCtaPrimary', cms('heroCtaPrimary', t.hero.ctaPrimary))
+  // Renewal has its own full-width section and enquiry flow below the regular rows.
+  const shortcuts = SVC_KEYS.map(key => ({ key, label: t.services.items[key].label }))
+  shortcuts.push({ key: 'renewal', label: (enquiryCopy[language] || enquiryCopy.en).renewal })
 
   const sectionRef = useRef(null)
   useLayoutEffect(() => {
@@ -166,10 +170,10 @@ function PinnedHero({ t, cms, own, language, showServices, onQuote }) {
               {language === 'tr' ? 'Hizmetlerimiz' : t.nav.services}
             </p>
             <nav aria-labelledby="home-services-label">
-              {SVC_KEYS.map(key => (
+              {shortcuts.map(({ key, label }) => (
                 <Link key={key} to={SVC_HREFS[key]} className="vk-shortcut">
                   <span aria-hidden="true">{SVC_ICONS[key]}</span>
-                  {t.services.items[key].label}
+                  {label}
                   <svg className="vk-forward" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M5 19 19 5M6 5h13v13" />
                   </svg>
@@ -224,9 +228,8 @@ function PinnedHero({ t, cms, own, language, showServices, onQuote }) {
           </p>
           <div className="vk-brand-tagline" style={{ opacity: 0, marginTop: '1.5rem' }}>
             <p style={{ color: C.gold, fontSize: 'clamp(0.58rem, 1.5vw, 0.82rem)', letterSpacing: '0.45em', textTransform: 'uppercase', fontWeight: 500 }}>
-              {/* The five service names, from the same labels the service cards use. */}
-              {SVC_KEYS
-                .map(key => t.services.items[key].label)
+              {shortcuts
+                .map(item => item.label)
                 .filter(Boolean)
                 .join(' \u00a0·\u00a0 ')}
             </p>
@@ -514,13 +517,13 @@ function HomeLanding({ examples, content }) {
               {withFigures && (
                 <section aria-label={t.accessibility?.statsSection} className="vk-metrics">
                   <dl className="vk-figures">
-                    {metrics.map(({ text, label, count }, index) => (
+                    {metrics.map(({ text, label, count, percent }, index) => (
                       <div key={label + index} style={{ backgroundColor: bg('stats'), color: fg('stats') }}>
                         <dt>{metricLabels[index] || label}</dt>
                         <dd dir="ltr">
                           {count === null ? text : <>
                             <span className="sr-only">{text}</span>
-                            <span aria-hidden="true" data-count={count} data-percent="false">{text}</span>
+                            <span aria-hidden="true" data-count={count} data-percent={Boolean(percent)}>{text}</span>
                           </>}
                         </dd>
                       </div>

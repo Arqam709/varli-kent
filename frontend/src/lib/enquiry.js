@@ -5,10 +5,11 @@ import { findContactInterest } from './contactInterests.js'
 export const enquiryCopy = {
   es: {
     "heading": [
-      "Cinco servicios,",
+      "Seis servicios,",
       "un solo",
       "equipo"
     ],
+    "renewal": "Renovación urbana",
     "hint": "Elija un servicio e indique el distrito, la superficie aproximada y el trabajo previsto.",
     "message": "Hola, me gustaría solicitar un presupuesto.",
     "clients": "Clientes",
@@ -16,10 +17,11 @@ export const enquiryCopy = {
   },
   zh: {
     "heading": [
-      "五项服务，",
+      "六项服务，",
       "一个",
       "团队"
     ],
+    "renewal": "城市更新",
     "hint": "请选择服务，并简述所在区、面积和项目需求。",
     "message": "您好，我想咨询报价。",
     "clients": "客户",
@@ -27,47 +29,54 @@ export const enquiryCopy = {
   },
   ja: {
     "heading": [
-      "5つのサービスを",
+      "6つのサービスを",
       "ひとつの",
       "チームで"
     ],
+    "renewal": "都市再生",
     "hint": "サービスを選び、地域・おおよその面積・ご希望の内容をご記入ください。",
     "message": "見積もりをお願いしたいです。",
     "clients": "お客様",
     "sample": "参考値・未確認"
   },
   tr: {
-    heading: ['Beş hizmet,', 'tek çatı', 'altında'],
+    heading: ['Altı hizmet,', 'tek çatı', 'altında'],
+    renewal: 'Kentsel Dönüşüm',
     hint: 'Hizmeti seçin. İlçeyi, yaklaşık alanı ve yapılacak işi kısaca yazın.',
     message: 'Merhaba, teklif almak istiyorum.',
     clients: 'Müşteri', sample: 'Örnek veriler · Henüz doğrulanmadı',
   },
   en: {
-    heading: ['Five services,', 'under one', 'roof'],
+    heading: ['Six services,', 'under one', 'roof'],
+    renewal: 'Urban Renewal',
     hint: 'Choose a service and tell us the district, approximate area and scope of work.',
     message: 'Hello, I would like a quote.',
     clients: 'Clients', sample: 'Sample figures · Unverified',
   },
   de: {
-    heading: ['Fünf Leistungen', 'unter einem', 'Dach'],
+    heading: ['Sechs Leistungen', 'unter einem', 'Dach'],
+    renewal: 'Stadterneuerung',
     hint: 'Wählen Sie eine Leistung und nennen Sie uns den Ort, die ungefähre Fläche und die gewünschten Arbeiten.',
     message: 'Guten Tag, ich möchte ein Angebot anfragen.',
     clients: 'Kunden', sample: 'Beispielwerte · Unbestätigt',
   },
   ru: {
-    heading: ['Пять услуг', 'под одной', 'крышей'],
+    heading: ['Шесть услуг', 'под одной', 'крышей'],
+    renewal: 'Реновация домов',
     hint: 'Выберите услугу, укажите район, примерную площадь и объём работ.',
     message: 'Здравствуйте! Хочу узнать стоимость работ.',
     clients: 'Клиентов', sample: 'Пример данных · Не подтверждено',
   },
   ar: {
-    heading: ['خمس خدمات', 'تحت سقف', 'واحد'],
+    heading: ['ست خدمات', 'تحت سقف', 'واحد'],
+    renewal: 'التجديد الحضري',
     hint: 'اختر الخدمة واذكر المنطقة والمساحة التقريبية والأعمال المطلوبة.',
     message: 'مرحبًا، أود الحصول على عرض سعر.',
     clients: 'العملاء', sample: 'أرقام توضيحية غير مؤكدة',
   },
   ur: {
-    heading: ['پانچ خدمات،', 'ایک چھت کے', 'نیچے'],
+    heading: ['چھ خدمات،', 'ایک چھت کے', 'نیچے'],
+    renewal: 'شہری تجدید',
     hint: 'خدمت منتخب کریں اور علاقہ، تخمینی رقبہ اور مطلوبہ کام مختصراً لکھیں۔',
     message: 'السلام علیکم، میں قیمت کا تخمینہ لینا چاہتا ہوں۔',
     clients: 'گاہک', sample: 'مثالی اعداد و شمار · غیر مصدقہ',

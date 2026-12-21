@@ -2,38 +2,8 @@ import translations, { visitorCodes, localeLoaders } from '../locales/publicCata
 
 const FALLBACK = 'tr'
 
-// Urdu remains a supported saved preference for older clients. It is not
-// an automatic choice or a ninth entry in the public menu.
 export function normalizeLanguage(value) {
-  return visitorCodes.includes(value) || value === 'ur' ? value : FALLBACK
-}
-
-function supportedLocale(tag) {
-  if (typeof tag !== 'string' || !tag.trim()) return undefined
-  try {
-    const [code] = Intl.getCanonicalLocales(tag.trim())[0].split('-')
-    return visitorCodes.includes(code) ? code : undefined
-  } catch {
-    // A malformed preference should not hide the next usable browser locale.
-    return undefined
-  }
-}
-
-function detectLanguage(browser) {
-  for (const key of ['languages', 'language']) {
-    let preference
-    try {
-      preference = browser?.navigator?.[key]
-    } catch {
-      continue
-    }
-    const tags = Array.isArray(preference) ? preference : [preference]
-    for (const tag of tags) {
-      const match = supportedLocale(tag)
-      if (match) return match
-    }
-  }
-  return FALLBACK
+  return visitorCodes.includes(value) ? value : FALLBACK
 }
 
 // Read-only during render. StrictMode may run this initializer twice before
@@ -52,7 +22,9 @@ export function initialLanguage(browser = typeof window === 'undefined' ? null :
   } catch {
     // The browser may expose storage but deny access to it.
   }
-  return detectLanguage(browser)
+  // Each public URL has one Turkish first view. Keep its text and metadata
+  // stable on hydration regardless of the device locale.
+  return FALLBACK
 }
 
 export async function loadLanguage(code) {

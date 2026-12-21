@@ -1,3 +1,4 @@
+import { noteSource } from '../lib/enquirySource.js'
 import BusinessIdentity from '../components/BusinessIdentity'
 import { Link, useSearchParams } from 'react-router-dom'
 import { enquiryCopy, initialInterest } from '../lib/enquiry'
@@ -108,6 +109,7 @@ function ContactContent({ requested }) {
         return
       }
     }
+    payload.message = noteSource(payload.message)
     sending.current = true
     setLoading(true)
     try {
@@ -212,7 +214,7 @@ function ContactContent({ requested }) {
 
             {/* WhatsApp */}
             {wa && <a
-              href={`${wa}?text=${encodeURIComponent(whatsappText)}`}
+              href={`${wa}?text=${encodeURIComponent(noteSource(whatsappText))}`}
               target="_blank" rel="noreferrer"
               className="flex w-full items-center justify-center gap-3 rounded-2xl py-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer"
               style={{ backgroundColor: '#176443' }}

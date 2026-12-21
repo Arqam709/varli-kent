@@ -1,3 +1,4 @@
+import { noteSource } from '../lib/enquirySource.js'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../contexts/LanguageContext'
@@ -99,6 +100,7 @@ export default function HomeQuote({ requested, onClose, interiorMessage = '', re
         return
       }
     }
+    payload.message = noteSource(payload.message)
     sending.current = true
     setStatus('sending')
     try {

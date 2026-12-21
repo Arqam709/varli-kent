@@ -17,8 +17,7 @@ const languageUnavailable = {
 }
 
 export const LanguageProvider = ({ children }) => {
-  // Selection is distinct from the browser default even if a visitor clicks
-  // the same language that was detected for their first visit.
+  // A visitor can explicitly select a language, including the Turkish default.
   const [request, select] = useState(() => ({ language: initialLanguage(), explicit: false }))
   const [current, show] = useState(() => translations[request.language] ? request : null)
   const { language, explicit } = current || { language: 'tr', explicit: false }

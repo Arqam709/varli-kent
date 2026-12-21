@@ -14,11 +14,14 @@ test.describe('Homepage', () => {
     await expect(hero).toBeVisible()
   })
 
-  test('the five hero shortcuts have distinct service routes', async ({ page }) => {
+  test('the six hero shortcuts have distinct service routes', async ({ page }) => {
+    await useTurkish(page)
     await page.goto('/')
     const shortcuts = page.locator('.vk-home-hero .vk-shortcut')
-    await expect(shortcuts).toHaveCount(5)
-    const targets = ['/architecture', '/interior-design', '/renovation', '/construction', '/properties']
+    await expect(shortcuts).toHaveCount(6)
+    await expect(shortcuts.last()).toHaveAccessibleName('Kentsel Dönüşüm')
+    await expect(page.locator('.vk-brand-tagline')).toContainText('Kentsel Dönüşüm')
+    const targets = ['/architecture', '/interior-design', '/renovation', '/construction', '/properties', '/kentsel-donusum-kat-karsiligi']
     for (const [index, path] of targets.entries()) {
       await expect(shortcuts.nth(index)).toBeVisible()
       await expect(shortcuts.nth(index)).toHaveAttribute('href', path)

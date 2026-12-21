@@ -12,7 +12,6 @@ function reviewKey(name, rating, text) {
 }
 
 const reviewIds = {
-  '54faa341f6d60d4f': 'VMLKXLVbg9MLqnV89',
   '49ab8b5889901ae1': 'sdaCSgGMHxRMvqB29',
   '1433ec3398809067': 'BN9kBVZsziMPYrLf8',
   'caa60746fc5ea346': 'sjBW6GbN939TE9Q17',

@@ -1,6 +1,5 @@
 export const reviewTranslations = {
   en: {
-    VMLKXLVbg9MLqnV89: 'They were a great help in my search for a home. They listened carefully to what I wanted and showed me options that were exactly what I was looking for.',
     sdaCSgGMHxRMvqB29: 'I worked with them on interior design and was really impressed. They have a wonderful sense of style and listen carefully to your ideas.',
     BN9kBVZsziMPYrLf8: 'I had my doubts at first, but they really are professional. Their communication was excellent and they kept me informed every step of the way.',
     sjBW6GbN939TE9Q17: 'I wholeheartedly recommend them to anyone looking for quality architectural and real estate services.',
@@ -14,7 +13,6 @@ export const reviewTranslations = {
     Li77xWTKYT6WbEk4A: 'I was very happy with their service. Their staff are trustworthy, young and friendly.',
   },
   es: {
-    VMLKXLVbg9MLqnV89: 'Me ayudaron muchísimo a encontrar casa. Escucharon con atención lo que quería y me ofrecieron opciones que encajaban perfectamente con lo que buscaba.',
     sdaCSgGMHxRMvqB29: 'Trabajé con ellos en un proyecto de interiorismo y me impresionaron mucho. Tienen un gran sentido del estilo y escuchan con atención tus ideas.',
     BN9kBVZsziMPYrLf8: 'Al principio tenía mis dudas, pero trabajan con mucha profesionalidad. La comunicación fue excelente y me mantuvieron al tanto en cada etapa.',
     sjBW6GbN939TE9Q17: 'Los recomiendo sin reservas a quienes busquen servicios de arquitectura e inmobiliarios de calidad.',
@@ -28,7 +26,6 @@ export const reviewTranslations = {
     Li77xWTKYT6WbEk4A: 'Me gustó mucho el servicio. Cuentan con un equipo joven, amable y de confianza.',
   },
   de: {
-    VMLKXLVbg9MLqnV89: 'Sie haben mir bei der Wohnungssuche sehr geholfen. Sie haben sich meine Wünsche genau angehört und mir Angebote gezeigt, die genau meinen Vorstellungen entsprachen.',
     sdaCSgGMHxRMvqB29: 'Ich habe im Bereich Innenarchitektur mit ihnen zusammengearbeitet und war wirklich beeindruckt. Sie haben ein tolles Gespür für Stil und hören sich die eigenen Ideen aufmerksam an.',
     BN9kBVZsziMPYrLf8: 'Anfangs hatte ich Bedenken, aber sie arbeiten wirklich professionell. Die Kommunikation war ausgezeichnet und ich wurde bei jedem Schritt auf dem Laufenden gehalten.',
     sjBW6GbN939TE9Q17: 'Allen, die Wert auf Qualität bei Architektur und Immobiliendienstleistungen legen, kann ich das Team uneingeschränkt empfehlen.',
@@ -42,7 +39,6 @@ export const reviewTranslations = {
     Li77xWTKYT6WbEk4A: 'Ich war mit dem Service sehr zufrieden. Die Mitarbeitenden sind zuverlässig, jung und freundlich.',
   },
   ru: {
-    VMLKXLVbg9MLqnV89: 'Мне очень помогли с поиском жилья. Внимательно выслушали мои пожелания и предложили варианты, которые полностью им соответствовали.',
     sdaCSgGMHxRMvqB29: 'Работа с ними над дизайном интерьера меня по-настоящему впечатлила. У них прекрасное чувство стиля, и они внимательно выслушивают ваши идеи.',
     BN9kBVZsziMPYrLf8: 'Сначала у меня были сомнения, но они действительно работают профессионально. Общение было отличным, меня держали в курсе на каждом этапе.',
     sjBW6GbN939TE9Q17: 'От всей души рекомендую их всем, кто ищет качественные услуги в сфере архитектуры и недвижимости.',
@@ -56,7 +52,6 @@ export const reviewTranslations = {
     Li77xWTKYT6WbEk4A: 'Мне очень понравилось обслуживание. Здесь работают надёжные, молодые и приветливые сотрудники.',
   },
   ar: {
-    VMLKXLVbg9MLqnV89: 'ساعدوني كثيرًا في البحث عن منزل. استمعوا بعناية إلى ما أريده وقدّموا لي خيارات تطابق ما كنت أبحث عنه تمامًا.',
     sdaCSgGMHxRMvqB29: 'تعاونت معهم في التصميم الداخلي وأعجبني عملهم كثيرًا. لديهم ذوق رائع ويستمعون إلى أفكارك باهتمام.',
     BN9kBVZsziMPYrLf8: 'كانت لديّ بعض التحفظات في البداية، لكنهم يعملون باحترافية فعلًا. كان تواصلهم ممتازًا وأطلعوني على المستجدات في كل مرحلة.',
     sjBW6GbN939TE9Q17: 'أنصح بهم بكل ثقة كل من يبحث عن خدمات عالية الجودة في مجالَي الهندسة المعمارية والعقارات.',
@@ -70,7 +65,6 @@ export const reviewTranslations = {
     Li77xWTKYT6WbEk4A: 'نالت خدماتهم رضاي التام. لديهم فريق شاب وبشوش وجدير بالثقة.',
   },
   ur: {
-    VMLKXLVbg9MLqnV89: 'انہوں نے گھر کی تلاش میں میری بہت مدد کی۔ میری ضروریات کو غور سے سنا اور بالکل میری پسند کے مطابق گھر دکھائے۔',
     sdaCSgGMHxRMvqB29: 'میں نے ان کے ساتھ انٹیریئر ڈیزائن کے ایک منصوبے پر کام کیا۔ ان کے کام نے مجھے بہت متاثر کیا۔ ان کا ذوق بہت اچھا ہے اور وہ آپ کے خیالات غور سے سنتے ہیں۔',
     BN9kBVZsziMPYrLf8: 'شروع میں مجھے کچھ ہچکچاہٹ تھی لیکن یہ لوگ واقعی پیشہ ورانہ انداز میں کام کرتے ہیں۔ ان کا رابطہ بہت اچھا رہا اور انہوں نے ہر مرحلے پر مجھے باخبر رکھا۔',
     sjBW6GbN939TE9Q17: 'معماری اور جائیداد کے شعبے میں معیاری خدمات کی تلاش کرنے والے ہر شخص کو میرا مخلصانہ مشورہ ہے کہ ان سے رجوع کرے۔',
@@ -84,7 +78,6 @@ export const reviewTranslations = {
     Li77xWTKYT6WbEk4A: 'مجھے ان کی خدمات سے بہت اطمینان ہوا۔ ان کا عملہ قابلِ اعتماد، نوجوان اور خوش اخلاق لوگوں پر مشتمل ہے۔',
   },
   zh: {
-    VMLKXLVbg9MLqnV89: '他们在我找房的过程中帮了很大的忙。他们认真倾听我的需求，推荐的房子完全符合我的心意。',
     sdaCSgGMHxRMvqB29: '我和他们在室内设计方面有过合作，他们给我留下了非常深刻的印象。他们很有审美眼光，也会认真倾听你的想法。',
     BN9kBVZsziMPYrLf8: '起初我有些犹豫，但他们做事确实很专业。沟通非常顺畅，每个阶段都会让我了解进展。',
     sjBW6GbN939TE9Q17: '如果您正在寻找优质的建筑设计和房产服务，我诚心推荐他们。',
@@ -98,7 +91,6 @@ export const reviewTranslations = {
     Li77xWTKYT6WbEk4A: '我对他们的服务非常满意。工作人员年轻、可靠，待人亲切。',
   },
   ja: {
-    VMLKXLVbg9MLqnV89: '家探しでとてもお世話になりました。希望を丁寧に聞いて、まさに探していたとおりの物件を提案してくれました。',
     sdaCSgGMHxRMvqB29: 'インテリアデザインでご一緒して、本当に感心しました。センスが素晴らしく、こちらのアイデアにもじっくり耳を傾けてくれます。',
     BN9kBVZsziMPYrLf8: '最初は少し迷いがありましたが、仕事ぶりは本当にプロです。連絡も行き届いていて、各段階で進捗を知らせてくれました。',
     sjBW6GbN939TE9Q17: '建築や不動産の分野で質の高いサービスをお探しの方に、自信を持っておすすめします。',

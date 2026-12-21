@@ -87,9 +87,39 @@ const factLabels = {
   ja: ['つの主要サービス', 'つの重点エリア', '日営業（毎週）', 'つのプロジェクトチーム'],
 }
 
+// The business owns the figures in the CMS. Only translate known captions and
+// animate valid numbers. Keep an edited value rather than replacing it in code.
+const businessLabels = {
+  tr: ['Teslim edilen iş', 'Memnuniyet oranı', 'Google değerlendirmesi', 'Ana hizmet'],
+  en: ['Jobs completed', 'Client satisfaction', 'Google reviews', 'Core services'],
+  de: ['Abgeschlossene Aufträge', 'Kundenzufriedenheit', 'Google-Bewertungen', 'Kernleistungen'],
+  es: ['Trabajos entregados', 'Satisfacción del cliente', 'Reseñas de Google', 'Servicios principales'],
+  ru: ['Завершённых работ', 'Удовлетворённость клиентов', 'Отзывов в Google', 'Основных услуг'],
+  ar: ['أعمال منجزة', 'نسبة رضا العملاء', 'تقييمات على Google', 'خدمات رئيسية'],
+  ur: ['مکمل شدہ کام', 'صارفین کا اطمینان', 'Google پر جائزے', 'بنیادی خدمات'],
+  zh: ['项已交付工程', '客户满意度', '条 Google 评价', '项核心服务'],
+  ja: ['件の完了実績', '顧客満足度', '件の Google クチコミ', 'つの主要サービス'],
+}
+
+function businessFact(item, language) {
+  const key = businessLabels.tr.indexOf(editableText(item.label).trim())
+  if (key === -1) return null
+  const raw = String(item.value ?? '').trim()
+  const percent = key === 1
+  if (!(percent ? /^(?:%[0-9]{1,3}|[0-9]{1,3}%)$/ : /^[0-9]{1,9}\+?$/).test(raw)) return null
+  const count = Number(raw.replace(/[%+]/g, ''))
+  if (percent && count > 100) return null
+  const text = percent
+    ? new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 0 }).format(count / 100)
+    : new Intl.NumberFormat(language).format(count) + (raw.endsWith('+') ? '+' : '')
+  return { label: (businessLabels[language] || businessLabels.en)[key], count, percent, text, officeFact: true }
+}
+
 export function officeFacts(about, language) {
   const stats = rows(about?.stats)
   if (about?.stats?.length !== officeCounts.length || stats.length !== officeCounts.length) return []
+  const business = stats.map(item => businessFact(item, language))
+  if (business.every(Boolean) && new Set(business.map(item => item.label)).size === stats.length) return business
   const legacy = stats.every((item, i) => {
     const record = officeLabels[editableText(item.label).trim()]
     return record?.index === i && record.legacyValue === String(item.value).trim()
