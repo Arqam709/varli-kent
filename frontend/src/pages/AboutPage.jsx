@@ -120,7 +120,7 @@ const AboutPage = () => {
                   {t.nav.contact}
                 </Link>
                 <Link to="/team" className="vk-company-link">
-                  {t.nav.team} <span aria-hidden="true">↗</span>
+                  {t.nav.team}
                 </Link>
               </div>
             </div>

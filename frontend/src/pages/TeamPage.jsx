@@ -327,7 +327,9 @@ export default function TeamPage() {
                       <b dir="auto">{m.name}</b>
                       {!hideTitle(m) && <small>{profileField(m, 'role', language, loc(m.role))}</small>}
                     </span>
-                    <span className="vk-person-more" aria-hidden="true">↗</span>
+                    <span className="vk-person-more" aria-hidden="true">
+                      <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 10h14M10 3v14" /></svg>
+                    </span>
                   </span>
                 </motion.button>
               ))}

@@ -703,7 +703,7 @@ export default function AIChatbot() {
                           className="mt-3 inline-flex rounded-full px-3 py-2 text-xs font-semibold"
                           style={{ color: C.textLight, backgroundColor: C.accent }}
                         >
-                          {msg.label} ↗
+                          {msg.label}
                         </Link>
                         {msg.guide && <small className="mt-2 block text-[11px]">{msg.guide}</small>}
                       </>

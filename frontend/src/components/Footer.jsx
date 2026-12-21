@@ -35,13 +35,13 @@ export default function Footer() {
           <Link to="/" className="vk-foot-brand" dir="ltr">VARLI <span>KENT</span></Link>
           <address>
             {address && <p>{address}</p>}
-            {map && <a href={map} target="_blank" rel="noopener noreferrer">{t.contactPage.viewOnMaps} ↗</a>}
+            {map && <a href={map} target="_blank" rel="noopener noreferrer">{t.contactPage.viewOnMaps}</a>}
             {phone && <a dir="ltr" href={tel}>{phone}</a>}
             {email && <a dir="ltr" href={`mailto:${email}`}>{email}</a>}
           </address>
           {socials.length > 0 && (
             <div className="vk-foot-social">
-              {socials.map(([name, url]) => <a key={name} href={url} target="_blank" rel="noopener noreferrer">{name} ↗</a>)}
+              {socials.map(([name, url]) => <a key={name} href={url} target="_blank" rel="noopener noreferrer">{name}</a>)}
             </div>
           )}
           <dl className="vk-foot-hours" aria-label={t.contactPage.officeHours}>

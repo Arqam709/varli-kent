@@ -10,7 +10,7 @@ export default function BusinessIdentity({ compact = false }) {
     return (
       <aside className="vk-company-card">
         <Link to="/privacy?section=company">
-          {labels.company}<span aria-hidden="true">↗</span>
+          {labels.company}
         </Link>
         <p><bdi dir="ltr">{company.title}</bdi></p>
         <p><bdi dir="ltr">{company.licenseName} · {company.licenseNumber}</bdi></p>

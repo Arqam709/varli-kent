@@ -10,7 +10,7 @@ import { installHomeMotion } from '../lib/homeMotion.js'
 import WorkGallery from '../components/WorkGallery'
 import api from '../lib/api'
 import usePageContent from '../lib/usePageContent'
-import { sectionBackground } from '../lib/pageContentResolve'
+import { computeBands, sectionBackground } from '../lib/pageContentResolve'
 import { serviceMeta } from '../lib/serviceMeta.js'
 import useSeo from '../lib/useSeo'
 import './interiorDesign.css'
@@ -37,9 +37,7 @@ const CANONICAL_BG = { dark: C.charcoal, light: C.softWhite }
 export default function ArchitecturePage() {
   const { t, language } = useLanguage()
   const p = t.architecturePage
-  const { get: cms, isSectionVisible, bandFor } = usePageContent('architecture', SECTION_ORDER, DEFAULT_BANDS)
-  const bg = (key) => sectionBackground(key, bandFor(key), DEFAULT_BANDS, SECTION_BG, CANONICAL_BG)
-  const fg = (key) => (bandFor(key) === 'dark' ? C.textLight : C.charcoal)
+  const { get: cms, isSectionVisible, sections } = usePageContent('architecture')
   const heading = cms('heroHeading', p.h1)
   const subtitle = cms('heroSubtitle', p.subtitle)
   useSeo({
@@ -73,6 +71,14 @@ export default function ArchitecturePage() {
   const scope = buildingGuide(language).scope
   const metrics = architectureMetrics(language, import.meta.env.VITE_ARCHITECTURE_NUMBERS, false)
   const withFigures = metrics.length > 0 && isSectionVisible('stats')
+  // Only count sections that render. Without the optional figures, the
+  // gallery supplies the dark band immediately above the light project scope.
+  const bands = computeBands(SECTION_ORDER,
+    withFigures ? DEFAULT_BANDS : { ...DEFAULT_BANDS, showroom: 'dark' },
+    { ...sections, showroom: hasGallery, stats: withFigures })
+  const bandFor = key => bands[key] || DEFAULT_BANDS[key]
+  const bg = key => sectionBackground(key, bandFor(key), DEFAULT_BANDS, SECTION_BG, CANONICAL_BG)
+  const fg = key => bandFor(key) === 'dark' ? C.textLight : C.charcoal
   const figuresRef = useRef(null)
   useEffect(() => {
     if (withFigures) return installHomeMotion(figuresRef.current)
@@ -89,7 +95,7 @@ export default function ArchitecturePage() {
             <p className="vi-subtitle">{subtitle}</p>
             <div className="vi-actions">
               <Link to="/contact?interest=architecture" className="vi-button vi-primary">
-                {cms('heroCtaPrimary', p.ctaPrimary)}<span aria-hidden="true">↗</span>
+                {cms('heroCtaPrimary', p.ctaPrimary)}
               </Link>
               {hasGallery && (
                 <a href="#architecture-portfolio" className="vi-button vi-secondary">
@@ -207,7 +213,7 @@ export default function ArchitecturePage() {
                 </div>
               </fieldset>
               <button type="submit" aria-haspopup="dialog" className="vi-button vi-primary">
-                {cms('ctaBtn', p.ctaBtn)}<span aria-hidden="true">↗</span>
+                {cms('ctaBtn', p.ctaBtn)}
               </button>
             </form>
             {draft && <HomeQuote requested="architecture" architectureMessage={draft} onClose={() => setDraft(null)} />}

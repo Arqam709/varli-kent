@@ -166,3 +166,36 @@ test('example pages work without CMS projects and return to the six open cards',
   await button.click()
   await expect(cards.first()).toBeHidden()
 })
+
+test('platform and contact links keep their targets without emoji arrows', async ({ page }) => {
+  const partners = ['Sahibinden', 'Hepsi Emlak', 'EmlakJet'].map((name, i) =>
+    ({ _id: String(i), name, link: 'https://listings.example.test/' + i }))
+  await page.route('**/api/partners', route => route.fulfill({ json: { partners } }))
+  await page.goto('/')
+  const links = page.locator('.vk-platforms a')
+  await expect(links).toHaveText(partners.map(item => item.name))
+  for (const [index, item] of partners.entries()) {
+    await expect(links.nth(index)).toHaveAttribute('href', item.link)
+  }
+  await expect(page.locator('#quote a[href="/contact"]')).toBeVisible()
+  await expect(page.locator('#quote a[href*="wa.me"]')).toBeVisible()
+  await expect(page.locator('a,button').filter({ hasText: /[\u2196\u2197]/ })).toHaveCount(0)
+  await page.locator('#quote .vk-quote').click()
+  await expect(page.locator('dialog.vk-home-quote')).toBeVisible()
+})
+
+test('architecture gallery and scope alternate without a statistics feed', async ({ page }) => {
+  const images = ['Marina 24', 'Villa', 'Daire'].map((title, index) =>
+    ({ title, _id: String(index), url: '/images/architectureHero.webp' }))
+  await page.route('**/api/showroom/architecture', route => route.fulfill({ json: { images } }))
+  await page.goto('/architecture')
+  const gallery = page.locator('#architecture-portfolio')
+  await expect(gallery.locator('.vwg-card')).toHaveCount(3)
+  await expect(gallery).toHaveAttribute('data-tone', 'dark')
+  await expect(gallery.locator('.vwg')).toHaveAttribute('data-dark', 'true')
+  await expect(page.locator('#architecture-portfolio + .vi-services')).toHaveAttribute('data-tone', 'light')
+  await expect(page.locator('.va-process')).toHaveAttribute('data-tone', 'dark')
+  await expect(page.locator('.va-page .vi-last')).toHaveAttribute('data-tone', 'light')
+  await gallery.locator('.vwg-card').first().click()
+  await expect(page.locator('dialog.vwg-modal')).toBeVisible()
+})

@@ -66,7 +66,7 @@ export default function ProjectViewer({ projects, index, routes, onSelect, onClo
           <div className="vk-actions">
             <button type="button" className="vk-quote" aria-haspopup="dialog"
               onClick={() => onQuote(current.intent || serviceInterest(current.service))}>{homeUI(language).quote}</button>
-            <Link className="vk-text-link" to={current.intent === 'renewal' ? '/#renewal' : routes[current.service]} onClick={onClose}>{label} <span aria-hidden="true">↗</span></Link>
+            <Link className="vk-text-link" to={current.intent === 'renewal' ? '/#renewal' : routes[current.service]} onClick={onClose}>{label}</Link>
           </div>
         </div>
       </div>

@@ -121,7 +121,7 @@ function SiteRequest({ copy }) {
         </div>
         <DataNotice purpose="renewal" />
         <button type="submit" className="vi-button vi-primary" aria-haspopup="dialog">
-          {copy.next}<span aria-hidden="true">↗</span>
+          {copy.next}
         </button>
       </form>
       {draft && <HomeQuote requested="renewal" renewalMessage={draft} onClose={() => setDraft('')} />}
@@ -183,7 +183,6 @@ export default function RenewalPage() {
               <Link key={to} to={to}>
                 <img src={src} alt="" loading="lazy" decoding="async" />
                 <span>{copy.portfolios[i]}</span>
-                <span aria-hidden="true">↗</span>
               </Link>
             ))}
           </div>

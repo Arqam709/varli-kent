@@ -199,7 +199,7 @@ export default function ConstructionPage() {
             <p className="vi-subtitle">{subtitle}</p>
             <div className="vi-actions">
               <Link to="/contact?interest=construction" className="vi-button vi-primary">
-                {cms('heroCtaPrimary', p.ctaPrimary)}<span aria-hidden="true">↗</span>
+                {cms('heroCtaPrimary', p.ctaPrimary)}
               </Link>
               {viewerEnabled && (
                 <a href="#progress" className="vi-button vi-secondary">
@@ -282,7 +282,7 @@ export default function ConstructionPage() {
                         </Link>
                         <button type="button" className="vi-text-link vc-renewal" aria-haspopup="dialog"
                           data-quote="renewal" onClick={() => setShowQuote(true)}>
-                          {t.homeExtras.renewalCta} <span aria-hidden="true">↗</span>
+                          {t.homeExtras.renewalCta}
                         </button>
                       </div>
                     )}
@@ -343,7 +343,7 @@ export default function ConstructionPage() {
               <h2>{cms('ctaHeading', p.ctaHeading)}</h2>
               <p>{cms('ctaBody', p.ctaBody)}</p>
               <Link to="/contact?interest=construction" className="vi-button vi-primary">
-                {cms('ctaBtn', p.ctaBtn)}<span aria-hidden="true">↗</span>
+                {cms('ctaBtn', p.ctaBtn)}
               </Link>
             </div>
             <ServiceBrief language={language} service="construction" color={fg('cta')} />

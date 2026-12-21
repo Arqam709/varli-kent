@@ -193,7 +193,7 @@ export default function RenovationPage() {
             <p className="vi-subtitle">{subtitle}</p>
             <div className="vi-actions">
               <Link to="/contact?interest=renovation" className="vi-button vi-primary">
-                {cms('heroCtaPrimary', p.ctaPrimary)}<span aria-hidden="true">↗</span>
+                {cms('heroCtaPrimary', p.ctaPrimary)}
               </Link>
               {hasGallery ? (
                 <a href="#renovation-portfolio" className="vi-button vi-secondary">
@@ -326,7 +326,7 @@ export default function RenovationPage() {
               <h2>{cms('ctaHeading', p.ctaHeading)}</h2>
               <p>{cms('ctaBody', p.ctaBody)}</p>
               <Link to="/contact?interest=renovation" className="vi-button vi-primary">
-                {cms('ctaBtn', p.ctaBtn)}<span aria-hidden="true">↗</span>
+                {cms('ctaBtn', p.ctaBtn)}
               </Link>
             </div>
             <ServiceBrief language={language} service="renovation" color={fg('cta')} />
@@ -402,7 +402,7 @@ function RenovationStudio({ p, materials, wallFinishes, floorFinishes, allowQuot
           </button>
           {allowQuote && (
             <button type="button" className="vi-button vi-primary" data-vr-request="" aria-haspopup="dialog"
-              onClick={() => setShowQuote(true)}>{controls.addToQuote}<span aria-hidden="true">↗</span>
+              onClick={() => setShowQuote(true)}>{controls.addToQuote}
             </button>
           )}
         </div>

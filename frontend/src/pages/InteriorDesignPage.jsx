@@ -195,7 +195,7 @@ export default function InteriorDesignPage() {
             <p className="vi-subtitle">{subtitle}</p>
             <div className="vi-actions">
               <Link to="/contact?interest=interior_design" className="vi-button vi-primary">
-                {cms('heroCtaPrimary', p.ctaPrimary)}<span aria-hidden="true">↗</span>
+                {cms('heroCtaPrimary', p.ctaPrimary)}
               </Link>
               {isSectionVisible('styles') && (
                 <a href="#design-styles" className="vi-button vi-secondary">
@@ -337,7 +337,7 @@ export default function InteriorDesignPage() {
               <h2>{cms('ctaHeading', p.ctaHeading)}</h2>
               <p>{cms('ctaBody', p.ctaBody)}</p>
               <Link to="/contact?interest=interior_design" className="vi-button vi-primary">
-                {cms('ctaBtn', p.ctaBtn)}<span aria-hidden="true">↗</span>
+                {cms('ctaBtn', p.ctaBtn)}
               </Link>
             </div>
             <ServiceBrief language={language} service="interior" color={fg('cta')} />
@@ -395,7 +395,7 @@ function InteriorQuote({ p, language, styleName, room, fields }) {
     <>
       <button type="button" className="vi-button vi-primary" aria-haspopup="dialog"
         data-vi-request="" onClick={() => setOpen(true)}>
-        {p.addToQuote}<span aria-hidden="true">↗</span>
+        {p.addToQuote}
       </button>
       {open && <HomeQuote requested="interior_design" onClose={() => setOpen(false)}
         interiorMessage={[

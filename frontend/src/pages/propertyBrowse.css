@@ -42,8 +42,6 @@
 }
 .vpb-actions button { color: white; border: 1px solid #ffffff78; background-color: #1e262388; }
 .vpb-actions button:first-child { color: var(--vk-text); background: var(--vk-section-light); border-color: var(--vk-section-light); }
-.vpb-actions button::after { content: '↗'; font: 1.1rem/1 sans-serif; }
-[dir=rtl] .vpb-actions button::after { transform: scaleX(-1); }
 .vpb-actions button:hover { color: var(--vk-text); background-color: var(--vk-on-dark); border-color: var(--vk-on-dark); }
 .vpb-toolbar { padding: 1.4rem 0; flex-wrap: wrap; gap: 1.4rem; }
 .vpb-tabs, .vpb-filter-trigger { background: var(--vk-card-bg); border: 1px solid var(--vpb-line); }
@@ -141,7 +139,6 @@ html:has(.vpb-drawer[open]) { overflow: hidden; }
 }
 @media (max-width: 28rem) {
   .vpb-actions button { flex: 1; padding-inline: .45rem; }
-  .vpb-actions button::after { display: none; }
   .vpb-toolbar { gap: .55rem .35rem; }
   .vpb-tabs button { font-size: .875rem; }
 }

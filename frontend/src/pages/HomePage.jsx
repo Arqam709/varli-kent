@@ -541,8 +541,8 @@ function HomeLanding({ examples, content }) {
                     <p className="vk-lede">{cms('aboutBody1', t.about.body1)}</p>
                     <p className="vk-lede">{cms('aboutBody2', t.about.body2)}</p>
                     <div className="vk-actions">
-                      <Link className="vk-quote" to="/about">{cms('aboutCta', t.about.cta)} <span aria-hidden="true">↗</span></Link>
-                      <Link className="vk-text-link" to="/team">{t.nav.team} <span aria-hidden="true">↗</span></Link>
+                      <Link className="vk-quote" to="/about">{cms('aboutCta', t.about.cta)}</Link>
+                      <Link className="vk-text-link" to="/team">{t.nav.team}</Link>
                     </div>
                   </>}
                   {hasNote && (
@@ -606,7 +606,7 @@ function HomeLanding({ examples, content }) {
                               <strong dir="auto">{item.name}</strong>
                               {item.sourceUrl ? (
                                 <a href={item.sourceUrl} className="vk-review-source" target="_blank" rel="noopener noreferrer">
-                                  {item.sourceLabel} <span aria-hidden="true">↗</span>
+                                  {item.sourceLabel}
                                 </a>
                               ) : (item.role || item.title) && <small dir="auto">{item.role || item.title}</small>}
                             </div>
@@ -624,7 +624,7 @@ function HomeLanding({ examples, content }) {
                 <div className="vk-wrap">
                   <h2>{ui.references}</h2>
                   <p className="vk-lede">{ui.referenceRequest}</p>
-                  <Link className="vk-text-link" to="/contact">{t.nav.contact} ↗</Link>
+                  <Link className="vk-text-link" to="/contact">{t.nav.contact}</Link>
                 </div>
               </section>
             )}
@@ -646,7 +646,7 @@ function HomeLanding({ examples, content }) {
                     <Link to={SVC_HREFS[key]} className="vk-service-row">
                       <span aria-hidden="true">{SVC_ICONS[key]}</span>
                       <div>
-                        <h3>{t.services.items[key].label} <span aria-hidden="true">↗</span></h3>
+                        <h3>{t.services.items[key].label}</h3>
                         <p>{t.services.items[key].desc}</p>
                         {key === 'realestate' && <small>{cms('heroCtaSecondary', t.hero.ctaSecondary)}</small>}
                       </div>
@@ -672,7 +672,7 @@ function HomeLanding({ examples, content }) {
               <p className="vk-lede">{t.homeExtras.renewalBody}</p>
               <div className="vk-renewal-actions">
                 <button type="button" className="vk-quote" aria-haspopup="dialog" onClick={() => setRequested('renewal')}>
-                  {t.homeExtras.renewalCta} <span aria-hidden="true">↗</span>
+                  {t.homeExtras.renewalCta}
                 </button>
                 <Link to="/kentsel-donusum-kat-karsiligi" className="vk-renewal-details">
                   {renewalCopy(language).details} <span aria-hidden="true">→</span>
@@ -751,7 +751,9 @@ function HomeLanding({ examples, content }) {
                             <span className="vk-tag">{label}{video && ' · ' + t.common.video}</span>
                             <span className="vk-project-title">{title === label ? t.services.explore : title}</span>
                           </span>
-                          <span className="vk-open-icon" aria-hidden="true">↗</span>
+                          <span className="vk-open-icon" aria-hidden="true">
+                            <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 10h14M10 3v14" /></svg>
+                          </span>
                         </button>
                       )
                     })}
@@ -800,7 +802,7 @@ function HomeLanding({ examples, content }) {
                   <div>
                     <h3>{cms('browseSaleTitle', t.browse.sale.title)}</h3>
                     <p>{cms('browseSaleDesc', t.browse.sale.desc)}</p>
-                    <span>{cms('browseSaleBtn', t.browse.sale.btn)} ↗</span>
+                    <span>{cms('browseSaleBtn', t.browse.sale.btn)}</span>
                     {saleCount != null && <small>{saleCount} {listingCountLabel(language, saleCount, cms('browseListings', t.browse.listings))}</small>}
                   </div>
                 </Link>
@@ -811,7 +813,7 @@ function HomeLanding({ examples, content }) {
                   <div>
                     <h3>{cms('browseRentTitle', t.browse.rent.title)}</h3>
                     <p>{cms('browseRentDesc', t.browse.rent.desc)}</p>
-                    <span>{cms('browseRentBtn', t.browse.rent.btn)} ↗</span>
+                    <span>{cms('browseRentBtn', t.browse.rent.btn)}</span>
                     {rentCount != null && <small>{rentCount} {listingCountLabel(language, rentCount, cms('browseListings', t.browse.listings))}</small>}
                   </div>
                 </Link>
@@ -842,7 +844,7 @@ function HomeLanding({ examples, content }) {
                 <div className="vk-platforms">
                   <span>{t.homeExtras.platforms}</span>
                   {platforms.map(p => p.link
-                    ? <a key={p._id} href={p.link} target="_blank" rel="noopener noreferrer">{p.name} ↗</a>
+                    ? <a key={p._id} href={p.link} target="_blank" rel="noopener noreferrer">{p.name}</a>
                     : <strong key={p._id}>{p.name}</strong>)}
                 </div>
               )}
@@ -876,14 +878,14 @@ function HomeLanding({ examples, content }) {
               <p className="vk-lede">{cms('ctaBody', t.cta.body)}</p>
               <div className="vk-actions">
                 <button type="button" className="vk-quote" aria-haspopup="dialog" onClick={() => setRequested('general')}>
-                  {own('ctaBrowse', cms('ctaBrowse', t.cta.browse))} ↗
+                  {own('ctaBrowse', cms('ctaBrowse', t.cta.browse))}
                 </button>
-                <Link className="vk-text-link" to="/contact">{cms('ctaContact', t.cta.contact)} ↗</Link>
+                <Link className="vk-text-link" to="/contact">{cms('ctaContact', t.cta.contact)}</Link>
               </div>
               <div className="vk-contacts">
                 {contacts.tel && <a dir="ltr" href={contacts.tel}>{contacts.phone}</a>}
-                {contacts.wa && <a href={contacts.wa} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>}
-                {contacts.map && <a href={contacts.map} target="_blank" rel="noopener noreferrer">{t.contactPage.viewOnMaps} ↗</a>}
+                {contacts.wa && <a href={contacts.wa} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+                {contacts.map && <a href={contacts.map} target="_blank" rel="noopener noreferrer">{t.contactPage.viewOnMaps}</a>}
               </div>
             </div>
           </section>

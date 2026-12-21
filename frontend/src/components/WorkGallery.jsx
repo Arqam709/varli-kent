@@ -142,7 +142,7 @@ export default function WorkGallery({ images, service, dark }) {
               <span className="vwg-number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
               {item.cover.video && <span aria-hidden="true" className="vwg-play">▷</span>}
             </span>
-            <span className="vwg-name"><span dir="auto">{item.title}</span><span aria-hidden="true">{t.rtl ? '↖' : '↗'}</span></span>
+            <span className="vwg-name"><span dir="auto">{item.title}</span><span aria-hidden="true" /></span>
             {(item.caption || item.detailText) && <span className="vwg-caption" dir="auto">{item.caption || item.detailText}</span>}
           </button>
         ))}

@@ -42,9 +42,6 @@
   color: var(--vi-accent);
 }
 .va-stats small { font: 450 .53em/1.15 system-ui, sans-serif; margin-inline-start: .3em; letter-spacing: 0; }
-.va-page #architecture-portfolio + .vi-services {
-  border-top: 1px solid var(--vi-line);
-}
 
 .va-process ol {
   grid-template-columns: repeat(4,minmax(0,1fr));
