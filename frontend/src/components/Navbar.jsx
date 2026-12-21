@@ -10,8 +10,9 @@ const SERVICE_ROUTES = [
   { to: '/architecture', key: 'architecture' },
   { to: '/interior-design', key: 'interior' },
   { to: '/renovation', key: 'renovation' },
-  { to: '/construction', key: 'construction' },
+  { to: '/kentsel-donusum-kat-karsiligi', key: 'renewal' },
   { to: '/properties', key: 'realestate' },
+  { to: '/construction', key: 'construction' },
 ]
 
 function ChevronIcon() {
@@ -111,10 +112,10 @@ export default function Navbar() {
     navigate('/')
   }
 
-  const services = [
-    ...SERVICE_ROUTES.map(({ to, key }) => ({ to, label: t.services.items[key].label })),
-    { to: '/kentsel-donusum-kat-karsiligi', label: ui.renewal },
-  ]
+  const services = SERVICE_ROUTES.map(({ to, key }) => ({
+    to,
+    label: key === 'renewal' ? ui.renewal : t.services.items[key].label,
+  }))
   const pages = [
     { to: '/about', label: ui.about },
     { to: '/team', label: t.nav.team },

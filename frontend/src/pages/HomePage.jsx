@@ -75,7 +75,9 @@ const SVC_ICONS = {
   renovation:   <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 3h12a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM17 6h3a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-8a1 1 0 0 0-1 1v2M10 15h2a.5.5 0 0 1 .5.5v5a1.5 1.5 0 0 1-3 0v-5a.5.5 0 0 1 .5-.5Z" /></svg>,
   interior:     <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" /></svg>,
 }
-const SVC_KEYS  = ['architecture', 'interior', 'renovation', 'construction', 'realestate']
+const SVC_KEYS = ['architecture', 'interior', 'renovation', 'renewal', 'realestate', 'construction']
+// Renewal has a dedicated section and enquiry flow below the standard rows.
+const STANDARD_SERVICES = SVC_KEYS.filter(key => key !== 'renewal')
 const SVC_HREFS = { realestate: '/properties', architecture: '/architecture', construction: '/construction', renovation: '/renovation', interior: '/interior-design', renewal: '/kentsel-donusum-kat-karsiligi' }
 
 // Same order as the page. Renewal is an independent band with its own colours.
@@ -109,9 +111,10 @@ function PinnedHero({ t, cms, own, language, showServices, onQuote }) {
   ]
   const place = own('heroLabel', cms('heroLabel', t.hero.label))
   const quote = own('heroCtaPrimary', cms('heroCtaPrimary', t.hero.ctaPrimary))
-  // Renewal has its own full-width section and enquiry flow below the regular rows.
-  const shortcuts = SVC_KEYS.map(key => ({ key, label: t.services.items[key].label }))
-  shortcuts.push({ key: 'renewal', label: (enquiryCopy[language] || enquiryCopy.en).renewal })
+  const shortcuts = SVC_KEYS.map(key => ({
+    key,
+    label: key === 'renewal' ? (enquiryCopy[language] || enquiryCopy.en).renewal : t.services.items[key].label,
+  }))
 
   const sectionRef = useRef(null)
   useLayoutEffect(() => {
@@ -644,7 +647,7 @@ function HomeLanding({ examples, content }) {
                 <p className="vk-lede">{cms('servicesSubheading', t.services.subheading)}</p>
               </div>
               <div className="vk-rows">
-                {SVC_KEYS.map(key => (
+                {STANDARD_SERVICES.map(key => (
                   <div className="vk-service-line" key={key}>
                     <Link to={SVC_HREFS[key]} className="vk-service-row">
                       <span aria-hidden="true">{SVC_ICONS[key]}</span>

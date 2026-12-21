@@ -216,7 +216,7 @@ test('fresh visits in all device locales keep Turkish text, metadata and directi
     assert.equal(s.explicit, null)
     assert.match(s.text, /Ana Sayfa/)
     assert.equal(await page.locator('meta[name="description"]').getAttribute('content'), translations.tr.seoDescriptions.home)
-    assert.equal(await page.title(), translations.tr.seo.home + ' | Varlı Kent')
+    assert.equal(await page.title(), 'Varlı Kent | ' + translations.tr.seo.home)
     assert.equal(await page.locator('meta[property="og:locale"]').getAttribute('content'), 'tr_TR')
   }
 })
@@ -228,7 +228,7 @@ test('English is selectable on an English browser and updates metadata', async (
   await page.locator('#vk-nav-languages button:has([lang="en"])').click()
   await page.waitForFunction(() => document.documentElement.lang === 'en' && document.querySelector('meta[property="og:locale"]')?.content === 'en_US')
   assert.equal((await state(page)).explicit, '1')
-  assert.equal(await page.title(), translations.en.seo.home + ' | Varlı Kent')
+  assert.equal(await page.title(), 'Varlı Kent | ' + translations.en.seo.home)
 })
 
 test('blocked language storage keeps Turkish and permits in-tab changes', async (t) => {

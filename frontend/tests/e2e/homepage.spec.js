@@ -19,9 +19,10 @@ test.describe('Homepage', () => {
     await page.goto('/')
     const shortcuts = page.locator('.vk-home-hero .vk-shortcut')
     await expect(shortcuts).toHaveCount(6)
-    await expect(shortcuts.last()).toHaveAccessibleName('Kentsel Dönüşüm')
+    await expect(shortcuts.nth(3)).toHaveAccessibleName('Kentsel Dönüşüm')
+    await expect(shortcuts.last()).toHaveAccessibleName('İnşaat')
     await expect(page.locator('.vk-brand-tagline')).toContainText('Kentsel Dönüşüm')
-    const targets = ['/architecture', '/interior-design', '/renovation', '/construction', '/properties', '/kentsel-donusum-kat-karsiligi']
+    const targets = ['/architecture', '/interior-design', '/renovation', '/kentsel-donusum-kat-karsiligi', '/properties', '/construction']
     for (const [index, path] of targets.entries()) {
       await expect(shortcuts.nth(index)).toBeVisible()
       await expect(shortcuts.nth(index)).toHaveAttribute('href', path)
@@ -45,15 +46,15 @@ test.describe('Homepage', () => {
     await expect(dialog).toHaveCount(0)
     if (focusOnClick(browserName)) await expect(hero).toBeFocused()
 
-    const inputs = ['Architecture', 'Interior Design', 'Renovation', 'Construction', 'General']
+    const inputs = ['Architecture', 'Interior Design', 'Renovation', 'General', 'Construction']
     const rows = page.locator('#services .vk-service-line')
     await expect(rows).toHaveCount(5)
     for (const [index, value] of inputs.entries()) {
       const row = rows.nth(index)
-      await expect(row.getByRole('link')).toHaveAttribute('href', ['/architecture','/interior-design','/renovation','/construction','/properties'][index])
+      await expect(row.getByRole('link')).toHaveAttribute('href', ['/architecture','/interior-design','/renovation','/properties','/construction'][index])
       await row.getByRole('button').click()
       await expect(interest).toHaveValue(value)
-      if (index === 4) await expect(dialog.locator('textarea')).not.toHaveValue('')
+      if (value === 'General') await expect(dialog.locator('textarea')).not.toHaveValue('')
       await dialog.locator('.vq-close').click()
     }
     await page.locator('#renewal .vk-quote').click()

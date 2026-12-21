@@ -1,6 +1,6 @@
 import { test, expect, focusOnClick } from './fixtures.js'
 
-const services = ['/architecture', '/interior-design', '/renovation', '/construction', '/properties', '/kentsel-donusum-kat-karsiligi']
+const services = ['/architecture', '/interior-design', '/renovation', '/kentsel-donusum-kat-karsiligi', '/properties', '/construction']
 const pages = ['/about', '/team', '/#references']
 const destinations = links => links.evaluateAll(nodes => nodes.map(node => node.getAttribute('href')))
 const toggle = (page, id) => page.locator(`button[aria-controls="${id}"]`)

@@ -774,7 +774,7 @@ for (const lang of LANGS) {
     for (const item of [...translations[lang].testimonials.items, ...translations.en.testimonials.items]) {
       assert.ok(!text.includes(item.text), `${lang}: sample testimonial rendered`)
     }
-    assert.equal(await page.title(), `${translations[lang].seo.home} | Varlı Kent`)
+    assert.equal(await page.title(), `Varlı Kent | ${translations[lang].seo.home}`)
     assert.equal(await metaDescription(page), translations[lang].seoDescriptions.home)
   })
 }

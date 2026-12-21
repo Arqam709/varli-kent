@@ -167,14 +167,19 @@ test('regional search results name both districts and distinguish services on fi
     const html = path === 'home' ? home : pages.get('/pages/' + path + '.html')
     const title = html.match(/<title>([^<]+)<\/title>/)[1]
     const description = html.match(/<meta name="description" content="([^"]+)"/)[1]
-    for (const field of [title, description]) assert.match(field, /Beylikdüzü.*Büyükçekmece/)
+    assert.match(description, /Beylikdüzü.*Büyükçekmece/)
+    if (path === 'home') {
+      assert.equal(title, 'Varlı Kent | Mimarlık, İç Mimarlık ve Tadilat')
+      assert.doesNotMatch(description, /inşaat/i)
+      assert.match(description, /renovasyon.*Kentsel dönüşüm ve kat karşılığı/)
+    } else assert.match(title, /Beylikdüzü.*Büyükçekmece/)
     assert.ok(!headings.has(title) && !snippets.has(description))
     headings.add(title)
     snippets.add(description)
     assert.ok(html.includes('property="og:title" content="' + title + '"'))
     assert.ok(html.includes('name="twitter:description" content="' + description + '"'))
   }
-  assert.ok(home.includes('<title>' + t.tr.seo.home + ' | Varlı Kent</title>'))
+  assert.ok(home.includes('<title>Varlı Kent | ' + t.tr.seo.home + '</title>'))
   assert.ok(home.includes('name="description" content="' + t.tr.seoDescriptions.home + '"'))
-  assert.match(t.tr.seoDescriptions.home, /mimarlık, iç mimarlık, .*tadilat, inşaat ve gayrimenkul/)
+  assert.match(t.tr.seoDescriptions.home, /mimarlık, iç mimarlık, tadilat ve renovasyon/)
 })

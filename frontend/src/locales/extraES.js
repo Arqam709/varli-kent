@@ -1275,7 +1275,7 @@ export default {
     }
   },
   "seo": {
-    "home": "Arquitectura, interiorismo, construcción e inmuebles en Estambul",
+    "home": "Arquitectura, interiorismo y reformas",
     "properties": "Inmuebles en venta y alquiler en Estambul",
     "propertyDetails": "Detalles del inmueble",
     "propertyTitle": "{title} · {district}, Estambul",
@@ -1287,7 +1287,7 @@ export default {
     "construction": "Construcción y renovación urbana en Beylikdüzü",
     "renovation": "Reformas de viviendas y negocios en Beylikdüzü",
     "interior": "Interiorismo en Beylikdüzü y Büyükçekmece",
-    "siteTitle": "Varlı Kent · Arquitectura, construcción e inmuebles en Estambul"
+    "siteTitle": "Varlı Kent | Arquitectura, interiorismo y reformas"
   },
   "enums": {
     "propertyType": {
@@ -1321,8 +1321,8 @@ export default {
     }
   },
   "seoDescriptions": {
-    "site": "Varlı Kent ofrece arquitectura, interiorismo, reformas, construcción y gestión inmobiliaria en Beylikdüzü y Büyükçekmece, Estambul.",
-    "home": "Explore nuestros proyectos de arquitectura, interiorismo, reformas, construcción e inmuebles en Beylikdüzü y Büyükçekmece. Solicite un presupuesto.",
+    "site": "Varlı Kent ofrece servicios de arquitectura, diseño de interiores, reformas y renovación urbana en Beylikdüzü y Büyükçekmece, Estambul.",
+    "home": "Arquitectura, interiorismo y reformas en Beylikdüzü y Büyükçekmece. Consúltenos sobre renovación urbana y permuta de terrenos por viviendas.",
     "properties": "Encuentre viviendas, locales y terrenos en venta o alquiler en Estambul. Filtre por distrito, precio, superficie o número de habitaciones.",
     "propertyDetails": "Consulte los detalles del inmueble en Varlı Kent.",
     "propertySummary": "{listing} · {title} en {district}, Estambul. {beds} dormitorios, {baths} baños, {sqm} m².",

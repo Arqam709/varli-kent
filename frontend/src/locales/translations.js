@@ -1794,7 +1794,7 @@ const translations = {
       },
     },
     seo: {
-      home: "Architecture, Interiors, Construction and Real Estate in Istanbul",
+      home: "Architecture, Interior Design and Renovation",
       properties: "Property for Sale and Rent in Istanbul",
       propertyDetails: "Property Details",
       propertyTitle: "{title} — {district}, Istanbul",
@@ -1806,7 +1806,7 @@ const translations = {
       construction: "Construction and Urban Renewal in Beylikdüzü",
       renovation: "Home and Business Renovations in Beylikdüzü",
       interior: "Interior Design in Beylikdüzü and Büyükçekmece",
-      siteTitle: "Varlı Kent — Architecture, Construction & Real Estate Istanbul",
+      siteTitle: "Varlı Kent | Architecture, Interior Design and Renovation",
     },
     enums: {
       propertyType: {
@@ -1840,8 +1840,8 @@ const translations = {
       },
     },
     seoDescriptions: {
-      site: "Varlı Kent offers architecture, interior design, renovation, construction and real estate services in Beylikdüzü and Büyükçekmece, Istanbul.",
-      home: "Explore architectural design, interiors, renovation, construction and real estate in Beylikdüzü and Büyükçekmece. View our work and request a quote.",
+      site: "Varlı Kent provides architectural design, interiors, renovation and urban renewal services in Beylikdüzü and Büyükçekmece, Istanbul.",
+      home: "Architecture, interior design and renovations in Beylikdüzü and Büyükçekmece. Talk to us about urban renewal and land-for-flats projects.",
       properties: "Browse homes, commercial spaces and land for sale or rent in Istanbul. Narrow your search by district, price, floor area or number of rooms.",
       propertyDetails: "View property details on Varlikent.",
       propertySummary: "{listing}: {title} in {district}, Istanbul. {beds} bed, {baths} bath, {sqm}m².",
@@ -1969,7 +1969,7 @@ const translations = {
       backToHome: 'Ana Sayfaya Dön',
     },
     footer: {
-      description: "Varlı Kent, İstanbul’un Beylikdüzü ve Büyükçekmece ilçelerinde mimarlık, iç mimarlık, tadilat, inşaat ve gayrimenkul danışmanlığı sunuyor.",
+      description: "Varlı Kent, Beylikdüzü ve Büyükçekmece’de mimarlık, iç mimarlık, tadilat, renovasyon, kentsel dönüşüm ve kat karşılığı projeleri yürütüyor.",
       contact: 'İletişim',
       company: 'Şirket',
       browse: 'Keşfet',
@@ -3735,19 +3735,19 @@ resetPasswordPage: {
       },
     },
     seo: {
-      home: "Mimarlık, Tadilat ve İnşaat – Beylikdüzü, Büyükçekmece",
+      home: "Mimarlık, İç Mimarlık ve Tadilat",
       properties: "Satılık ve Kiralık Emlak – Beylikdüzü ve Büyükçekmece",
       propertyDetails: "Mülk Detayları",
       propertyTitle: "{title} — {district}, İstanbul",
-      about: "Hakkımızda – Beylikdüzü Mimarlık ve İnşaat Ofisi",
-      team: "Mimarlık, İnşaat ve Gayrimenkul Ekibimiz",
+      about: "Hakkımızda – Beylikdüzü Mimarlık ve İç Mimarlık Ofisi",
+      team: "Mimarlık, İç Mimarlık ve Tadilat Ekibimiz",
       contact: "İletişim ve Teklif Talebi · İstanbul · Beylikdüzü",
       privacy: "Gizlilik Politikası",
       architecture: "Mimarlık Ofisi – Beylikdüzü ve Büyükçekmece",
       construction: "Bina İnşaatı ve Şantiye Takibi – Beylikdüzü, Büyükçekmece",
       renovation: "Anahtar Teslim Tadilat – Beylikdüzü ve Büyükçekmece",
       interior: "İç Mimarlık ve 3D Tasarım – Beylikdüzü, Büyükçekmece",
-      siteTitle: "Mimarlık, Tadilat ve İnşaat – Beylikdüzü, Büyükçekmece | Varlı Kent",
+      siteTitle: "Varlı Kent | Mimarlık, İç Mimarlık ve Tadilat",
     },
     enums: {
       propertyType: {
@@ -3781,8 +3781,8 @@ resetPasswordPage: {
       },
     },
     seoDescriptions: {
-      site: "Varlı Kent, İstanbul’un Beylikdüzü ve Büyükçekmece ilçelerinde mimarlık, iç mimarlık, tadilat, inşaat ve gayrimenkul danışmanlığı sunuyor.",
-      home: "Beylikdüzü ve Büyükçekmece’de mimarlık, iç mimarlık, anahtar teslim tadilat, inşaat ve gayrimenkul danışmanlığı. Projelerimizi inceleyin, teklif alın.",
+      site: "Varlı Kent, Beylikdüzü ve Büyükçekmece’de mimarlık, iç mimarlık, tadilat, renovasyon, kentsel dönüşüm ve kat karşılığı projeleri yürütüyor.",
+      home: "Beylikdüzü ve Büyükçekmece’de mimarlık, iç mimarlık, tadilat ve renovasyon hizmetleri. Kentsel dönüşüm ve kat karşılığı projeleriniz için teklif alın.",
       properties: "Beylikdüzü ve Büyükçekmece’de satılık ve kiralık daire, iş yeri ve arsa ilanlarına bakın. Mülkünüzü satmak veya kiraya vermek için danışmanımızla görüşün.",
       propertyDetails: "İlan bilgilerini ve fotoğrafları inceleyin, sorularınızı Varlı Kent’e iletin.",
       propertySummary: "{listing}: {title} — {district}, İstanbul. {beds} yatak odası, {baths} banyo, {sqm} m².",
@@ -5677,7 +5677,7 @@ resetPasswordPage: {
       },
     },
     seo: {
-      home: "الهندسة المعمارية والتصميم الداخلي والبناء والعقارات في إسطنبول",
+      home: "العمارة والتصميم الداخلي والتجديد",
       properties: "عقارات إسطنبول للبيع والإيجار",
       propertyDetails: "تفاصيل العقار",
       propertyTitle: "{title} — {district}، إسطنبول",
@@ -5689,7 +5689,7 @@ resetPasswordPage: {
       construction: "البناء والتجديد الحضري في بيليك دوزو",
       renovation: "تجديد المنازل والمحلات في بيليك دوزو",
       interior: "تصميم داخلي في بيليك دوزو وبويوك تشكمجه",
-      siteTitle: "فارلي كنت — العمارة والبناء والعقارات في إسطنبول",
+      siteTitle: "Varlı Kent | العمارة والتصميم الداخلي والتجديد",
     },
     enums: {
       propertyType: {
@@ -5723,8 +5723,8 @@ resetPasswordPage: {
       },
     },
     seoDescriptions: {
-      site: "يقدم فريق فارلي كنت خدمات العمارة والتصميم الداخلي والتجديد والبناء والاستشارات العقارية في بيليك دوزو وبويوك تشكمجه بإسطنبول.",
-      home: "تصميم معماري وداخلي وتجديد وبناء وعقارات في بيليك دوزو وبيوك شكمجة. اطّلع على أعمالنا واطلب عرض سعر.",
+      site: "تقدم فارلي كنت خدمات العمارة والتصميم الداخلي والترميم والتجديد الحضري في بيليك دوزو وبويوك تشكمجه في إسطنبول.",
+      home: "خدمات التصميم المعماري والداخلي والتجديد في بيليك دوزو وبويوك تشكمجه. تواصلوا معنا بشأن التجديد الحضري ومشاريع الشقق مقابل الأرض.",
       properties: "استعرض المنازل والعقارات التجارية والأراضي المعروضة للبيع أو الإيجار في إسطنبول. حدّد المنطقة والسعر والمساحة وعدد الغرف لتضييق البحث.",
       propertyDetails: "اطّلع على تفاصيل العقار على فارلي كنت.",
       propertySummary: "{listing}: {title} في {district}، إسطنبول. {beds} غرف نوم، {baths} حمّام، {sqm} م².",
@@ -7445,7 +7445,7 @@ resetPasswordPage: {
       tagline: 'Architektur · Bau · Immobilien · Istanbul',
     },
     seo: {
-      home: "Architektur, Innenausbau, Bau und Immobilien in Istanbul",
+      home: "Architektur, Innenarchitektur und Sanierung",
       properties: "Immobilien in Istanbul kaufen oder mieten",
       propertyDetails: "Immobiliendetails",
       propertyTitle: "{title} — {district}, Istanbul",
@@ -7457,7 +7457,7 @@ resetPasswordPage: {
       construction: "Neubau und Stadterneuerung in Beylikdüzü",
       renovation: "Renovierung in Beylikdüzü für Haus und Büro",
       interior: "Innenarchitektur in Beylikdüzü und Büyükçekmece",
-      siteTitle: "Varlı Kent — Architektur, Bau & Immobilien in Istanbul",
+      siteTitle: "Varlı Kent | Architektur, Innenarchitektur und Sanierung",
     },
     enums: {
       propertyType: {
@@ -7491,8 +7491,8 @@ resetPasswordPage: {
       },
     },
     seoDescriptions: {
-      site: "Varlı Kent bietet Architektur, Innenarchitektur, Renovierung, Bau und Immobilienberatung in Beylikdüzü und Büyükçekmece in Istanbul.",
-      home: "Architektur, Innenarchitektur, Sanierung, Bau und Immobilien in Beylikdüzü und Büyükçekmece. Projekte ansehen und Angebot anfragen.",
+      site: "Varlı Kent plant Architektur, Innenräume, Sanierungen und Stadterneuerungsprojekte in Beylikdüzü und Büyükçekmece, Istanbul.",
+      home: "Architektur, Innenarchitektur und Sanierung in Beylikdüzü und Büyükçekmece. Wir beraten Sie zu Stadterneuerung und Wohnungen im Tausch gegen Bauland.",
       properties: "Finden Sie Wohnungen, Gewerberäume und Grundstücke in Istanbul zum Kauf oder zur Miete. Filtern Sie nach Bezirk, Preis, Fläche und Zimmerzahl.",
       propertyDetails: "Immobiliendetails auf Varlikent ansehen.",
       propertySummary: "{listing}: {title} in {district}, Istanbul. {beds} Schlafzimmer, {baths} Bäder, {sqm} m².",
@@ -9213,7 +9213,7 @@ resetPasswordPage: {
       tagline: 'Архитектура · Строительство · Недвижимость · Стамбул',
     },
     seo: {
-      home: "Архитектура, интерьеры, строительство и недвижимость в Стамбуле",
+      home: "Архитектура, дизайн интерьера и ремонт",
       properties: "Продажа и аренда недвижимости в Стамбуле",
       propertyDetails: "Сведения об объекте",
       propertyTitle: "{title} — {district}, Стамбул",
@@ -9225,7 +9225,7 @@ resetPasswordPage: {
       construction: "Строительство и реновация в Бейликдюзю",
       renovation: "Ремонт квартир и офисов в Бейликдюзю",
       interior: "Дизайн интерьера в Бейликдюзю и Бююкчекмедже",
-      siteTitle: "Varlı Kent — архитектура, строительство и недвижимость в Стамбуле",
+      siteTitle: "Varlı Kent | Архитектура, дизайн интерьера и ремонт",
     },
     enums: {
       propertyType: {
@@ -9259,8 +9259,8 @@ resetPasswordPage: {
       },
     },
     seoDescriptions: {
-      site: "Команда Varlı Kent в Стамбуле занимается архитектурой, дизайном интерьеров, ремонтом, строительством и недвижимостью.",
-      home: "Архитектура, дизайн интерьера, ремонт, строительство и недвижимость в Бейликдюзю и Бююкчекмедже. Посмотрите проекты и запросите смету.",
+      site: "Varlı Kent занимается архитектурным проектированием, дизайном интерьеров, ремонтом и реновацией в Бейликдюзю и Бююкчекмедже.",
+      home: "Архитектура, дизайн интерьера и ремонт в Бейликдюзю и Бююкчекмедже. Обсудите с нами реновацию зданий или обмен участка на квартиры.",
       properties: "Ищите жильё, коммерческие помещения и участки в Стамбуле для покупки или аренды. Сравните предложения по району, цене, площади и числу комнат.",
       propertyDetails: "Сведения об объекте недвижимости на Varlikent.",
       propertySummary: "{listing}: {title} — {district}, Стамбул. Спален: {beds}, ванных: {baths}, {sqm} м².",
@@ -10981,7 +10981,7 @@ resetPasswordPage: {
       tagline: 'تعمیراتی ڈیزائن · تعمیرات · جائیداد · استنبول',
     },
     seo: {
-      home: "استنبول میں فن تعمیر، اندرونی ڈیزائن، تعمیرات اور جائیداد",
+      home: "فن تعمیر، انٹیریئر ڈیزائن اور تزئین و آرائش",
       properties: "استنبول میں فروخت اور کرائے کے لیے جائیدادیں",
       propertyDetails: "پراپرٹی کی تفصیلات",
       propertyTitle: "{title} — {district}، استنبول",
@@ -10993,7 +10993,7 @@ resetPasswordPage: {
       construction: "بیلیک دوزو میں تعمیرات اور شہری تجدید",
       renovation: "بیلیک دوزو میں گھر اور دکان کی تزئین و آرائش",
       interior: "بیلیک دوزو اور بویوک چیکمجہ میں اندرونی ڈیزائن",
-      siteTitle: "Varlı Kent — استنبول میں آرکیٹیکچر، تعمیرات اور جائیداد",
+      siteTitle: "Varlı Kent | فن تعمیر، انٹیریئر ڈیزائن اور تزئین و آرائش",
     },
     enums: {
       propertyType: {
@@ -11027,8 +11027,8 @@ resetPasswordPage: {
       },
     },
     seoDescriptions: {
-      site: "وارلی کینٹ استنبول میں فن تعمیر، اندرونی ڈیزائن، مرمت، تعمیرات اور جائیداد سے متعلق مشورے فراہم کرتا ہے۔",
-      home: "بیلیک دوزو اور بیوک چکمجہ میں فن تعمیر، اندرونی ڈیزائن، تزئین و آرائش، تعمیرات اور جائیداد کی خدمات۔ ہمارے منصوبے دیکھیں اور تخمینہ حاصل کریں۔",
+      site: "وارلی کینٹ استنبول کے بیلیک دوزو اور بیوک چیک میجے میں تعمیراتی ڈیزائن، انٹیریئر ڈیزائن، مرمت اور شہری تجدید کی خدمات پیش کرتا ہے۔",
+      home: "بیلیک دوزو اور بیوک چیک میجے میں فن تعمیر، انٹیریئر ڈیزائن اور مرمت۔ شہری تجدید اور زمین کے بدلے فلیٹس کے منصوبوں پر ہم سے رابطہ کریں۔",
       properties: "استنبول میں خریدنے یا کرائے پر لینے کے لیے گھر، دکانیں اور پلاٹ دیکھیں۔ علاقہ، قیمت، رقبہ اور کمروں کی تعداد منتخب کر کے تلاش آسان بنائیں۔",
       propertyDetails: "Varlikent پر پراپرٹی کی تفصیلات دیکھیں۔",
       propertySummary: "{listing}: {title}، {district}، استنبول۔ {beds} بیڈروم، {baths} باتھ روم، {sqm} مربع میٹر۔",

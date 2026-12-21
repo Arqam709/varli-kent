@@ -278,7 +278,7 @@ test('4. the site-wide default title and description follow the language, and st
   // The static shell and the first visit to the Turkish homepage agree.
   const indexHtml = await readFile(join(here, '..', 'index.html'), 'utf8')
   const staticTitle = indexHtml.match(/<title>([^<]+)<\/title>/)[1].replace(/&amp;/g, '&')
-  assert.equal(staticTitle, translations.tr.seo.home + ' | Varlı Kent')
+  assert.equal(staticTitle, 'Varlı Kent | ' + translations.tr.seo.home)
   assert.ok(indexHtml.includes('<html lang="tr"'))
   assert.ok(indexHtml.includes('property="og:locale" content="tr_TR"'))
   for (const key of ['description', 'og:description', 'twitter:description']) {
@@ -298,7 +298,8 @@ test('4. the site-wide default title and description follow the language, and st
   assert.equal(jpeg.readUInt16BE(0), 0xffd8)
 
   const hook = await read('lib/useSeo.js')
-  assert.match(hook, /title \? `\$\{title\} \| Varlı Kent` : site\.title/)
+  assert.ok(hook.includes("path === '/' ? `Varlı Kent | ${title}` : `${title} | Varlı Kent`"))
+  assert.match(hook, /!title \? site\.title/)
   assert.match(hook, /description \|\| site\.description/)
   assert.match(hook, /document\.title = site\.title/, 'leaving a page restores the localized default')
   assert.match(hook, /\[title, description, image, path, type, jsonLd, language, noindex\]/)

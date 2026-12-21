@@ -59,8 +59,8 @@ export default function Footer() {
         ]} />
         <FooterLinks heading={t.nav.services} items={[
           ['/architecture', services.architecture.label], ['/interior-design', services.interior.label],
-          ['/renovation', services.renovation.label], ['/construction', services.construction.label],
-          ['/properties', services.realestate.label], ['/kentsel-donusum-kat-karsiligi', ui.renewal],
+          ['/renovation', services.renovation.label], ['/kentsel-donusum-kat-karsiligi', ui.renewal],
+          ['/properties', services.realestate.label], ['/construction', services.construction.label],
         ]} />
         <FooterLinks heading={browse} items={[
           ['/buy', links.forSale], ['/rent', links.forRent],

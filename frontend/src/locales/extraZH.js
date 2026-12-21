@@ -1275,7 +1275,7 @@ export default {
     }
   },
   "seo": {
-    "home": "伊斯坦布尔建筑设计、室内设计、施工及房产服务",
+    "home": "建筑设计、室内设计与翻新",
     "properties": "伊斯坦布尔房产出售与出租",
     "propertyDetails": "房源详情",
     "propertyTitle": "{title} · 伊斯坦布尔 {district}",
@@ -1287,7 +1287,7 @@ export default {
     "construction": "Beylikdüzü 建筑施工与城市更新",
     "renovation": "Beylikdüzü 住宅与商铺翻新",
     "interior": "Beylikdüzü 和 Büyükçekmece 室内设计",
-    "siteTitle": "Varlı Kent · 伊斯坦布尔建筑设计、施工及房产服务"
+    "siteTitle": "Varlı Kent | 建筑设计、室内设计与翻新"
   },
   "enums": {
     "propertyType": {
@@ -1321,8 +1321,8 @@ export default {
     }
   },
   "seoDescriptions": {
-    "site": "Varlı Kent 在伊斯坦布尔 Beylikdüzü 和 Büyükçekmece 提供建筑设计、室内设计、翻新、施工及房产服务。",
-    "home": "查看 Beylikdüzü 和 Büyükçekmece 的建筑、室内、翻新、施工和房产业务案例，获取报价。",
+    "site": "Varlı Kent 在伊斯坦布尔的 Beylikdüzü 和 Büyükçekmece 提供建筑设计、室内设计、翻新和城市更新服务。",
+    "home": "为 Beylikdüzü 和 Büyükçekmece 提供建筑设计、室内设计和装修翻新服务。欢迎咨询城市更新和土地换房项目。",
     "properties": "浏览伊斯坦布尔出售或出租的住宅、商铺和土地，按地区、价格、面积或房间数筛选。",
     "propertyDetails": "在 Varlı Kent 查看房源详情。",
     "propertySummary": "{listing} · {title} 位于伊斯坦布尔 {district}，{beds} 卧，{baths} 卫，{sqm} 平方米。",

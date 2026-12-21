@@ -1275,7 +1275,7 @@ export default {
     }
   },
   "seo": {
-    "home": "イスタンブールの建築・内装設計・施工・不動産",
+    "home": "建築設計・インテリアデザイン・リノベーション",
     "properties": "イスタンブールの売買・賃貸物件",
     "propertyDetails": "物件詳細",
     "propertyTitle": "{title} · イスタンブール、{district}",
@@ -1287,7 +1287,7 @@ export default {
     "construction": "Beylikdüzü の建築工事と都市再生",
     "renovation": "Beylikdüzüの住宅・店舗リフォーム",
     "interior": "Beylikdüzü・Büyükçekmeceの内装設計",
-    "siteTitle": "Varlı Kent・イスタンブールの建築設計・施工・不動産"
+    "siteTitle": "Varlı Kent | 建築設計・インテリアデザイン・リノベーション"
   },
   "enums": {
     "propertyType": {
@@ -1321,8 +1321,8 @@ export default {
     }
   },
   "seoDescriptions": {
-    "site": "Varlı KentはイスタンブールのBeylikdüzüとBüyükçekmeceで、建築設計・内装設計・リフォーム・施工・不動産相談を承ります。",
-    "home": "BeylikdüzüとBüyükçekmeceの建築・内装・改装・建設・不動産の事例をご覧のうえ、お見積もりをご依頼ください。",
+    "site": "Varlı Kentはイスタンブールのベイリクドゥズとビュユクチェクメジェで建築設計、内装、改修、都市再生に取り組んでいます。",
+    "home": "ベイリクドゥズとビュユクチェクメジェで建築設計、内装デザイン、改修を承ります。都市再生や土地と住戸の等価交換についてもご相談ください。",
     "properties": "イスタンブールの住宅・店舗・土地の売買と賃貸を、地域、価格、面積、部屋数から検索できます。",
     "propertyDetails": "Varlı Kentで物件詳細を見る。",
     "propertySummary": "{listing}・{title}（イスタンブール、{district}）寝室{beds}室、浴室{baths}室、{sqm}㎡。",
