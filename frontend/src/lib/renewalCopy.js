@@ -2,10 +2,10 @@
 // rebuilding an existing property, then developing land in exchange for units.
 const renewalText = {
   tr: {
-    title: 'Beylikdüzü’nde Kentsel Dönüşüm ve Kat Karşılığı İnşaat',
-    description: 'Beylikdüzü ve Büyükçekmece’de kentsel dönüşüm ve kat karşılığı inşaat için parsel bilgilerinizi paylaşın, yerleşim ve paylaşım seçeneklerini görüşelim.',
+    title: 'Kentsel Dönüşüm ve Kat Karşılığı – Beylikdüzü, Büyükçekmece',
+    description: 'Beylikdüzü ve Büyükçekmece’de binanız yenilendiğinde kaç daire çıkabilir? Arsanızın imar koşullarını, kat planını ve paylaşım seçeneklerini birlikte inceleyelim.',
     heading: 'Kentsel dönüşüm ve kat karşılığı',
-    intro: 'Binanızı yenilemeyi ya da arsanız karşılığında daire almayı mı düşünüyorsunuz? Gürpınar’daki ekibimizle parselinize uygun seçenekleri birlikte değerlendirelim.',
+    intro: 'Beylikdüzü ve Büyükçekmece’de binanızı yenilemek veya arsanızı kat karşılığı değerlendirmek mi istiyorsunuz? Olası daire sayılarını ve paylaşım seçeneklerini birlikte inceleyelim.',
     details: 'Ayrıntıları incele',
     cta: 'Parsel bilgilerini paylaş',
     formTitle: 'Nerede bir proje düşünüyorsunuz?',

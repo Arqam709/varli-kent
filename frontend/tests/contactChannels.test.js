@@ -1,6 +1,7 @@
 // F2: a contact channel missing from Site Settings is omitted, not rendered as
 // an empty tel:/mailto: link. Each link to a settings value must be guarded.
 import test from 'node:test'
+import { homeContacts } from '../src/lib/homeShowcase.js'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
@@ -23,6 +24,9 @@ for (const file of files) {
 test('the static business data does not publish opening hours that the site does not show', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8')
   const data = JSON.parse(html.split('<script type="application/ld+json">')[1].split('</script>')[0])
-  assert.equal(data.openingHours, undefined)
+  const { weekdays, saturday, sunday } = homeContacts().hours
+  const format = time => time.replace(' – ', '-')
+  assert.equal(saturday, sunday)
+  assert.deepEqual(data.openingHours, ['Mo-Fr ' + format(weekdays), 'Sa-Su ' + format(saturday)])
 })
 

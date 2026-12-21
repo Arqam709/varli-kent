@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { toast } from 'react-toastify'
 import api from '../lib/api'
 import { homeContacts } from '../lib/homeShowcase.js'
+import { contactAccepted } from '../lib/contactEvents.js'
 import { useSiteSettings } from '../contexts/SiteSettingsContext'
 import { useLanguage } from '../contexts/LanguageContext'
 import useSeo from '../lib/useSeo'
@@ -85,6 +86,7 @@ function ContactContent({ requested }) {
   }, [interests, form.interestType, preferred])
   const [loading, setLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const sending = useRef(false)
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -94,7 +96,7 @@ function ContactContent({ requested }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!selection || loading) return
+    if (!selection || sending.current) return
     const payload = { interestType: selection.value }
     for (const name of ['name', 'email', 'phone', 'message']) {
       payload[name] = form[name].trim()
@@ -106,13 +108,16 @@ function ContactContent({ requested }) {
         return
       }
     }
+    sending.current = true
     setLoading(true)
     try {
       const { data: result } = await api.post('/contact', payload)
       if (result?.success !== true) throw new Error()
       setSubmitted(true)
+      contactAccepted(result)
       toast.success(c.messageSent)
     } catch {
+      sending.current = false
       toast.error(c.messageFailed)
     } finally {
       setLoading(false)
@@ -244,7 +249,7 @@ function ContactContent({ requested }) {
                 <h2 style={{ fontFamily: 'Cinzel, serif', fontSize: '1.6rem', color: '#f5f0e8' }} className="mt-5 mb-3">{cms('successHeading', c.successHeading || 'Message Sent')}</h2>
                 <p className="text-slate-400 text-sm leading-relaxed">{cms('successBody', c.successBody)}</p>
                 <button
-                  onClick={() => { choseInterest.current = false; setSubmitted(false); setForm(emptyForm) }}
+                  onClick={() => { sending.current = false; choseInterest.current = false; setSubmitted(false); setForm(emptyForm) }}
                   className="mt-8 rounded-full px-8 py-3 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90 cursor-pointer"
                   style={{ backgroundColor: C.accent }}
                 >

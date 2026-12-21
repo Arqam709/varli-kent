@@ -287,7 +287,6 @@ const AdminPageContent = () => {
     setPreviewData({})
     if (pageKey === 'home') {
       read('/about', 'about', data => data?.about)
-      read('/partners', 'partners', data => (data?.partners || []).filter(p => p?.visible !== false && p?.name))
     } else if (pageKey === 'renovation') {
       read('/showroom/renovation', 'conceptGallery', data =>
         data?.success !== false && Array.isArray(data?.images) && data.images.length === 0)

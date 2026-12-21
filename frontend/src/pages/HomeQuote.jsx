@@ -4,6 +4,7 @@ import { useLanguage } from '../contexts/LanguageContext'
 import api from '../lib/api'
 import { useSiteSettings } from '../contexts/SiteSettingsContext'
 import { whatsAppUrl } from '../lib/whatsApp.js'
+import { contactAccepted, whatsappClicked } from '../lib/contactEvents.js'
 import { contactInterestLabel, findContactInterest } from '../lib/contactInterests.js'
 import { enquiryCopy, initialInterest } from '../lib/enquiry.js'
 import { homeUI } from '../lib/homeUI.js'
@@ -71,12 +72,15 @@ export default function HomeQuote({ requested, onClose, interiorMessage = '', re
     }
   }, [])
 
-  function openWhatsApp() {
+  function openWhatsApp(event) {
     const topic = selection && selection.id !== 'general' ? contactInterestLabel(selection, language) : ''
     // Build the external link only on this explicit action. Contact inputs
     // stay with the website form and the visitor reviews the draft in WhatsApp.
     const draft = (message ?? prefill).trim() || copy.message
-    window.open(whatsAppUrl(settings, topic, draft), '_blank', 'noopener,noreferrer')
+    const url = whatsAppUrl(settings, topic, draft)
+    if (!url) return
+    window.open(url, '_blank', 'noopener,noreferrer')
+    whatsappClicked(event)
   }
 
   async function submit(event) {
@@ -99,8 +103,9 @@ export default function HomeQuote({ requested, onClose, interiorMessage = '', re
     setStatus('sending')
     try {
       const { data: result } = await api.post('/contact', payload)
-      if (!result?.success) throw new Error()
+      if (result?.success !== true) throw new Error()
       setStatus('sent')
+      contactAccepted(result)
     } catch {
       sending.current = false
       setStatus('failed')

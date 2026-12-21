@@ -91,7 +91,7 @@ export function homeDefault(key, t, language) {
   const copy = enquiryCopy[language] || enquiryCopy.en
   return {
     heroHeading1: copy.heading[0], heroHeading2: copy.heading[1], heroHeading3: copy.heading[2],
-    heroLabel: language === 'ur' ? 'استنبول · بیلیک دوزو' : t.aboutPage?.heroLabel || 'İstanbul · Beylikdüzü',
+    heroLabel: language === 'tr' ? 'Beylikdüzü · Büyükçekmece' : language === 'ur' ? 'استنبول · بیلیک دوزو' : t.aboutPage?.heroLabel || 'İstanbul · Beylikdüzü',
     heroCtaPrimary: t.constructionPage.ctaPrimary, ctaBrowse: t.constructionPage.ctaPrimary,
     trustHeading: '', trustBody: '',
   }[key]

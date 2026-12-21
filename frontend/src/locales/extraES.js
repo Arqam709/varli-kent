@@ -5,7 +5,7 @@ export default {
     "browseSection": "Comprar o alquilar",
     "statsSection": "Cifras",
     "testimonialsSection": "Opiniones de clientes",
-    "partnersSection": "Empresas colaboradoras",
+    "partnersSection": "Empresas con las que trabajamos",
     "ctaSection": "Contacto",
     "mainNavigation": "Navegación principal",
     "homeLink": "Inicio de Varlı Kent",
@@ -27,7 +27,7 @@ export default {
     "backToHome": "Volver al inicio"
   },
   "footer": {
-    "description": "Arquitectura, construcción, reformas, interiorismo y servicios inmobiliarios en Estambul con un solo equipo.",
+    "description": "Varlı Kent ofrece arquitectura, interiorismo, reformas, construcción y gestión inmobiliaria en Beylikdüzü y Büyükçekmece, Estambul.",
     "contact": "Contacto",
     "company": "Empresa",
     "browse": "Explorar",
@@ -102,7 +102,7 @@ export default {
     "signOut": "Cerrar sesión",
     "signOutDesc": "Para volver a su cuenta tendrá que iniciar sesión.",
     "signOutButton": "Cerrar sesión",
-    "footerTagline": "Varlı Kent · Inmuebles en Estambul ·",
+    "footerTagline": "Varlı Kent · Estambul ·",
     "backToHome": "Volver al inicio",
     "toastImageTooLarge": "La imagen debe ocupar menos de 5 MB",
     "toastAvatarUpdated": "Foto de perfil actualizada",
@@ -163,7 +163,7 @@ export default {
     "deleteFailed": "No se pudo eliminar. Inténtelo de nuevo."
   },
   "partners": {
-    "label": "Empresas que confían en nosotros"
+    "label": "Empresas con las que trabajamos"
   },
   "nav": {
     "home": "Inicio",
@@ -277,12 +277,12 @@ export default {
     "continueWithGoogle": "Continuar con Google",
     "oauthComingSoon": "El acceso con {provider} estará disponible pronto.",
     "joinTitle": "Únase a Varlı Kent",
-    "joinText": "Cree una cuenta para guardar favoritos, recibir avisos y contactar con nuestros agentes.",
+    "joinText": "Cree una cuenta para guardar anuncios y contactar con nuestro equipo.",
     "passwordMinPlaceholder": "Mínimo 6 caracteres",
     "passwordsDoNotMatch": "Las contraseñas no coinciden",
     "passwordTooShort": "La contraseña debe tener al menos 6 caracteres",
     "accountCreated": "Cuenta creada. Le damos la bienvenida a Varlı Kent.",
-    "brandSubtitle": "Busque y guarde sus inmuebles favoritos. Acceda a anuncios exclusivos.",
+    "brandSubtitle": "Guarde sus anuncios favoritos y háblenos de su proyecto.",
     "invalidCredentials": "Correo o contraseña incorrectos.",
     "checkDetails": "Revise los datos e inténtelo de nuevo.",
     "accountUnavailable": "El acceso a esta cuenta no está disponible. Contacte con nosotros si necesita ayuda.",
@@ -292,7 +292,7 @@ export default {
     "registrationFailed": "No se pudo crear la cuenta. Inténtelo de nuevo."
   },
   "forgotPasswordPage": {
-    "heroTitle": "Inmuebles en Estambul",
+    "heroTitle": "Su cuenta de Varlı Kent",
     "heroSubtitle": "Recibirá un enlace por correo para restablecer su contraseña.",
     "backToSignIn": "Volver al inicio de sesión",
     "title": "Contraseña olvidada",
@@ -523,7 +523,7 @@ export default {
   "architecturePage": {
     "label": "Varlı Kent · Beylikdüzü",
     "h1": "Arquitectura",
-    "subtitle": "Estudiamos las posibilidades de su terreno y elaboramos los planos, desde la primera distribución hasta la solicitud de licencia.",
+    "subtitle": "Nuestro arquitecto aporta cerca de 30 años de experiencia a los proyectos en Beylikdüzü y Büyükçekmece, desde el primer boceto hasta los planos para solicitar la licencia.",
     "ctaPrimary": "Solicitar presupuesto",
     "ctaSecondary": "Ver proyectos",
     "scroll": "Desplazar",
@@ -531,7 +531,7 @@ export default {
     "modelHeading": "Maquetas de arquitectura",
     "modelDesc": "Gire y amplíe la maqueta para ver los detalles de cada fachada.",
     "modelBtn": "Ver maqueta",
-    "showroomLabel": "Nuestros trabajos",
+    "showroomLabel": "Del portafolio de nuestro equipo",
     "showroomHeading": "Proyectos de arquitectura",
     "servicesLabel": "Alcance del proyecto",
     "servicesHeading": "Del estudio del terreno a la licencia",

@@ -75,7 +75,7 @@ test('public business metadata names the actual office without publishing exampl
   const office = JSON.parse(index.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1])
   assert.equal(office['@type'], 'LocalBusiness')
   assert.equal(office['@id'], SITE_URL + '/#office')
-  assert.equal(office.email, 'varlikent@gmail.com')
+  assert.equal(office.email, 'info@varlikent.com')
   assert.equal(office.telephone, '+905331664910')
   assert.equal(new URL(office.hasMap).searchParams.get('query_place_id'), 'ChIJZ9vYy0ZftRQR76JEZiSTvF0')
   assert.equal(office.address.postalCode, '34528')
@@ -134,4 +134,47 @@ test('every router destination works on direct visit, and unknown URLs use the 4
     assert.match(html, /app-example.js/)
     assert.equal(html.includes('noindex, nofollow'), path !== '/pages/listing.html')
   }
+})
+
+test('the home page identifies the brand and provides crawlable square PNG icons', () => {
+  const home = bundle['index.html'].source
+  const site = JSON.parse(home.match(/<script type="application\/ld\+json" id="vk-page-jsonld">([^<]+)<\/script>/)[1])
+  assert.equal(site['@type'], 'WebSite')
+  assert.equal(site.name, 'Varlı Kent')
+  assert.equal(site.url, SITE_URL + '/')
+  assert.equal(site.publisher['@id'], SITE_URL + '/#office')
+  assert.equal(home.match(/id="vk-page-jsonld"/g).length, 1)
+  for (const html of pages.values()) assert.ok(!html.includes('"@type":"WebSite"'))
+  for (const [name, size] of [['favicon.png', 96], ['apple-touch-icon.png', 180], ['varli-kent-logo.png', 512]]) {
+    assert.ok(home.includes('/' + name))
+    const png = readFileSync(new URL('../public/' + name, import.meta.url))
+    assert.equal(png.toString('ascii', 1, 4), 'PNG')
+    assert.equal(png.readUInt32BE(16), size)
+    assert.equal(png.readUInt32BE(20), size)
+  }
+  for (const code of visitorCodes) {
+    const { architecturePage, seo, settingsPage, forgotPasswordPage } = t[code]
+    assert.match(architecturePage.subtitle, /30/)
+    assert.doesNotMatch([seo.home, settingsPage.footerTagline, forgotPasswordPage.heroTitle].join(' '), /lüks gayrimenkul|luxury real estate/i)
+  }
+})
+
+test('regional search results name both districts and distinguish services on first load', () => {
+  const home = bundle['index.html'].source
+  const headings = new Set()
+  const snippets = new Set()
+  for (const path of ['home', 'architecture', 'interior-design', 'construction', 'renovation', 'properties', 'kentsel-donusum-kat-karsiligi']) {
+    const html = path === 'home' ? home : pages.get('/pages/' + path + '.html')
+    const title = html.match(/<title>([^<]+)<\/title>/)[1]
+    const description = html.match(/<meta name="description" content="([^"]+)"/)[1]
+    for (const field of [title, description]) assert.match(field, /Beylikdüzü.*Büyükçekmece/)
+    assert.ok(!headings.has(title) && !snippets.has(description))
+    headings.add(title)
+    snippets.add(description)
+    assert.ok(html.includes('property="og:title" content="' + title + '"'))
+    assert.ok(html.includes('name="twitter:description" content="' + description + '"'))
+  }
+  assert.ok(home.includes('<title>' + t.tr.seo.home + ' | Varlı Kent</title>'))
+  assert.ok(home.includes('name="description" content="' + t.tr.seoDescriptions.home + '"'))
+  assert.match(t.tr.seoDescriptions.home, /mimarlık, iç mimarlık, .*tadilat, inşaat ve gayrimenkul/)
 })

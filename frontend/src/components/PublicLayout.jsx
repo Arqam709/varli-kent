@@ -4,13 +4,17 @@ import AIChatbot from './AIChatbot'
 import WhatsApp from './WhatsApp'
 import { C } from '../contexts/ThemeContext'
 import { useLanguage } from '../contexts/LanguageContext'
+import { useMatch } from 'react-router-dom'
+import { contactLinkClicked } from '../lib/contactEvents.js'
 
 const PublicLayout = ({ children, dark = false }) => {
   const { t } = useLanguage()
+  const privateFavourites = useMatch('/favourites')
 
   return (
     <div
       className="min-h-screen flex flex-col"
+      onClick={privateFavourites ? undefined : contactLinkClicked}
       style={{
         backgroundColor: dark ? C.charcoal : C.softWhite,
         color: dark ? C.textLight : C.textDark,

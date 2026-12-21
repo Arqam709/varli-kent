@@ -5,7 +5,7 @@ const translations = {
     browseSection: "Buy or Rent",
     statsSection: "Statistics",
     testimonialsSection: "Client Testimonials",
-    partnersSection: "Partner Companies",
+    partnersSection: "Companies we work with",
     ctaSection: "Call to Action",
     mainNavigation: "Main navigation",
     homeLink: "VarliKent home",
@@ -26,7 +26,7 @@ const translations = {
       backToHome: 'Back to Home',
     },
     footer: {
-      description: "Istanbul's full-service property company — architecture, construction, renovation, interior design and real estate, all under one roof.",
+      description: "Varlı Kent offers architecture, interior design, renovation, construction and real estate services in Beylikdüzü and Büyükçekmece, Istanbul.",
       contact: 'Contact',
       company: 'Company',
       browse: 'Browse',
@@ -101,7 +101,7 @@ const translations = {
       "signOut": "Sign out",
       "signOutDesc": "You'll need to log in again to access your account.",
       "signOutButton": "Sign Out",
-      "footerTagline": "Varlikent · Istanbul Luxury Real Estate ·",
+      "footerTagline": "Varlı Kent · Istanbul ·",
       "backToHome": "Back to Home",
       "toastImageTooLarge": "Image must be under 5 MB",
       "toastAvatarUpdated": "Profile picture updated",
@@ -152,7 +152,7 @@ const translations = {
       deleteFailed: 'Could not delete — please try again.',
     },
     partners: {
-      label: 'Trusted By Leading Companies',
+      label: 'Companies we work with',
     },
     nav: {
       home: 'Home', properties: 'Properties', team: 'Our Team',
@@ -239,12 +239,12 @@ const translations = {
     continueWithGoogle: "Continue with Google",
     oauthComingSoon: "{provider} login coming soon. Configure OAuth credentials in .env",
     joinTitle: "Join Varlikent",
-    joinText: "Create an account to save favourites, get property alerts and connect with our agents.",
+    joinText: "Create an account to save listings and contact our team.",
     passwordMinPlaceholder: "Min. 6 characters",
     passwordsDoNotMatch: "Passwords do not match",
     passwordTooShort: "Password must be at least 6 characters",
     accountCreated: "Account created! Welcome to Varlikent.",
-    brandSubtitle: "Find and save your favourite properties. Get exclusive access to premium listings.",
+    brandSubtitle: "Save your favourite listings and discuss your project with us.",
     invalidCredentials: "Incorrect email or password.",
     checkDetails: "Please check the details you entered and try again.",
     accountUnavailable: "Sign-in is not available for this account. Please contact us if you need help.",
@@ -254,7 +254,7 @@ const translations = {
     registrationFailed: "Could not create your account. Please try again.",
   },
   forgotPasswordPage: {
-  heroTitle: 'Istanbul Luxury Real Estate',
+  heroTitle: 'Your Varlı Kent account',
   heroSubtitle: "We'll send a reset link to your email so you can get back in.",
 
   backToSignIn: 'Back to Sign In',
@@ -432,7 +432,7 @@ const translations = {
     architecturePage: {
       label: "Varlı Kent · Beylikdüzü",
       h1: 'Architecture',
-      subtitle: "We review what your site allows and prepare the drawings, from the first layout to your permit application.",
+      subtitle: "Our architect brings around 30 years of experience to projects in Beylikdüzü and Büyükçekmece, from the first sketch to the drawings for your permit application.",
       ctaPrimary: "Request a Quote",
       ctaSecondary: 'View projects',
       scroll: 'Scroll',
@@ -440,7 +440,7 @@ const translations = {
       modelHeading: 'Architectural Model Showcase',
       modelDesc: 'Explore a full-scale design concept, rendered in true detail — rotate, zoom, and study every elevation.',
       modelBtn: 'View Architectural Model',
-      showroomLabel: 'Our Work',
+      showroomLabel: 'From our team’s portfolio',
       showroomHeading: "Architectural Projects",
       servicesLabel: 'Project scope',
       servicesHeading: 'From site review to permit drawings',
@@ -1944,14 +1944,14 @@ const translations = {
 
   tr: {
     accessibility: { skipToContent: 'İçeriğe geç',
-    aboutSection: "VarliKent Hakkında",
+    aboutSection: "Varlı Kent Hakkında",
     browseSection: "Satın Al veya Kirala",
     statsSection: "İstatistikler",
     testimonialsSection: "Müşteri Yorumları",
-    partnersSection: "İş Ortağı Şirketler",
+    partnersSection: "Çalıştığımız Firmalar",
     ctaSection: "Harekete Geçin",
     mainNavigation: "Ana gezinme",
-    homeLink: "VarliKent ana sayfa",
+    homeLink: "Varlı Kent ana sayfa",
     moreLanguages: "Diğer diller",
     openMenu: "Gezinme menüsünü aç",
     navigationMenu: "Gezinme menüsü",
@@ -1969,7 +1969,7 @@ const translations = {
       backToHome: 'Ana Sayfaya Dön',
     },
     footer: {
-      description: "İstanbul'un tam kapsamlı emlak şirketi — mimarlık, inşaat, renovasyon, iç tasarım ve gayrimenkul, hepsi tek çatı altında.",
+      description: "Varlı Kent, İstanbul’un Beylikdüzü ve Büyükçekmece ilçelerinde mimarlık, iç mimarlık, tadilat, inşaat ve gayrimenkul danışmanlığı sunuyor.",
       contact: 'İletişim',
       company: 'Şirket',
       browse: 'Keşfet',
@@ -2008,7 +2008,7 @@ const translations = {
       "roleAdmin": "Yönetici",
       "roleMember": "Üye",
       "appearanceTitle": "Görünüm",
-      "appearanceDesc": "Varlikent deneyiminiz için bir tema seçin.",
+      "appearanceDesc": "Varlı Kent deneyiminiz için bir tema seçin.",
       "profileInfoTitle": "Profil Bilgileri",
       "profileInfoDesc": "Görünen adınızı ve e-posta adresinizi güncelleyin.",
       "fullName": "Ad Soyad",
@@ -2044,7 +2044,7 @@ const translations = {
       "signOut": "Çıkış yap",
       "signOutDesc": "Hesabınıza erişmek için tekrar giriş yapmanız gerekecek.",
       "signOutButton": "Çıkış Yap",
-      "footerTagline": "Varlikent · İstanbul Lüks Gayrimenkul ·",
+      "footerTagline": "Varlı Kent · İstanbul ·",
       "backToHome": "Ana Sayfaya Dön",
       "toastImageTooLarge": "Görsel 5 MB'den küçük olmalıdır",
       "toastAvatarUpdated": "Profil fotoğrafı güncellendi",
@@ -2082,7 +2082,7 @@ const translations = {
       video: 'Video',
     },
     aiChatHistory: {
-      title: 'Yapay Zeka Sohbet Geçmişim', description: 'VarliKent yapay zeka asistanıyla yaptığınız görüşmeler. Danışmanla yapılan mesajlaşmalar buraya dahil değildir.',
+      title: 'Yapay Zeka Sohbet Geçmişim', description: 'Varlı Kent yapay zeka asistanıyla yaptığınız görüşmeler. Danışmanla yapılan mesajlaşmalar buraya dahil değildir.',
       loading: 'Sohbet geçmişiniz yükleniyor…', empty: 'Henüz yapay zeka sohbet geçmişi yok.', error: 'Sohbet geçmişiniz yüklenemedi.',
       open: 'Aç', deleteOne: 'Sil', clearAll: 'Tüm Yapay Zeka Sohbetlerini Temizle',
       messages: 'mesaj', deleting: 'Siliniyor…', clearing: 'Temizleniyor…',
@@ -2095,7 +2095,7 @@ const translations = {
       deleteFailed: 'Silinemedi — lütfen tekrar deneyin.',
     },
     partners: {
-      label: 'Referans firmalarımız',
+      label: 'Çalıştığımız Firmalar',
     },
     nav: {
       home: 'Ana Sayfa', properties: 'Mülkler', team: 'Ekibimiz',
@@ -2129,13 +2129,13 @@ const translations = {
     services: {
       label: 'Hizmetlerimiz',
       heading: 'Nereden başlayalım?',
-      subheading: "Hizmetleri inceleyebilir veya doğrudan teklif isteyebilirsiniz.",
+      subheading: "Beylikdüzü ve Büyükçekmece’deki projeniz için bir hizmet seçin. Örnek çalışmaları inceleyin veya doğrudan teklif isteyin.",
       items: {
-        realestate: { label: 'Gayrimenkul', desc: 'Satılık ve kiralık ilanlar, satış ve kiralama danışmanlığı.' },
-        architecture: { label: 'Mimarlık', desc: 'Arsa incelemesi, kat planı, cephe tasarımı ve ruhsat projesi.' },
-        construction: { label: 'İnşaat', desc: 'Kaba yapıdan ince işlere kadar şantiye takibi ve anahtar teslim uygulama.' },
-        renovation: { label: 'Tadilat ve Renovasyon', desc: 'Mutfak ve banyo yenileme, komple ev ve iş yeri tadilatı.' },
-        interior: { label: 'İç Mimarlık', desc: 'Yerleşim planı, malzeme seçimi ve üç boyutlu görselleştirme.' },
+        realestate: { label: 'Gayrimenkul', desc: 'Satılık ve kiralık ilanları inceleyin veya mülkünüz için bir danışmanla görüşün.' },
+        architecture: { label: 'Mimarlık', desc: 'Arsanızın imar koşullarını inceleyelim, kat planını ve ruhsat projesini hazırlayalım.' },
+        construction: { label: 'İnşaat', desc: 'Temelden ince işlere kadar binanızın yapımını ve şantiye takibini üstlenelim.' },
+        renovation: { label: 'Tadilat ve Renovasyon', desc: 'Mutfak ve banyo yenilemeden komple tadilata kadar malzeme ve işçiliği ayrı ayrı planlayalım.' },
+        interior: { label: 'İç Mimarlık', desc: 'Evinizin veya iş yerinizin yeni düzenini uygulama öncesinde 3D olarak inceleyin.' },
       },
       learnMore: 'İncele',
       explore: 'Projeyi incele',
@@ -2171,13 +2171,13 @@ const translations = {
   googleLoginFailed: "Google girişi başarısız",
   continueWithGoogle: "Google ile devam et",
   oauthComingSoon: "{provider} girişi yakında gelecek. OAuth bilgilerini .env dosyasında ayarlayın.",
-  joinTitle: "VarliKent’e Katılın",
-  joinText: "Favorilerinizi kaydetmek, mülk bildirimleri almak ve danışmanlarımızla iletişime geçmek için hesap oluşturun.",
+  joinTitle: "Varlı Kent’e katılın",
+  joinText: "İlanları favorilerinize eklemek ve ekibimizle görüşmek için hesap oluşturun.",
   passwordMinPlaceholder: "En az 6 karakter",
   passwordsDoNotMatch: "Şifreler eşleşmiyor",
   passwordTooShort: "Şifre en az 6 karakter olmalıdır",
-  accountCreated: "Hesap oluşturuldu! VarliKent’e hoş geldiniz.",
-  brandSubtitle: "Favori mülklerinizi bulun ve kaydedin. Seçkin ilanlara özel erişim kazanın.",
+  accountCreated: "Hesap oluşturuldu! Varlı Kent’e hoş geldiniz.",
+  brandSubtitle: "Beğendiğiniz ilanları kaydedin, projenizi ekibimizle görüşün.",
   invalidCredentials: "E-posta veya şifre hatalı.",
   checkDetails: "Lütfen girdiğiniz bilgileri kontrol edip tekrar deneyin.",
   accountUnavailable: "Bu hesap için giriş yapılamıyor. Yardıma ihtiyacınız varsa lütfen bizimle iletişime geçin.",
@@ -2187,7 +2187,7 @@ const translations = {
   registrationFailed: "Hesabınız oluşturulamadı. Lütfen tekrar deneyin.",
 },
 forgotPasswordPage: {
-  heroTitle: 'İstanbul Lüks Gayrimenkul',
+  heroTitle: 'Varlı Kent hesabınız',
   heroSubtitle: 'Hesabınıza tekrar erişebilmeniz için e-posta adresinize bir şifre sıfırlama bağlantısı göndereceğiz.',
 
   backToSignIn: 'Giriş Yapmaya Dön',
@@ -2235,8 +2235,8 @@ resetPasswordPage: {
     about: {
       label: "Biz kimiz?",
       heading: "Ekibimiz",
-      body1: "Mimarımız, iç mimarımız, inşaat teknikerimiz, gayrimenkul danışmanımız ve tadilat ekibimizle Beylikdüzü ve Büyükçekmece’de hizmetinizdeyiz.",
-      body2: "İster mutfağınızı yenileyin ister arsanıza bina yaptırın. İlk çizimden son kontrole kadar işin kapsamını, bütçesini ve takvimini birlikte takip ediyoruz.",
+      body1: "Beylikdüzü ve Büyükçekmece’deki projeleriniz için Gürpınar’daki ofisimizde buluşabiliriz.",
+      body2: "Mimarımız ve iç mimarımızla planı hazırlıyor, tadilat ve inşaat ekibimizle sahada uyguluyoruz. Satış ve kiralamada da gayrimenkul danışmanlarımız yanınızda.",
       stat1value: '10+', stat1label: 'Yıllık Mükemmellik',
       stat2value: '500+', stat2label: 'Tamamlanan Proje',
       stat3value: '5', stat3label: 'Tek Çatı Altında Hizmet',
@@ -2315,7 +2315,7 @@ resetPasswordPage: {
       heading: "İlk görüşmeden teslime",
       subheading: 'Her iş için kapsamı ve teslim adımlarını birlikte belirliyoruz.',
       steps: [
-        { num: '01', title: "İhtiyaçlarınız", desc: "Ne yapmak istediğinizi, bütçenizi ve hedeflediğiniz tarihi konuşuyoruz." },
+        { num: '01', title: "İhtiyaçlarınız", desc: "İhtiyaçlarınızı, bütçenizi ve hedeflediğiniz teslim tarihini konuşuyoruz." },
         { num: '02', title: 'Keşif', desc: "Yerinde ölçü alıyor, mevcut durumu ve teknik ihtiyaçları belirliyoruz." },
         { num: '03', title: 'Tasarım ve teklif', desc: "Planı, iş kalemlerini, maliyetleri ve takvimi onayınıza sunuyoruz." },
         { num: '04', title: 'Uygulama', desc: "Ekipleri koordine ediyor, her aşamada ilerlemeyi sizinle paylaşıyoruz." },
@@ -2375,7 +2375,7 @@ resetPasswordPage: {
     architecturePage: {
       label: "Varlı Kent · Beylikdüzü",
       h1: 'Mimarlık',
-      subtitle: "Beylikdüzü ve Büyükçekmece’de arsanızı inceliyor, ilk yerleşim planından ruhsat projesine kadar çizimleri hazırlıyoruz.",
+      subtitle: "Mimarımızın yaklaşık 30 yıllık deneyimiyle Beylikdüzü ve Büyükçekmece’de arsanıza uygun kat planı, cephe tasarımı ve ruhsat projesi hazırlıyoruz.",
       ctaPrimary: "Teklif İste",
       ctaSecondary: "Projeleri İncele",
       scroll: 'Kaydır',
@@ -2383,7 +2383,7 @@ resetPasswordPage: {
       modelHeading: 'Mimari Model Vitrini',
       modelDesc: 'Tam ölçekli bir tasarım konseptini gerçek detayda keşfedin — döndürün, yakınlaştırın ve her cepheyi inceleyin.',
       modelBtn: 'Mimari Modeli Görüntüle',
-      showroomLabel: 'Çalışmalarımız',
+      showroomLabel: 'Ekibimizin portföyünden',
       showroomHeading: "Mimari projeler",
       servicesLabel: "Proje kapsamı",
       servicesHeading: "Arsa incelemesinden ruhsat projesine",
@@ -2409,7 +2409,7 @@ resetPasswordPage: {
     renovationPage: {
       label: "Varlı Kent · Tadilat",
       h1: 'Tadilat ve Renovasyon',
-      subtitle: "Gürpınar’daki ekibimizle Beylikdüzü ve Büyükçekmece’de mutfak ve banyo yenilemeden anahtar teslim tadilata kadar her işi kalem kalem planlıyoruz.",
+      subtitle: "Beylikdüzü ve Büyükçekmece’de mutfak, banyo, daire ve iş yerlerini yeniliyoruz. Keşiften sonra malzemeyi, işçiliği ve takvimi kalem kalem sunuyoruz.",
       ctaPrimary: "Teklif İste",
       ctaSecondary: "Malzemeleri Dene",
       transformLabel: "Örnek uygulama",
@@ -2447,7 +2447,7 @@ resetPasswordPage: {
     interiorPage: {
       label: "Varlı Kent / İç Mimarlık",
       h1: "İç Mimarlık",
-      subtitle: "Gürpınar’daki iç mimarımızla mobilya yerleşimini, malzemeleri ve aydınlatmayı uygulamadan önce 3D görsellerde karşılaştırın.",
+      subtitle: "Beylikdüzü ve Büyükçekmece’de evinizi, ofisinizi veya mağazanızı tasarlıyoruz. Uygulamadan önce mobilya yerleşimini ve malzemeleri 3D görsellerde karşılaştırın.",
       ctaPrimary: "Teklif İste",
       ctaSecondary: "Tarzları İncele",
       modelLabel: 'İmza Oturma Odası',
@@ -2506,7 +2506,7 @@ resetPasswordPage: {
     constructionPage: {
       label: "Varlı Kent · Beylikdüzü",
       h1: 'İnşaat',
-      subtitle: "Beylikdüzü ve Büyükçekmece’de arsanızı inceliyor, temel hazırlığından ince işlere kadar yapım aşamalarını planlıyor ve şantiyeyi takip ediyoruz.",
+      subtitle: "Beylikdüzü ve Büyükçekmece’de temelden ince işlere kadar inşaatı üstleniyor, şantiyedeki ilerlemeyi sizinle adım adım paylaşıyoruz.",
       ctaPrimary: 'Teklif İste',
       ctaSecondary: "Yapım Aşamaları",
       scroll: 'Kaydır',
@@ -2725,7 +2725,7 @@ resetPasswordPage: {
       notFound: "Mülk bulunamadı",
       backToListings: "İlanlara Dön",
       aboutTitle: "Bu Mülk Hakkında",
-      defaultDescription: "Varlikent ekibi tarafından yönetilen, İstanbul’da seçkin bir mülk.",
+      defaultDescription: "İlan hakkında bilgi almak veya randevu oluşturmak için Varlı Kent ekibiyle görüşün.",
       save: "Kaydet",
       saved: "Kaydedildi",
       price: "Fiyat",
@@ -2758,7 +2758,7 @@ resetPasswordPage: {
       sections: [
         {
           heading: '1. Giriş',
-          body: 'Varlikent ("biz", "bize", "bizim") bu web sitesini ve site üzerinden sunulan hizmetleri işletir; bunlar arasında mülk ilanları, yapay zeka sohbet asistanımız ve talepleri acentelerimize ve iş ortaklarımıza yönlendirme bulunur. Bu Gizlilik Politikası, hangi bilgileri topladığımızı, neden topladığımızı, bunları nasıl kullanıp koruduğumuzu ve sahip olduğunuz seçenekleri açıklar. Bu siteyi kullanarak burada açıklanan uygulamaları kabul edersiniz.',
+          body: 'Varlı Kent ("biz", "bize", "bizim") bu web sitesini ve site üzerinden sunulan hizmetleri işletir; bunlar arasında mülk ilanları, yapay zeka sohbet asistanımız ve talepleri acentelerimize ve iş ortaklarımıza yönlendirme bulunur. Bu Gizlilik Politikası, hangi bilgileri topladığımızı, neden topladığımızı, bunları nasıl kullanıp koruduğumuzu ve sahip olduğunuz seçenekleri açıklar. Bu siteyi kullanarak burada açıklanan uygulamaları kabul edersiniz.',
         },
         {
           heading: '2. Topladığımız Bilgiler',
@@ -2810,7 +2810,7 @@ resetPasswordPage: {
     contactPage: {
       label: 'İletişime Geçin',
       heading: "Varlı Kent’e ulaşın",
-      subtitle: "Projenizin konumunu ve aklınızdaki işi yazın veya Gürpınar’daki ofisimizi arayın.",
+      subtitle: "Beylikdüzü ve Büyükçekmece’deki projeniz için mahallenizi, yaklaşık alanı ve ihtiyacınızı yazın. Dilerseniz Gürpınar ofisimizi arayın.",
       officeLocation: 'Ofis Konumu',
       phoneLabel: 'Telefon',
       emailLabel: 'E-posta',
@@ -2890,7 +2890,7 @@ resetPasswordPage: {
             services: 'Beş Hizmet. Tek Şirket.',
             about: 'İstanbul’un Kapsamlı Gayrimenkul Şirketi',
             browse: 'Satılık veya Kiralık',
-            trust: 'Neden VarliKent',
+            trust: 'Neden Varlı Kent',
             process: 'Vizyondan Teslimata',
             featured: 'Öne Çıkan Mülkler',
             projects: 'Seçkin Projeler',
@@ -3578,10 +3578,10 @@ resetPasswordPage: {
       },
     },
     chatbot: {
-      toggleButton: "VarliKent'e Sor",
+      toggleButton: "Varlı Kent’e Sor",
       header: {
         advisor: 'Yapay Zeka Danışmanı',
-        assistantName: 'VarliKent Asistanı',
+        assistantName: 'Varlı Kent Asistanı',
         propertyFinder: 'Mülk Bulucu',
         conversationsTitle: 'Konuşmalar',
       },
@@ -3635,7 +3635,7 @@ resetPasswordPage: {
       pages: {
         default: {
           welcome:
-            "VarliKent'e hoş geldiniz. Bütçenizi, bölgenizi ve satın almak mı yoksa kiralamak mı istediğinizi söyleyin — size doğru mülkü bulmakta yardımcı olayım.",
+            "Varlı Kent’e hoş geldiniz. Satılık mı, kiralık mı arıyorsunuz? Bölgeyi ve bütçenizi paylaşırsanız uygun ilanlara birlikte bakabiliriz.",
           placeholder: 'Mülkler hakkında soru sorun...',
           quickQuestions: [
             'Okullara yakın aile evi bul',
@@ -3646,7 +3646,7 @@ resetPasswordPage: {
         },
         sale: {
           welcome:
-            "VarliKent'e hoş geldiniz. Satın almak istediğiniz mülkün türünü, bölgeyi, bütçenizi, yatak odası sayısını ve olmazsa olmaz özellikleri belirtin.",
+            "Varlı Kent’e hoş geldiniz. Satın almak istediğiniz mülkün türünü, bölgeyi, bütçenizi, yatak odası sayısını ve olmazsa olmaz özellikleri belirtin.",
           placeholder: 'Satılık mülkler hakkında soru sorun...',
           quickQuestions: [
             'Satılık daireleri göster',
@@ -3657,7 +3657,7 @@ resetPasswordPage: {
         },
         rent: {
           welcome:
-            "VarliKent'e hoş geldiniz. İhtiyacınız olan kiralık mülkün türünü, bölgeyi, yatak odası sayısını, bütçenizi ve olmazsa olmaz özellikleri belirtin.",
+            "Varlı Kent’e hoş geldiniz. İhtiyacınız olan kiralık mülkün türünü, bölgeyi, yatak odası sayısını, bütçenizi ve olmazsa olmaz özellikleri belirtin.",
           placeholder: 'Kiralık mülkler hakkında soru sorun...',
           quickQuestions: [
             'Kiralık daireleri göster',
@@ -3668,7 +3668,7 @@ resetPasswordPage: {
         },
         propertyDetail: {
           welcome:
-            "VarliKent'e hoş geldiniz. Bu mülk hakkında soru sorabilir ya da aradığınız benzer mülkü anlatabilirsiniz.",
+            "Varlı Kent’e hoş geldiniz. Bu mülk hakkında soru sorabilir ya da aradığınız benzer mülkü anlatabilirsiniz.",
           placeholder: 'Bu mülk hakkında soru sorun...',
           quickQuestions: [
             'Benzer mülkleri göster',
@@ -3679,7 +3679,7 @@ resetPasswordPage: {
         },
         architecture: {
           welcome:
-            "VarliKent'e hoş geldiniz. Mimarlık hizmetlerimiz hakkında soru sorabilir ya da aklınızdaki projeyi anlatabilirsiniz.",
+            "Varlı Kent’e hoş geldiniz. Mimarlık hizmetlerimiz hakkında soru sorabilir ya da aklınızdaki projeyi anlatabilirsiniz.",
           placeholder: 'Mimarlık hizmetleri hakkında soru sorun...',
           quickQuestions: [
             'Mimarlık hizmeti olarak neler sunuyorsunuz?',
@@ -3690,7 +3690,7 @@ resetPasswordPage: {
         },
         construction: {
           welcome:
-            "VarliKent'e hoş geldiniz. İnşaat hizmetlerimiz hakkında soru sorabilir ya da inşa etmek istediğiniz projeyi anlatabilirsiniz.",
+            "Varlı Kent’e hoş geldiniz. İnşaat hizmetlerimiz hakkında soru sorabilir ya da inşa etmek istediğiniz projeyi anlatabilirsiniz.",
           placeholder: 'İnşaat hizmetleri hakkında soru sorun...',
           quickQuestions: [
             'Hangi inşaat hizmetlerini sunuyorsunuz?',
@@ -3701,7 +3701,7 @@ resetPasswordPage: {
         },
         renovation: {
           welcome:
-            "VarliKent'e hoş geldiniz. Tadilat hizmetlerimiz hakkında soru sorabilir ya da yenilemek istediğiniz alanı anlatabilirsiniz.",
+            "Varlı Kent’e hoş geldiniz. Tadilat hizmetlerimiz hakkında soru sorabilir ya da yenilemek istediğiniz alanı anlatabilirsiniz.",
           placeholder: 'Tadilat hizmetleri hakkında soru sorun...',
           quickQuestions: [
             'Hangi tadilat hizmetlerini sunuyorsunuz?',
@@ -3712,7 +3712,7 @@ resetPasswordPage: {
         },
         interiorDesign: {
           welcome:
-            "VarliKent'e hoş geldiniz. İç mimarlık hizmetlerimiz hakkında soru sorabilir ya da tasarlamak istediğiniz alanı anlatabilirsiniz.",
+            "Varlı Kent’e hoş geldiniz. İç mimarlık hizmetlerimiz hakkında soru sorabilir ya da tasarlamak istediğiniz alanı anlatabilirsiniz.",
           placeholder: 'İç mimarlık hizmetleri hakkında soru sorun...',
           quickQuestions: [
             'Hangi iç mimarlık hizmetlerini sunuyorsunuz?',
@@ -3723,7 +3723,7 @@ resetPasswordPage: {
         },
         contact: {
           welcome:
-            "VarliKent'e hoş geldiniz. Bana istediğinizi sorabilir ya da ekibimizle bağlantı kurmanıza nasıl yardımcı olabileceğimi söyleyebilirsiniz.",
+            "Varlı Kent’e hoş geldiniz. Projenizi veya aradığınız gayrimenkulü anlatın, sizi ilgili ekibe yönlendireyim.",
           placeholder: 'Bir soru sorun...',
           quickQuestions: [
             'Ekibinizle nasıl iletişime geçebilirim?',
@@ -3735,19 +3735,19 @@ resetPasswordPage: {
       },
     },
     seo: {
-      home: "Beylikdüzü’nde Mimarlık, İç Mimarlık, Tadilat ve İnşaat",
-      properties: "Beylikdüzü ve Büyükçekmece’de Satılık ve Kiralık İlanlar",
+      home: "Mimarlık, Tadilat ve İnşaat – Beylikdüzü, Büyükçekmece",
+      properties: "Satılık ve Kiralık Emlak – Beylikdüzü ve Büyükçekmece",
       propertyDetails: "Mülk Detayları",
       propertyTitle: "{title} — {district}, İstanbul",
-      about: "Hakkımızda · İstanbul · Beylikdüzü",
+      about: "Hakkımızda – Beylikdüzü Mimarlık ve İnşaat Ofisi",
       team: "Mimarlık, İnşaat ve Gayrimenkul Ekibimiz",
-      contact: "İletişim ve Teklif · İstanbul · Beylikdüzü",
+      contact: "İletişim ve Teklif Talebi · İstanbul · Beylikdüzü",
       privacy: "Gizlilik Politikası",
-      architecture: "Beylikdüzü’nde Mimarlık ve Ruhsat Projeleri",
-      construction: "Bina İnşaatı ve Şantiye Takibi",
-      renovation: "Beylikdüzü’nde Tadilat ve Renovasyon",
-      interior: "İç Mimarlık ve 3D Tasarım · Beylikdüzü",
-      siteTitle: "Varlı Kent — İstanbul’da Mimarlık, İnşaat ve Gayrimenkul",
+      architecture: "Mimarlık Ofisi – Beylikdüzü ve Büyükçekmece",
+      construction: "Bina İnşaatı ve Şantiye Takibi – Beylikdüzü, Büyükçekmece",
+      renovation: "Anahtar Teslim Tadilat – Beylikdüzü ve Büyükçekmece",
+      interior: "İç Mimarlık ve 3D Tasarım – Beylikdüzü, Büyükçekmece",
+      siteTitle: "Mimarlık, Tadilat ve İnşaat – Beylikdüzü, Büyükçekmece | Varlı Kent",
     },
     enums: {
       propertyType: {
@@ -3782,18 +3782,18 @@ resetPasswordPage: {
     },
     seoDescriptions: {
       site: "Varlı Kent, İstanbul’un Beylikdüzü ve Büyükçekmece ilçelerinde mimarlık, iç mimarlık, tadilat, inşaat ve gayrimenkul danışmanlığı sunuyor.",
-      home: "Beylikdüzü ve Büyükçekmece’de mimarlık, iç mimarlık, tadilat, inşaat ve gayrimenkul hizmetleri sunuyoruz. Projelerimizi inceleyin ve teklif isteyin.",
-      properties: "Satılık ve kiralık konut, iş yeri ve arsaları fiyat ve metrekareye göre filtreleyin. Beylikdüzü ve Büyükçekmece’deki ilanları haritada karşılaştırın.",
+      home: "Beylikdüzü ve Büyükçekmece’de mimarlık, iç mimarlık, anahtar teslim tadilat, inşaat ve gayrimenkul danışmanlığı. Projelerimizi inceleyin, teklif alın.",
+      properties: "Beylikdüzü ve Büyükçekmece’de satılık ve kiralık daire, iş yeri ve arsa ilanlarına bakın. Mülkünüzü satmak veya kiraya vermek için danışmanımızla görüşün.",
       propertyDetails: "İlan bilgilerini ve fotoğrafları inceleyin, sorularınızı Varlı Kent’e iletin.",
       propertySummary: "{listing}: {title} — {district}, İstanbul. {beds} yatak odası, {baths} banyo, {sqm} m².",
-      about: "Varlı Kent’i ve İstanbul’daki çalışma biçimimizi tanıyın. Tasarım, uygulama ve gayrimenkul ekibimizin bir projede nasıl birlikte çalıştığını öğrenin.",
-      team: "Projenizin çiziminden şantiye takibine, tadilattan satış ve kiralamaya kadar farklı aşamalarda birlikte çalışacağınız ekiple tanışın.",
-      contact: "Gürpınar’daki ofisimizin adresine ve çalışma saatlerine bakın. Proje ve gayrimenkul talepleriniz için telefon, WhatsApp veya form üzerinden bize ulaşın.",
+      about: "Beylikdüzü ve Büyükçekmece’de ekibimiz mimari proje, iç mekân tasarımı ve uygulamayı nasıl yürütüyor? İlk görüşmeden teslim gününe kadar süreci inceleyin.",
+      team: "Beylikdüzü ve Büyükçekmece’deki projeleriniz için mimarımız, iç mimarımız, inşaat teknikerimiz, tadilat ekibimiz ve gayrimenkul danışmanlarımızla tanışın.",
+      contact: "Beylikdüzü ve Büyükçekmece’deki projeniz için Gürpınar ofisimizi arayın veya WhatsApp’tan yazın. Mahallenizi ve yaklaşık metrekareyi paylaşarak teklif isteyin.",
       privacy: "Varlı Kent’in iletişim formları, üyelik ve gayrimenkul hizmetleri kapsamında hangi kişisel verileri işlediğini ve bunları nasıl kullandığını öğrenin.",
-      architecture: "Arsanızda nasıl bir bina yapılabilir? Beylikdüzü veya Büyükçekmece’deki parselinizi paylaşın, imar koşullarını ve yerleşim seçeneklerini birlikte inceleyelim.",
-      construction: "Beylikdüzü ve Büyükçekmece’de bina inşaatı için temel, taşıyıcı sistem, çatı ve ince iş aşamalarını inceleyin. Şantiye takibi ve uygulama için teklif alın.",
-      renovation: "Mutfağınız veya banyonuz için malzemeleri karşılaştırın. Beylikdüzü ve Büyükçekmece’de ev ve iş yeri tadilatı için teklif isteyin.",
-      interior: "Evinizin, mağazanızın veya ofisinizin yeni düzenini 3D görsellerle inceleyin. Gürpınar’daki iç mimarlık ekibimizle malzeme ve renk seçeneklerini görüşün.",
+      architecture: "Beylikdüzü ve Büyükçekmece’de arsanıza uygun kat planı, cephe tasarımı ve ruhsat projesi hazırlıyoruz. Ada ve parsel bilgilerinizi mimarımızla paylaşın.",
+      construction: "Beylikdüzü ve Büyükçekmece’de temel, kaba inşaat ve ince işlerin uygulamasını üstleniyoruz. Projeniz için iş takvimi ve maliyet teklifi isteyin.",
+      renovation: "Beylikdüzü ve Büyükçekmece’de mutfak, banyo, daire ve iş yeri tadilatı. Yenilemek istediğiniz alanı tarif edin, malzeme ve işçilik için ayrıntılı teklif alın.",
+      interior: "Beylikdüzü ve Büyükçekmece’de ev, ofis ve mağaza tasarımı. Mobilya yerleşimini, renkleri ve malzemeleri uygulama öncesinde 3D görsellerle karşılaştırın.",
     },
     price: {
       onRequest: "Fiyat sorunuz",
@@ -3827,7 +3827,7 @@ resetPasswordPage: {
     },
     themes: {
       default: {
-        label: "VarliKent İmzası",
+        label: "Varlı Kent İmzası",
         description: "Koyu antrasit ve orman yeşili — özgün tasarım",
       },
       forest: {
@@ -3889,7 +3889,7 @@ resetPasswordPage: {
     browseSection: "شراء أو استئجار",
     statsSection: "الإحصائيات",
     testimonialsSection: "آراء العملاء",
-    partnersSection: "الشركات الشريكة",
+    partnersSection: "شركات نعمل معها",
     ctaSection: "دعوة إلى اتخاذ إجراء",
     mainNavigation: "التنقل الرئيسي",
     homeLink: "الصفحة الرئيسية لفارلي كنت",
@@ -3910,7 +3910,7 @@ resetPasswordPage: {
       backToHome: 'العودة إلى الرئيسية',
     },
     footer: {
-      description: 'شركة فارلي كنت العقارية الشاملة في إسطنبول — الهندسة المعمارية والبناء والتجديد والتصميم الداخلي والعقارات، كل ذلك تحت سقف واحد.',
+      description: 'يقدم فريق فارلي كنت خدمات العمارة والتصميم الداخلي والتجديد والبناء والاستشارات العقارية في بيليك دوزو وبويوك تشكمجه بإسطنبول.',
       contact: 'اتصل بنا',
       company: 'الشركة',
       browse: 'استعرض',
@@ -3985,7 +3985,7 @@ resetPasswordPage: {
       "signOut": "تسجيل الخروج",
       "signOutDesc": "ستحتاج إلى تسجيل الدخول مجددًا للوصول إلى حسابك.",
       "signOutButton": "تسجيل الخروج",
-      "footerTagline": "فارليكنت · عقارات فاخرة في إسطنبول ·",
+      "footerTagline": "Varlı Kent · إسطنبول ·",
       "backToHome": "العودة إلى الرئيسية",
       "toastImageTooLarge": "يجب أن يكون حجم الصورة أقل من 5 ميغابايت",
       "toastAvatarUpdated": "تم تحديث صورة الملف الشخصي",
@@ -4036,7 +4036,7 @@ resetPasswordPage: {
       deleteFailed: 'تعذّر الحذف — يرجى المحاولة مرة أخرى.',
     },
     partners: {
-      label: 'موثوق به من كبرى الشركات',
+      label: 'شركات نعمل معها',
     },
     nav: {
       home: 'الرئيسية', properties: 'العقارات', team: 'فريقنا',
@@ -4113,12 +4113,12 @@ resetPasswordPage: {
   continueWithGoogle: "المتابعة باستخدام Google",
   oauthComingSoon: "تسجيل الدخول عبر {provider} قريباً. قم بإعداد بيانات OAuth في ملف .env.",
   joinTitle: "انضم إلى فارلي كنت",
-  joinText: "أنشئ حساباً لحفظ المفضلة، والحصول على تنبيهات العقارات، والتواصل مع مستشارينا.",
+  joinText: "أنشئ حسابًا لحفظ الإعلانات والتواصل مع فريقنا.",
   passwordMinPlaceholder: "6 أحرف على الأقل",
   passwordsDoNotMatch: "كلمتا المرور غير متطابقتين",
   passwordTooShort: "يجب أن تكون كلمة المرور 6 أحرف على الأقل",
   accountCreated: "تم إنشاء الحساب! مرحباً بك في فارلي كنت.",
-  brandSubtitle: "اعثر على عقاراتك المفضلة واحفظها. واحصل على وصول حصري إلى أرقى العقارات.",
+  brandSubtitle: "احفظ الإعلانات التي تعجبك وناقش مشروعك معنا.",
   invalidCredentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
   checkDetails: "يرجى التحقق من البيانات التي أدخلتها والمحاولة مرة أخرى.",
   accountUnavailable: "تسجيل الدخول غير متاح لهذا الحساب. يرجى التواصل معنا إذا احتجت إلى مساعدة.",
@@ -4138,7 +4138,7 @@ resetPasswordPage: {
       cta: 'قصتنا',
     },
     forgotPasswordPage: {
-  heroTitle: 'عقارات فاخرة في إسطنبول',
+  heroTitle: 'حسابك لدى فارلي كنت',
   heroSubtitle: 'سنرسل رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني لتتمكن من الدخول مرة أخرى.',
 
   backToSignIn: 'العودة إلى تسجيل الدخول',
@@ -4316,7 +4316,7 @@ resetPasswordPage: {
     architecturePage: {
       label: "Varlı Kent · بيليك دوزو",
       h1: 'العمارة',
-      subtitle: "ندرس إمكانات البناء على أرضك ونعدّ الرسومات من المخطط الأولي حتى تقديم طلب الترخيص.",
+      subtitle: "بخبرة مهندسنا المعماري التي تقارب 30 عامًا، نعدّ المخططات المعمارية في بيليك دوزو وبويوك تشكمجه، من الرسم الأولي حتى مخططات طلب الترخيص.",
       ctaPrimary: "اطلب عرض سعر",
       ctaSecondary: "شاهد المشاريع",
       scroll: 'مرر للأسفل',
@@ -4325,7 +4325,7 @@ resetPasswordPage: {
       modelDesc: 'استكشف مفهوم تصميم كامل، مُقدَّم بتفاصيل حقيقية — دوّر، كبّر، وادرس كل ارتفاع.',
       modelBtn: 'عرض النموذج المعماري',
       statsLabel: '',
-      showroomLabel: 'أعمالنا',
+      showroomLabel: 'من أعمال فريقنا',
       showroomHeading: "مشاريع معمارية",
       servicesLabel: 'نطاق المشروع',
       servicesHeading: 'من دراسة الأرض إلى مخططات الترخيص',
@@ -5830,7 +5830,7 @@ resetPasswordPage: {
     browseSection: "Kaufen oder Mieten",
     statsSection: "Statistiken",
     testimonialsSection: "Kundenstimmen",
-    partnersSection: "Partnerunternehmen",
+    partnersSection: "Unternehmen, mit denen wir arbeiten",
     ctaSection: "Handlungsaufforderung",
     mainNavigation: "Hauptnavigation",
     homeLink: "VarliKent Startseite",
@@ -5963,12 +5963,12 @@ resetPasswordPage: {
     continueWithGoogle: "Weiter mit Google",
     oauthComingSoon: "Anmeldung mit {provider} folgt in Kürze. Konfigurieren Sie die OAuth-Zugangsdaten in .env.",
     joinTitle: "Werden Sie Teil von Varlikent",
-    joinText: "Erstellen Sie ein Konto, um Favoriten zu speichern, Immobilien-Benachrichtigungen zu erhalten und mit unseren Maklern in Kontakt zu treten.",
+    joinText: "Erstellen Sie ein Konto, um Angebote zu speichern und unser Team zu kontaktieren.",
     passwordMinPlaceholder: "Mind. 6 Zeichen",
     passwordsDoNotMatch: "Die Passwörter stimmen nicht überein",
     passwordTooShort: "Das Passwort muss mindestens 6 Zeichen lang sein",
     accountCreated: "Konto erstellt! Willkommen bei Varlikent.",
-    brandSubtitle: "Finden und speichern Sie Ihre Lieblingsimmobilien. Erhalten Sie exklusiven Zugang zu Premium-Angeboten.",
+    brandSubtitle: "Speichern Sie Ihre Favoriten und besprechen Sie Ihr Projekt mit uns.",
     invalidCredentials: "E-Mail-Adresse oder Passwort ist falsch.",
     checkDetails: "Bitte überprüfen Sie Ihre Angaben und versuchen Sie es erneut.",
     accountUnavailable: "Die Anmeldung ist für dieses Konto nicht verfügbar. Bitte kontaktieren Sie uns, wenn Sie Hilfe benötigen.",
@@ -5978,7 +5978,7 @@ resetPasswordPage: {
     registrationFailed: "Ihr Konto konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
   },
   forgotPasswordPage: {
-  heroTitle: 'Luxusimmobilien in Istanbul',
+  heroTitle: 'Passwort für Varlı Kent zurücksetzen',
   heroSubtitle: 'Wir senden Ihnen einen Link zum Zurücksetzen per E-Mail, damit Sie sich wieder anmelden können.',
 
   backToSignIn: 'Zurück zur Anmeldung',
@@ -6079,7 +6079,7 @@ resetPasswordPage: {
       deleteConfirmPlaceholder: '"DELETE" eingeben zur Bestätigung',
       cancel: 'Abbrechen',
       permanentlyDelete: 'Endgültig löschen',
-      footerTagline: 'Varlikent · Luxusimmobilien in Istanbul ·',
+      footerTagline: 'Varlı Kent · Istanbul ·',
       backToHome: 'Zurück zur Startseite',
       toastImageTooLarge: 'Das Bild darf nicht größer als 5 MB sein',
       toastAvatarUpdated: 'Profilbild aktualisiert',
@@ -6206,7 +6206,7 @@ resetPasswordPage: {
       districts: 'Abgedeckte Bezirke',
     },
     partners: {
-      label: 'Vertraut von führenden Unternehmen',
+      label: 'Unternehmen, mit denen wir arbeiten',
     },
     testimonials: {
       label: 'Kundenstimmen',
@@ -6237,7 +6237,7 @@ resetPasswordPage: {
     architecturePage: {
       label: "Varlı Kent · Beylikdüzü",
       h1: 'Architektur',
-      subtitle: "Wir prüfen die Bebauungsmöglichkeiten und erstellen die Pläne vom ersten Entwurf bis zum Bauantrag.",
+      subtitle: "Unser Architekt bringt rund 30 Jahre Erfahrung in Projekte in Beylikdüzü und Büyükçekmece ein. Wir erstellen alle Pläne von der ersten Skizze bis zum Bauantrag.",
       ctaPrimary: "Angebot anfordern",
       ctaSecondary: 'Projekte ansehen',
       scroll: 'Scrollen',
@@ -6245,7 +6245,7 @@ resetPasswordPage: {
       modelHeading: 'Architekturmodell-Präsentation',
       modelDesc: 'Erleben Sie ein vollständiges Designkonzept in echtem Detail — drehen, zoomen und jede Ansicht studieren.',
       modelBtn: 'Architekturmodell ansehen',
-      showroomLabel: 'Unsere Arbeit',
+      showroomLabel: 'Aus dem Portfolio unseres Teams',
       showroomHeading: "Architekturprojekte",
       servicesLabel: 'Projektumfang',
       servicesHeading: 'Vom Grundstück bis zum Bauantrag',
@@ -7431,7 +7431,7 @@ resetPasswordPage: {
       },
     },
     footer: {
-      description: 'Istanbuls Full-Service-Immobilienunternehmen — Architektur, Bau, Renovierung, Innenarchitektur und Immobilien, alles unter einem Dach.',
+      description: 'Varlı Kent bietet Architektur, Innenarchitektur, Renovierung, Bau und Immobilienberatung in Beylikdüzü und Büyükçekmece in Istanbul.',
       contact: 'Kontakt',
       company: 'Unternehmen',
       browse: 'Durchsuchen',
@@ -7598,7 +7598,7 @@ resetPasswordPage: {
     browseSection: "Купить или арендовать",
     statsSection: "Статистика",
     testimonialsSection: "Отзывы клиентов",
-    partnersSection: "Компании-партнёры",
+    partnersSection: "Компании, с которыми мы работаем",
     ctaSection: "Призыв к действию",
     mainNavigation: "Основная навигация",
     homeLink: "Главная страница VarliKent",
@@ -7731,12 +7731,12 @@ resetPasswordPage: {
     continueWithGoogle: "Продолжить с Google",
     oauthComingSoon: "Вход через {provider} скоро появится. Настройте учётные данные OAuth в .env.",
     joinTitle: "Присоединяйтесь к Varlikent",
-    joinText: "Создайте аккаунт, чтобы сохранять избранное, получать уведомления о недвижимости и связываться с нашими агентами.",
+    joinText: "Создайте аккаунт, чтобы сохранять объявления и общаться с нашей командой.",
     passwordMinPlaceholder: "Минимум 6 символов",
     passwordsDoNotMatch: "Пароли не совпадают",
     passwordTooShort: "Пароль должен содержать не менее 6 символов",
     accountCreated: "Аккаунт создан! Добро пожаловать в Varlikent.",
-    brandSubtitle: "Находите и сохраняйте понравившиеся объекты. Получите эксклюзивный доступ к премиальным предложениям.",
+    brandSubtitle: "Добавляйте объявления в избранное и обсуждайте свой проект с нами.",
     invalidCredentials: "Неверный адрес электронной почты или пароль.",
     checkDetails: "Проверьте введённые данные и попробуйте ещё раз.",
     accountUnavailable: "Вход для этой учётной записи недоступен. Если вам нужна помощь, свяжитесь с нами.",
@@ -7746,7 +7746,7 @@ resetPasswordPage: {
     registrationFailed: "Не удалось создать учётную запись. Попробуйте ещё раз.",
   },
   forgotPasswordPage: {
-  heroTitle: 'Элитная недвижимость Стамбула',
+  heroTitle: 'Восстановление доступа к Varlı Kent',
   heroSubtitle: 'Мы отправим ссылку для восстановления на вашу почту, чтобы вы могли снова войти.',
 
   backToSignIn: 'Назад ко входу',
@@ -7847,7 +7847,7 @@ resetPasswordPage: {
       deleteConfirmPlaceholder: 'Введите «DELETE» для подтверждения',
       cancel: 'Отмена',
       permanentlyDelete: 'Удалить навсегда',
-      footerTagline: 'Varlikent · Элитная недвижимость Стамбула ·',
+      footerTagline: 'Varlı Kent · Стамбул ·',
       backToHome: 'Назад на главную',
       toastImageTooLarge: 'Изображение должно быть меньше 5 МБ',
       toastAvatarUpdated: 'Фото профиля обновлено',
@@ -7974,7 +7974,7 @@ resetPasswordPage: {
       districts: 'Охваченных районов',
     },
     partners: {
-      label: 'Нам доверяют ведущие компании',
+      label: 'Компании, с которыми мы работаем',
     },
     testimonials: {
       label: 'Отзывы клиентов',
@@ -8005,7 +8005,7 @@ resetPasswordPage: {
     architecturePage: {
       label: "Varlı Kent · Бейликдюзю",
       h1: 'Архитектура',
-      subtitle: "Изучаем, что можно построить на участке, и готовим чертежи от первого эскиза до подачи заявки на разрешение на строительство.",
+      subtitle: "У нашего архитектора около 30 лет опыта. Для проектов в Бейликдюзю и Бююкчекмедже мы готовим все чертежи от эскиза до подачи заявления на разрешение на строительство.",
       ctaPrimary: "Запросить смету",
       ctaSecondary: 'Смотреть проекты',
       scroll: 'Прокрутить',
@@ -8013,7 +8013,7 @@ resetPasswordPage: {
       modelHeading: 'Демонстрация архитектурной модели',
       modelDesc: 'Исследуйте полномасштабную концепцию дизайна в реальной детализации — вращайте, увеличивайте и изучайте каждый фасад.',
       modelBtn: 'Смотреть архитектурную модель',
-      showroomLabel: 'Наши работы',
+      showroomLabel: 'Из портфолио нашей команды',
       showroomHeading: "Архитектурные проекты",
       servicesLabel: 'Состав проекта',
       servicesHeading: 'От оценки участка до чертежей для разрешения',
@@ -9199,7 +9199,7 @@ resetPasswordPage: {
       },
     },
     footer: {
-      description: 'Полносервисная компания недвижимости Стамбула — архитектура, строительство, реновация, дизайн интерьера и недвижимость, всё под одной крышей.',
+      description: 'Команда Varlı Kent в Стамбуле занимается архитектурой, дизайном интерьеров, ремонтом, строительством и недвижимостью.',
       contact: 'Контакты',
       company: 'Компания',
       browse: 'Просмотр',
@@ -9366,7 +9366,7 @@ resetPasswordPage: {
     browseSection: "خریدیں یا کرائے پر لیں",
     statsSection: "اعداد و شمار",
     testimonialsSection: "کلائنٹس کی آراء",
-    partnersSection: "شراکت دار کمپنیاں",
+    partnersSection: "وہ کمپنیاں جن کے ساتھ ہم کام کرتے ہیں",
     ctaSection: "عمل کی دعوت",
     mainNavigation: "مرکزی نیویگیشن",
     homeLink: "VarliKent ہوم",
@@ -9499,12 +9499,12 @@ resetPasswordPage: {
     continueWithGoogle: "Google کے ساتھ جاری رکھیں",
     oauthComingSoon: "{provider} لاگ ان جلد آ رہا ہے۔ ‎.env میں OAuth اسناد ترتیب دیں۔",
     joinTitle: "Varlikent میں شامل ہوں",
-    joinText: "پسندیدہ محفوظ کرنے، پراپرٹی الرٹس حاصل کرنے اور ہمارے ایجنٹس سے رابطہ کرنے کے لیے اکاؤنٹ بنائیں۔",
+    joinText: "اشتہارات محفوظ کرنے اور ہماری ٹیم سے رابطے کے لیے اکاؤنٹ بنائیں۔",
     passwordMinPlaceholder: "کم از کم 6 حروف",
     passwordsDoNotMatch: "پاس ورڈ مماثل نہیں ہیں",
     passwordTooShort: "پاس ورڈ کم از کم 6 حروف کا ہونا چاہیے",
     accountCreated: "اکاؤنٹ بن گیا! Varlikent میں خوش آمدید۔",
-    brandSubtitle: "اپنی پسندیدہ پراپرٹیز تلاش کریں اور محفوظ کریں۔ پریمیم لسٹنگز تک خصوصی رسائی حاصل کریں۔",
+    brandSubtitle: "اپنے پسندیدہ اشتہارات محفوظ کریں اور ہم سے اپنے منصوبے پر بات کریں۔",
     invalidCredentials: "ای میل یا پاس ورڈ درست نہیں ہے۔",
     checkDetails: "براہ کرم درج کردہ معلومات چیک کریں اور دوبارہ کوشش کریں۔",
     accountUnavailable: "اس اکاؤنٹ کے لیے سائن ان دستیاب نہیں ہے۔ مدد درکار ہو تو براہ کرم ہم سے رابطہ کریں۔",
@@ -9514,7 +9514,7 @@ resetPasswordPage: {
     registrationFailed: "آپ کا اکاؤنٹ نہیں بن سکا۔ براہ کرم دوبارہ کوشش کریں۔",
   },
   forgotPasswordPage: {
-  heroTitle: 'استنبول کی لگژری جائیداد',
+  heroTitle: 'آپ کا وارلی کینٹ اکاؤنٹ',
   heroSubtitle: 'ہم آپ کے ای میل پر ایک ری سیٹ لنک بھیجیں گے تاکہ آپ دوبارہ لاگ ان ہو سکیں۔',
 
   backToSignIn: 'سائن ان پر واپس',
@@ -9615,7 +9615,7 @@ resetPasswordPage: {
       deleteConfirmPlaceholder: 'تصدیق کے لیے "DELETE" لکھیں',
       cancel: 'منسوخ کریں',
       permanentlyDelete: 'مستقل طور پر حذف کریں',
-      footerTagline: 'ورلی کینٹ · استنبول کی لگژری جائیداد ·',
+      footerTagline: 'Varlı Kent · استنبول ·',
       backToHome: 'ہوم پیج پر واپس',
       toastImageTooLarge: 'تصویر 5 MB سے کم ہونی چاہیے',
       toastAvatarUpdated: 'پروفائل تصویر اپ ڈیٹ ہو گئی',
@@ -9742,7 +9742,7 @@ resetPasswordPage: {
       districts: 'شامل ضلعے',
     },
     partners: {
-      label: 'معروف کمپنیوں کا اعتماد',
+      label: 'وہ کمپنیاں جن کے ساتھ ہم کام کرتے ہیں',
     },
     testimonials: {
       label: 'گاہکوں کی کہانیاں',
@@ -9773,7 +9773,7 @@ resetPasswordPage: {
     architecturePage: {
       label: "Varlı Kent · بیلیک دوزو",
       h1: "فن تعمیر",
-      subtitle: "ہم پلاٹ پر تعمیر کے امکانات دیکھتے ہیں اور ابتدائی خاکے سے لے کر اجازت نامے کی درخواست تک کے نقشے تیار کرتے ہیں۔",
+      subtitle: "ہمارے معمار کو تقریباً 30 سال کا تجربہ ہے۔ ہم بیلیک دوزو اور بیوک چیک میجے میں ابتدائی خاکے سے لے کر تعمیراتی اجازت کی درخواست تک تمام تعمیراتی نقشے تیار کرتے ہیں۔",
       ctaPrimary: "قیمت معلوم کریں",
       ctaSecondary: 'منصوبے دیکھیں',
       scroll: 'سکرول کریں',
@@ -9781,7 +9781,7 @@ resetPasswordPage: {
       modelHeading: 'تعمیراتی ماڈل کی نمائش',
       modelDesc: 'حقیقی تفصیل میں پیش کیے گئے مکمل پیمانے کے ڈیزائن تصور کو دریافت کریں — گھمائیں، زوم کریں، اور ہر پہلو کا مطالعہ کریں۔',
       modelBtn: 'تعمیراتی ماڈل دیکھیں',
-      showroomLabel: 'ہمارا کام',
+      showroomLabel: 'ہماری ٹیم کے منتخب کام',
       showroomHeading: "تعمیراتی نقشے",
       servicesLabel: 'کام کی تفصیل',
       servicesHeading: 'پلاٹ کے جائزے سے اجازت نامے کے نقشوں تک',
@@ -10967,7 +10967,7 @@ resetPasswordPage: {
       },
     },
     footer: {
-      description: 'استنبول کی مکمل خدمات فراہم کرنے والی جائیداد کمپنی — تعمیراتی ڈیزائن، تعمیرات، تزئین و آرائش، داخلی ڈیزائن، اور جائیداد، سب ایک ہی چھت کے نیچے۔',
+      description: 'وارلی کینٹ استنبول میں فن تعمیر، اندرونی ڈیزائن، مرمت، تعمیرات اور جائیداد سے متعلق مشورے فراہم کرتا ہے۔',
       contact: 'رابطہ',
       company: 'کمپنی',
       browse: 'دیکھیں',

@@ -241,12 +241,12 @@
   .vk-property-action > svg{display:none;}
 }
 .vk-platforms, .vk-contacts { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.5rem; margin-top: 1.75rem; font-size: .93rem; }
-.vk-platforms a, .vk-contacts a { min-height: 44px; color: inherit; display: inline-flex; align-items: center; text-underline-offset: 5px; }
-.vk-platforms a, .vk-contacts a:not([href^="tel:"]) {
+.vk-contacts a { min-height: 44px; color: inherit; display: inline-flex; align-items: center; text-underline-offset: 5px; }
+.vk-contacts a:not([href^="tel:"]) {
   text-decoration: underline; text-decoration-color: rgba(var(--vk-gold-rgb),.7);
   text-decoration-thickness: 1px;
 }
-.vk-platforms a:hover, .vk-contacts a[href]:hover { text-decoration-color: currentColor; }
+.vk-contacts a[href]:hover { text-decoration-color: currentColor; }
 @media (max-width: 720px) {
   .vk-platforms { justify-content: center; column-gap: clamp(.8rem, 4vw, 1.5rem); row-gap: .25rem; }
   .vk-platforms > span { flex: 1 0 100%; text-align: center; text-wrap: balance; }

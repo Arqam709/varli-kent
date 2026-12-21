@@ -13,6 +13,7 @@ test('studio counters run on entry, respect reduced motion and release observers
   const numbers = [
     { dataset: { count: '200' }, textContent: '200+' },
     { dataset: { count: '97', percent: 'true' }, textContent: '%97' },
+    { dataset: { count: '5', percent: 'false' }, textContent: '5' },
   ]
   const targets = numbers.map(number => ({
     classList: { add() {}, remove() {}, contains: () => false },
@@ -43,12 +44,12 @@ test('studio counters run on entry, respect reduced motion and release observers
     Object.defineProperty(globalThis, key, { configurable: true, value })
   }
   const stop = installHomeMotion({ lang: 'tr', querySelectorAll: () => targets })
-  assert.equal(observed.size, 2)
+  assert.equal(observed.size, 3)
   entered([{ target: targets[0], isIntersecting: false }])
   assert.equal(numbers[0].textContent, '200+')
   entered(targets.map(target => ({ target, isIntersecting: true })))
   assert.equal(observed.size, 0)
-  assert.deepEqual(numbers.map(n => n.textContent), ['0+', '%0'])
+  assert.deepEqual(numbers.map(n => n.textContent), ['0+', '%0', '0'])
   const tick = (key, delay) => {
     const fn = frames.get(key)
     frames.delete(key)
@@ -57,11 +58,12 @@ test('studio counters run on entry, respect reduced motion and release observers
   tick(1, 500)
   const partial = Number.parseInt(numbers[0].textContent, 10)
   assert.ok(partial > 0 && partial < 200)
-  tick(3, 1500)
+  tick(4, 1500)
   assert.equal(numbers[0].textContent, '200+')
   preference.matches = true
   changed()
   assert.equal(numbers[1].textContent, '%97')
+  assert.equal(numbers[2].textContent, '5')
   assert.equal(frames.size, 0)
   stop()
   assert.equal(changed, null)
@@ -149,8 +151,8 @@ test('before settings load, or when a channel is missing or invalid, that channe
   for (const key of ['phone', 'tel', 'wa', 'email', 'address', 'map']) assert.equal(partial[key], '', key)
 })
 
-test('opening hours stay the production schedule until the business confirms a change', () => {
-  assert.deepEqual(homeContacts().hours, { weekdays: '09:00 – 18:00', saturday: '10:00 – 15:00', sunday: null })
+test('office reception hours include both weekend days', () => {
+  assert.deepEqual(homeContacts().hours, { weekdays: '09:00 – 19:00', saturday: '10:00 – 18:00', sunday: '10:00 – 18:00' })
 })
 
 test('valid saved office details win, independently per channel', () => {

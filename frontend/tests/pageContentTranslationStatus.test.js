@@ -19,7 +19,6 @@ import { renovationShowroom } from '../src/lib/renovationPortfolio.js'
 import { studioPage } from '../src/lib/interiorStudio.js'
 import { homeExamples } from '../src/lib/homeExamples.js'
 import { enquiryCopy } from '../src/lib/enquiry.js'
-import { homeUI } from '../src/lib/homeUI.js'
 import { PAGE_CONTENT_KEYS, allFieldDefs } from '../src/lib/pageContentRegistry.js'
 import { PAGE_CONTENT_CATALOGUE_PATHS, catalogueText } from '../src/lib/pageContentCatalogue.js'
 import {
@@ -131,8 +130,8 @@ test('map: published record data supplies dynamic titles and labels without over
   assert.equal(catalogueText('construction', 'showroomHeading', 'tr', context), translations.tr.constructionPage.showroomHeading)
   assert.equal(catalogueText('construction', 'showroomLabel', 'tr', context), translations.tr.constructionPage.showroomLabel)
   assert.equal(catalogueText('home', 'statsLabel1', 'tr', context), 'Yıl')
-  assert.equal(catalogueText('home', 'partnersLabel', 'tr', context), homeUI('tr').partnersAndPlatforms)
-  assert.equal(catalogueText('home', 'partnersLabel', 'tr', { partners: [context.partners[1]] }), translations.tr.homeExtras.platforms)
+  assert.equal(catalogueText('home', 'partnersLabel', 'tr', context), 'Çalıştığımız Firmalar')
+  assert.equal(catalogueText('home', 'partnersLabel', 'tr', { partners: [context.partners[1]] }), 'Çalıştığımız Firmalar')
   const field = { type: 'text', sourceLang: 'en', en: 'New name', tr: 'Yeni ad' }
   const rows = byLang(describeFieldTranslations({ pageKey: 'construction', def: def('construction', 'showroomHeading'), field, states: translationStatesOf(field), context }))
   assert.equal(rows.tr.text, field.tr)
@@ -160,7 +159,6 @@ test('map: it agrees with the fallback each page actually passes to cms()', asyn
     // Non-literal defaults stay tied to the public components as well.
     const dynamic = pageKey === 'home' ? {
       projectsViewAll: ["cms('projectsViewAll', examples.more)", 'projects.viewAll'],
-      partnersLabel: ["cms('partnersLabel', platforms.length === partners.length", 'partners.label'],
       ...Object.fromEntries(['properties', 'years', 'clients', 'districts'].map((name, i) => [
         'statsLabel' + (i + 1), ["cms('statsLabel" + (i + 1) + "', metrics[" + i + "]?.label || '')", 'stats.' + name],
       ])),

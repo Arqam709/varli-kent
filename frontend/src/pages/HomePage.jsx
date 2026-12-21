@@ -1,5 +1,5 @@
 import { reviewCards } from '../lib/mapReviews.js'
-import { companyStats } from '../lib/aboutContent.js'
+import { companyStats, isLegacyFactCaption } from '../lib/aboutContent.js'
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useLocation, useNavigationType, useNavigate, Link } from 'react-router-dom'
 import { motion as Motion, useReducedMotion } from 'framer-motion'
@@ -23,6 +23,7 @@ import usePageContent from '../lib/usePageContent'
 import { sectionBackground } from '../lib/pageContentResolve'
 import { C } from '../contexts/ThemeContext'
 import useSeo from '../lib/useSeo'
+import { websiteMeta } from '../lib/serviceMeta.js'
 import { hasHomeCopy, homeDefault } from '../lib/enquiry'
 import './homeEnquiry.css'
 import './homeSections.css'
@@ -392,6 +393,7 @@ function HomeLanding({ examples, content }) {
   useSeo({
     title: t.seo.home,
     description: t.seoDescriptions.home,
+    jsonLd: websiteMeta,
     language,
     path: '/',
   })
@@ -418,7 +420,7 @@ function HomeLanding({ examples, content }) {
     cms('statsLabel2', metrics[1]?.label || ''),
     cms('statsLabel3', metrics[2]?.label || ''),
     cms('statsLabel4', metrics[3]?.label || ''),
-  ]
+  ].map((caption, i) => isLegacyFactCaption(metrics[i], content.fields?.['statsLabel' + (i + 1)]) ? metrics[i].label : caption)
   const withFigures = metrics.length > 0 && isSectionVisible('stats')
   useEffect(() => {
     if (!loadingPage) return installHomeMotion(homeRef.current)
@@ -461,8 +463,7 @@ function HomeLanding({ examples, content }) {
     read('/properties/sale', data => setSaleCount(data.count ?? null))
     read('/properties/rent', data => setRentCount(data.count ?? null))
     read('/about', data => setAboutStats(data.about))
-    // A reviews outage omits panel records, but the independent Maps
-    // excerpts are still available when the testimonials section is on.
+    // All cards, including Maps excerpts, require a published panel record.
     const reviewRequest = read('/reviews', data => {
       setReviews(data?.success !== false && Array.isArray(data?.reviews) ? data.reviews : [])
     }, () => setReviews([]))
@@ -567,19 +568,18 @@ function HomeLanding({ examples, content }) {
                   <section id="partners" data-tone={bandFor('partners')} aria-label={t.accessibility?.partnersSection}
                     style={{ backgroundColor: bg('partners'), color: fg('partners') }}>
                     <p className="vk-kicker">{ui.references}</p>
-                    <h2>{cms('partnersLabel', platforms.length === partners.length
-                      ? t.homeExtras.platforms
-                      : platforms.length ? ui.partnersAndPlatforms : t.partners.label)}</h2>
+                    <h2>{cms('partnersLabel', t.partners.label)}</h2>
                     <HomeRail size={3}>
                       {partners.map((partner, i) => {
-                        const linked = /^https?:\/\//i.test(partner.link)
+                        const platform = isListingPlatform(partner)
+                        const linked = !platform && /^https?:\/\//i.test(partner.link)
                         const Tag = linked ? 'a' : 'div'
                         return (
                           <Tag key={partner._id || i} className="vk-partner" {...(linked ? { href: partner.link, target: '_blank', rel: 'noopener noreferrer' } : {})}>
                             {partner.logo && <img className={partner.circular ? 'vk-round' : ''} src={partner.logo}
                               alt="" loading="lazy" onError={e => { e.currentTarget.hidden = true }} />}
                             <strong dir="auto">{partner.name}</strong>
-                            {platforms.length !== partners.length && isListingPlatform(partner) && <small>{ui.listingPlatform}</small>}
+                            {platforms.length !== partners.length && platform && <small>{ui.listingPlatform}</small>}
                           </Tag>
                         )
                       })}
@@ -713,7 +713,7 @@ function HomeLanding({ examples, content }) {
               </button>
               <div id="home-work" role="region" aria-labelledby="vk-cases-title" tabIndex={-1} hidden={!showAll}>
                 <div className="vk-case-heading">
-                  {projects.length > 0 && <p className="vk-kicker">{cms('projectsLabel', t.projects.label)} · {projects.length}</p>}
+                  {projects.length > 0 && <p className="vk-kicker">{cms('projectsLabel', t.projects.label)}</p>}
                   <h2 id="vk-cases-title">{cms('projectsHeading', t.projects?.heading || examples.label)}</h2>
                   {!projects.length && <p>{examples.intro}</p>}
                 </div>
@@ -843,9 +843,7 @@ function HomeLanding({ examples, content }) {
               {isSectionVisible('partners') && platforms.length > 0 && (
                 <div className="vk-platforms">
                   <span>{t.homeExtras.platforms}</span>
-                  {platforms.map(p => p.link
-                    ? <a key={p._id} href={p.link} target="_blank" rel="noopener noreferrer">{p.name}</a>
-                    : <strong key={p._id}>{p.name}</strong>)}
+                  {platforms.map(p => <strong key={p._id || p.name}>{p.name}</strong>)}
                 </div>
               )}
             </div>

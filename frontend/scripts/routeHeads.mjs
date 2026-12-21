@@ -4,7 +4,7 @@ import { renewalCopy } from '../src/lib/renewalCopy.js'
 import translations from '../src/locales/publicCatalog.js'
 import { businessIdentity } from '../src/lib/businessIdentity.js'
 import { firstView, escape } from './firstView.mjs'
-import { SITE_URL, serviceMeta } from '../src/lib/serviceMeta.js'
+import { SITE_URL, serviceMeta, websiteMeta } from '../src/lib/serviceMeta.js'
 
 const renewalSlug = 'kentsel-donusum-kat-karsiligi'
 const services = [renewalSlug, 'architecture', 'interior-design', 'construction', 'renovation']
@@ -59,7 +59,9 @@ export const publicPageHeads = {
           return open + JSON.stringify(office).replaceAll('<', '\\u003c') + close
         },
       )
-      index.source = firstView(template, 'home', '/images/homeHero.webp')
+      const website = JSON.stringify(websiteMeta).replaceAll('<', '\\u003c')
+      index.source = firstView(template, 'home', '/images/homeHero.webp').replace('</head>', () =>
+        '<script type="application/ld+json" id="vk-page-jsonld">' + website + '</script>\n  </head>')
       const emit = (fileName, source) => this.emitFile({ type: 'asset', fileName, source })
       for (const slug of routes) emit('pages/' + slug + '.html', routeHead(template, slug))
 

@@ -1,5 +1,10 @@
 import { test, expect, focusOnClick } from './fixtures.js'
 
+const useTurkish = page => page.addInitScript(() => {
+  localStorage.setItem('vk_lang', 'tr')
+  localStorage.setItem('vk_lang_explicit', '1')
+})
+
 test.describe('Homepage', () => {
   test('loads and shows hero content', async ({ page }) => {
     await page.goto('/')
@@ -167,16 +172,18 @@ test('example pages work without CMS projects and return to the six open cards',
   await expect(cards.first()).toBeHidden()
 })
 
-test('platform and contact links keep their targets without emoji arrows', async ({ page }) => {
+test('the three property brands are plain text in both places while contacts remain linked', async ({ page }) => {
+  await useTurkish(page)
   const partners = ['Sahibinden', 'Hepsi Emlak', 'EmlakJet'].map((name, i) =>
     ({ _id: String(i), name, link: 'https://listings.example.test/' + i }))
   await page.route('**/api/partners', route => route.fulfill({ json: { partners } }))
   await page.goto('/')
-  const links = page.locator('.vk-platforms a')
-  await expect(links).toHaveText(partners.map(item => item.name))
-  for (const [index, item] of partners.entries()) {
-    await expect(links.nth(index)).toHaveAttribute('href', item.link)
-  }
+  const names = page.locator('.vk-platforms strong')
+  await expect(page.locator('#references #partners h2')).toHaveText('Çalıştığımız Firmalar')
+  await expect(page.locator('#partners .vk-partner strong')).toHaveText(partners.map(item => item.name))
+  await expect(page.locator('.vk-platforms > span')).toHaveText('İlanlarımızın yer aldığı platformlar')
+  await expect(names).toHaveText(partners.map(item => item.name))
+  await expect(page.locator('#partners a, .vk-platforms a, a[href*="listings.example.test"]')).toHaveCount(0)
   await expect(page.locator('#quote a[href="/contact"]')).toBeVisible()
   await expect(page.locator('#quote a[href*="wa.me"]')).toBeVisible()
   await expect(page.locator('a,button').filter({ hasText: /[\u2196\u2197]/ })).toHaveCount(0)
@@ -184,12 +191,27 @@ test('platform and contact links keep their targets without emoji arrows', async
   await expect(page.locator('dialog.vk-home-quote')).toBeVisible()
 })
 
+test('a non-platform reference can still link to the company website', async ({ page }) => {
+  const partners = [
+    { name: 'Ofis', link: 'https://ofis.sahibinden.com/' },
+    { name: 'Örnek Yapı', link: 'https://company.example.test/' },
+  ]
+  await page.route('**/api/partners', route => route.fulfill({ json: { partners } }))
+  await page.goto('/#references')
+  await expect(page.locator('#partners a')).toHaveCount(1)
+  await expect(page.locator('#partners a')).toHaveAttribute('href', partners[1].link)
+  await expect(page.locator('.vk-platforms strong')).toHaveText('Ofis')
+})
+
 test('the dark design stages sit between the light architecture gallery and project scope', async ({ page }) => {
+  await useTurkish(page)
   const images = ['Marina 24', 'Villa', 'Daire'].map((title, index) =>
     ({ title, _id: String(index), url: '/images/architectureHero.webp' }))
   await page.route('**/api/showroom/architecture', route => route.fulfill({ json: { images } }))
   await page.goto('/architecture')
+  await expect(page.locator('.va-page .vi-subtitle')).toContainText('Mimarımızın yaklaşık 30 yıllık deneyimiyle')
   const gallery = page.locator('#architecture-portfolio')
+  await expect(gallery.locator('.vi-label')).toHaveText('Ekibimizin portföyünden')
   await expect(gallery.locator('.vwg-card')).toHaveCount(3)
   await expect(gallery).toHaveAttribute('data-tone', 'light')
   await expect(gallery.locator('.vwg')).not.toHaveAttribute('data-dark', 'true')
@@ -254,4 +276,17 @@ test('a genuinely empty architecture gallery leaves the scope visible without a 
   await page.goto('/architecture')
   await expect(page.locator('.vi-services article')).toHaveCount(4)
   await expect(page.locator('#architecture-portfolio, a[href="#architecture-portfolio"]')).toHaveCount(0)
+})
+
+test('regional service links preserve the shared page and preselect the requested project', async ({ page }) => {
+  await useTurkish(page)
+  const path = '/kentsel-donusum-kat-karsiligi'
+  for (const [topic, intent, field] of [['kat-karsiligi', 'land', 'area'], ['kentsel-donusum', 'urban', 'units']]) {
+    await page.goto(path + '?konu=' + topic + '&utm_source=google')
+    await expect(page.locator('.vku-form [data-intent="' + intent + '"]')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.vku-form [name="' + field + '"]')).toBeVisible()
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://www.varlikent.com' + path)
+    await page.locator('.vku-form [aria-pressed="false"]').click()
+    await expect(page.locator('.vku-form [name="' + field + '"]')).toHaveCount(0)
+  }
 })

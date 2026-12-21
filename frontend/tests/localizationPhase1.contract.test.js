@@ -162,10 +162,10 @@ test('auth.oauthComingSoon keeps its {provider} placeholder everywhere', () => {
   for (const lang of LANGS) assert.match(get(lang, 'auth.oauthComingSoon'), /\{provider\}/, lang)
 })
 
-test('the Turkish and Arabic wording moved from the ternaries is unchanged', () => {
+test('sign-in and registration keep the localized brand name', () => {
   assert.equal(translations.tr.auth.continueWithGoogle, 'Google ile devam et')
   assert.equal(translations.tr.auth.welcomeBack, 'Tekrar hoş geldiniz!')
-  assert.equal(translations.tr.auth.joinTitle, 'VarliKent’e Katılın')
+  assert.equal(translations.tr.auth.joinTitle, 'Varlı Kent’e katılın')
   assert.equal(translations.ar.auth.continueWithGoogle, 'المتابعة باستخدام Google')
   assert.equal(translations.ar.auth.accountCreated, 'تم إنشاء الحساب! مرحباً بك في فارلي كنت.')
 })

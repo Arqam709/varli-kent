@@ -285,8 +285,7 @@ test('contact page: office hours, labels and title are Turkish', async (t) => {
   for (const text of [c.weekdays, c.saturday, c.sunday, c.nameLabel, c.messageLabel, c.responseNotice]) {
     await expect(page.getByText(text, { exact: true }).first()).toBeVisible()
   }
-  // The production schedule; Sunday reads as closed until the business confirms a change.
-  await expect(page.locator('dl dd')).toHaveText(['09:00 – 18:00', '10:00 – 15:00', c.closed])
+  await expect(page.locator('#contact-office dl dd')).toHaveText(['09:00 – 19:00', '10:00 – 18:00', '10:00 – 18:00'])
   await expect(page.locator('a[href^="tel:"]')).toHaveAttribute('href', 'tel:+902125550100')
   await expect(page.locator('a[href^="https://wa.me/"]')).toHaveAttribute('href', /^https:\/\/wa\.me\/905321112244\?text=/)
   await expect(page.locator('a[href="mailto:ofis@example.test"]')).toBeVisible()

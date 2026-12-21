@@ -17,8 +17,7 @@ const seedCopy = {
 
 export function isAboutDefault(key, value) {
   const original = editableText(value).trim()
-  return !original || original === seedCopy[key] ||
-    (key === 'heroLabel' && original === 'Gürpınar · Beylikdüzü')
+  return !original || original === seedCopy[key]
 }
 
 // Stable subdocument ids let the website recognize the three optional copy
@@ -60,9 +59,58 @@ export function setStatement(blocks, key, text, language) {
 const seedLabels = ['Years Experience', 'Properties Listed', 'Happy Clients', 'Districts Covered']
 const seedRoles = ['Senior Agent', 'Investment Advisor', 'Rental Specialist']
 
+// Match each unverified figure against its original CMS label before translation.
+// Editors can replace either field without losing the updated row.
+const officeLabels = {
+  'YILLIK DENEYİM': { index: 0, legacyValue: '3+' },
+  'LİSTELENEN MÜLK': { index: 1, legacyValue: '100+' },
+  'MUTLU MÜŞTERİ': { index: 2, legacyValue: '240+' },
+  'HİZMET VERİLEN BÖLGE': { index: 3, legacyValue: '10+' },
+}
+
 const rows = (items) => Array.isArray(items)
   ? items.filter(item => item && item.visible !== false).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
   : []
+
+// Localize both the old office record and its exact replacement after a CMS save.
+// Deleted, hidden or customized records remain under the editor's control.
+const officeCounts = [5, 2, 7, 1]
+const factLabels = {
+  tr: ['Ana hizmet', 'Öncelikli ilçe', 'Gün açığız', 'Proje ekibi'],
+  en: ['Core services', 'Focus districts', 'Days open per week', 'Project team'],
+  de: ['Kernleistungen', 'Bezirke im Fokus', 'Öffnungstage pro Woche', 'Projektteam'],
+  es: ['Servicios principales', 'Distritos prioritarios', 'Días de atención por semana', 'Equipo de proyecto'],
+  ru: ['Основных услуг', 'Ключевых района', 'Дней в неделю', 'Проектная команда'],
+  ar: ['خدمات رئيسية', 'منطقتان رئيسيتان', 'أيام عمل أسبوعيًا', 'فريق عمل واحد'],
+  ur: ['بنیادی خدمات', 'اہم اضلاع', 'دن دفتر کھلا ہے', 'پروجیکٹ ٹیم'],
+  zh: ['项核心服务', '个重点区域', '天营业（每周）', '支项目团队'],
+  ja: ['つの主要サービス', 'つの重点エリア', '日営業（毎週）', 'つのプロジェクトチーム'],
+}
+
+export function officeFacts(about, language) {
+  const stats = rows(about?.stats)
+  if (about?.stats?.length !== officeCounts.length || stats.length !== officeCounts.length) return []
+  const legacy = stats.every((item, i) => {
+    const record = officeLabels[editableText(item.label).trim()]
+    return record?.index === i && record.legacyValue === String(item.value).trim()
+  })
+  const current = stats.every((item, i) =>
+    editableText(item.label).trim() === factLabels.tr[i] && String(item.value).trim() === String(officeCounts[i]))
+  if (!legacy && !current) return []
+  const format = new Intl.NumberFormat(language)
+  return (factLabels[language] || factLabels.en).map((label, i) => {
+    const count = officeCounts[i]
+    return { label, count, text: format.format(count), officeFact: true }
+  })
+}
+
+// The former English home-page defaults were saved separately from /about.
+// Never pair a new figure with an unrelated, auto-created caption.
+export function isLegacyFactCaption(metric, field) {
+  if (!metric?.officeFact || field?.verified === true) return false
+  const source = editableText(field).trim()
+  return seedLabels.includes(source) || Object.hasOwn(officeLabels, source)
+}
 
 // The old About page mirrors the original team with copies of a single
 // grey profile icon. The dedicated /team page has the current full roster.
@@ -75,14 +123,15 @@ const blankAvatar = src => typeof src === 'string' && blankPortraits.has(src.spl
 
 export function publicAboutContent(data, defaults) {
   const result = { ...data }
-  // Stored About text is shown as stored; built-in text fills only an empty field.
+  // Replace only empty fields and untouched agency boilerplate in the public view.
   for (const key of Object.keys(seedCopy)) {
-    if (!editableText(data[key]).trim()) result[key] = defaults[key]
+    if (isAboutDefault(key, data[key])) result[key] = defaults[key]
   }
 
   result.stats = rows(data.stats).filter(item => {
     const value = String(item.value ?? '').trim()
     const label = editableText(item.label).trim()
+    if (officeLabels[label]?.legacyValue === value) return false
     return value && label && !defaults.stats.some((sample, i) =>
       value === sample.value && (label === seedLabels[i] || label === sample.label))
   })
@@ -105,14 +154,13 @@ export function publicAboutContent(data, defaults) {
 
 // Keep the numbers in /about as the single source of truth. Some older rows
 // have a translated source label copied into every language.
-const officeLabels = {
-  'YILLIK DENEYİM': 0, 'LİSTELENEN MÜLK': 1, 'MUTLU MÜŞTERİ': 2, 'HİZMET VERİLEN BÖLGE': 3,
-}
 export function companyStats(about, language, labels) {
+  const facts = officeFacts(about, language)
+  if (facts.length) return facts
   const defaults = { stats: ['10+', '500+', '120+', '50+'].map((value, i) => ({ value, label: labels[i] })), team: [] }
   return publicAboutContent({stats: about?.stats}, defaults).stats.map(row => {
     const source = editableText(row.label).trim()
-    const index = officeLabels[source]
+    const index = officeLabels[source]?.index
     const label = typeof index === 'number' ? labels[index] : localizedText(row.label, language)
     const value = String(row.value).trim()
     const plus = /^(\d{1,9})\+$/.exec(value)

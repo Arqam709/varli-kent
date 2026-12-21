@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { companyStats, statementFields, publicAboutContent, setStatement } from '../src/lib/aboutContent.js'
+import { companyStats, officeFacts, statementFields, publicAboutContent, setStatement } from '../src/lib/aboutContent.js'
+import { pageFieldPreview } from '../src/lib/pageContentCatalogue.js'
 import { companyPeople } from '../src/lib/companyProfiles.js'
 import { profileField } from '../src/lib/memberLinks.js'
 import translations, { visitorCodes } from '../src/locales/publicCatalog.js'
@@ -46,17 +47,78 @@ test('old duplicate roster is omitted until an editor supplies a real portrait o
   assert.deepEqual(publicAboutContent({ team }, defaults).team, team)
 })
 
-test('nine localised company pages keep stats from the panel only', () => {
+const stats = [
+  ['3+', 'YILLIK DENEYİM'], ['100+', 'LİSTELENEN MÜLK'],
+  ['240+', 'MUTLU MÜŞTERİ'], ['10+', 'HİZMET VERİLEN BÖLGE'],
+].map(([value, tr], order) => ({ value, order, label: { sourceLang: 'tr', tr, en: 'Translated label' } }))
+
+test('the intact legacy record gets the same office facts on both pages and in the CMS preview', () => {
+  const context = { about: { stats } }
+  const captions = ['Properties Listed', 'Years Experience', 'Happy Clients', 'Districts Covered']
+  for (const lang of visitorCodes) {
+    const facts = officeFacts(context.about, lang)
+    assert.deepEqual(companyStats(context.about, lang, translations[lang].aboutPage.stats), facts)
+    assert.deepEqual(facts.map(m => m.count), [5, 2, 7, 1])
+    for (const [i, metric] of facts.entries()) {
+      assert.equal(metric.text, new Intl.NumberFormat(lang).format(metric.count))
+      assert.ok(metric.label && metric.label !== 'Translated label')
+      const key = 'statsLabel' + (i + 1)
+      const field = { type: 'text', sourceLang: 'en', en: captions[i], verified: false }
+      assert.equal(pageFieldPreview('home', key, lang, field, context).text, metric.label)
+    }
+  }
+  const field = { type: 'text', sourceLang: 'tr', tr: 'Yeni hizmetler' }
+  assert.equal(pageFieldPreview('home', 'statsLabel1', 'tr', field, context).text, field.tr)
+  assert.equal(stats[0].value, '3+')
+})
+
+test('saving the four office facts preserves both pages in every language and respects later changes', () => {
+  const saved = ['Ana hizmet', 'Öncelikli ilçe', 'Gün açığız', 'Proje ekibi'].map((tr, order) => ({
+    value: ['5', '2', '7', '1'][order], order, label: { sourceLang: 'tr', tr },
+  }))
+  for (const lang of visitorCodes) {
+    const expected = officeFacts({ stats }, lang)
+    assert.deepEqual(officeFacts({ stats: saved }, lang), expected)
+    assert.deepEqual(companyStats({ stats: saved }, lang, translations[lang].aboutPage.stats), expected)
+  }
+  for (const change of [{ label: 'Farklı başlık' }, { value: '6' }, { visible: false }, stats[0]]) {
+    const updated = [{ ...saved[0], ...change }, ...saved.slice(1)]
+    assert.deepEqual(officeFacts({ stats: updated }, 'tr'), [])
+  }
+})
+
+test('deletion, hiding and editing a row never restore the office fallback', () => {
+  const labels = translations.tr.aboutPage.stats
+  for (const records of [[], stats.slice(0, 3), [{ ...stats[0], visible: false }, ...stats.slice(1)]]) {
+    assert.deepEqual(companyStats({ stats: records }, 'tr', labels), [])
+  }
+  const edited = [{ ...stats[0], value: '12', label: 'Daire' }, ...stats.slice(1)]
+  assert.deepEqual(officeFacts({ stats: edited }, 'tr'), [])
+  assert.deepEqual(companyStats({ stats: edited }, 'tr', labels), [{ count: null, label: 'Daire', text: '12' }])
+})
+
+test('old office figures are omitted in every language without suppressing new rows or edits', () => {
+  const changed = { ...stats[1], value: '105+' }
+  const different = { value: '240+', label: 'Proje', order: 5 }
+  assert.deepEqual(publicAboutContent({ stats }, defaults).stats, [])
+  for (const lang of visitorCodes) {
+    const labels = translations[lang].aboutPage.stats
+    const updated = companyStats({ stats: [...stats, changed, different] }, lang, labels)
+    assert.deepEqual(updated.map(({ label, count }) => [label, count]), [[labels[1], 105], ['Proje', 240]])
+  }
+})
+
+test('nine localised company pages preserve custom stats and omit missing ones', () => {
   assert.equal(visitorCodes.length, 9)
   for (const lang of visitorCodes) {
     const copy = translations[lang].aboutPage
     assert.ok(copy.heroLabel.includes('Beylikdüzü') || lang === 'ar' || lang === 'ru' || lang === 'ur')
     assert.ok(statementFields([], lang).every(f => f.text && f.label))
     assert.deepEqual(companyStats(null, lang, copy.stats), [])
-    const stats = [{ value: '240+', label: 'MUTLU MÜŞTERİ' }, { value: '97%', label: 'Other', visible: false }]
+    const stats = [{ value: '250+', label: 'MUTLU MÜŞTERİ' }, { value: '97%', label: 'Other', visible: false }]
     const result = companyStats({ stats }, lang, copy.stats)
     assert.equal(result.length, 1)
-    assert.equal(result[0].count, 240)
+    assert.equal(result[0].count, 250)
     assert.equal(result[0].label, copy.stats[2])
   }
 })

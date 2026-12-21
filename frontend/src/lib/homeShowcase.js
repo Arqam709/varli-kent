@@ -51,11 +51,8 @@ export function isListingPlatform(partner) {
   return /sahibinden|hepsiemlak|emlakjet/.test(label)
 }
 
-// Contact details come only from the admin's Site Settings. A missing or
-// invalid channel is omitted rather than replaced. Opening hours are not an
-// admin setting; they stay the production schedule until the business
-// confirms a change (see BUSINESS_REVIEW.md).
-const hours = { weekdays: '09:00 – 18:00', saturday: '10:00 – 15:00', sunday: null }
+// Public reception hours for the office, shared by Contact and Footer.
+const hours = { weekdays: '09:00 – 19:00', saturday: '10:00 – 18:00', sunday: '10:00 – 18:00' }
 
 function contactNumber(value) {
   const input = String(value ?? '').trim()

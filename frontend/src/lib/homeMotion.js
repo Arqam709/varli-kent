@@ -20,6 +20,7 @@ export function installHomeMotion(root) {
     const final = number.textContent
     const target = Number(number.dataset.count)
     if (!target || !Number.isFinite(target)) return
+    const suffix = final.endsWith('+') ? '+' : ''
     const format = new Intl.NumberFormat(root.lang || 'tr', number.dataset.percent === 'true'
       ? { style: 'percent', maximumFractionDigits: 0 } : {})
     const state = { final, frame: 0, previous: null }
@@ -31,12 +32,12 @@ export function installHomeMotion(root) {
         active.delete(number)
         return
       }
-      const value = Math.floor(target * (1 - Math.pow(1 - progress, 3)))
+      const value = Math.round(target * (1 - Math.pow(1 - progress, 3)))
       // Smaller counts can hold a value for many frames. Preserve the text
       // node until the visible integer actually changes.
       if (value !== state.previous) {
         state.previous = value
-        number.textContent = number.dataset.percent === 'true' ? format.format(value / 100) : format.format(value) + '+'
+        number.textContent = number.dataset.percent === 'true' ? format.format(value / 100) : format.format(value) + suffix
       }
       state.frame = requestAnimationFrame(tick)
     }

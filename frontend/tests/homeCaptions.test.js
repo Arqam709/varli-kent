@@ -44,12 +44,16 @@ test('the homepage no longer rewrites saved values after reading them', async ()
   assert.doesNotMatch(home, /revisedCopy|studioNoteField/)
 })
 
-test('a saved partners heading is shown even when every partner is a listing platform', async () => {
+test('reference headings are independent from listing links and still respect saved copy', () => {
   const platforms = { partners: [{ name: 'Sahibinden' }, { name: 'Emlakjet' }] }
   assert.equal(pageFieldPreview('home', 'partnersLabel', 'en', saved('Our references'), platforms).text, 'Our references')
-  assert.equal(pageFieldPreview('home', 'partnersLabel', 'en', undefined, platforms).text, translations.en.homeExtras.platforms)
-  const home = await readFile(new URL('../src/pages/HomePage.jsx', import.meta.url), 'utf8')
-  assert.match(home, /<h2>\{cms\('partnersLabel', platforms\.length === partners\.length\s*\? t\.homeExtras\.platforms\s*: platforms\.length \? ui\.partnersAndPlatforms : t\.partners\.label\)\}<\/h2>/)
+  for (const language of visitorCodes) {
+    const t = translations[language]
+    const preview = pageFieldPreview('home', 'partnersLabel', language, undefined, platforms)
+    assert.equal(preview.text, t.partners.label)
+    assert.equal(preview.text, t.accessibility.partnersSection)
+    assert.notEqual(preview.text, t.homeExtras.platforms)
+  }
 })
 
 const cleared = { type: 'text', sourceLang: 'en', en: '' }
@@ -76,7 +80,7 @@ test('a saved caption still takes priority over the home defaults', () => {
 })
 
 test('reset statistics follow the office records in the correct order', () => {
-  const about = { stats: [{ label: 'YILLIK DENEYİM', value: '3+' }, { label: 'LİSTELENEN MÜLK', value: '100+' }] }
+  const about = { stats: [{ label: 'YILLIK DENEYİM', value: '4+' }, { label: 'LİSTELENEN MÜLK', value: '105+' }] }
   for (const language of visitorCodes) {
     for (const i of [0, 1]) {
       const preview = pageFieldPreview('home', 'statsLabel' + (i + 1), language, cleared, { about })

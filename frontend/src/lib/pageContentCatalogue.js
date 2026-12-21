@@ -4,9 +4,7 @@ import { renovationShowroom } from './renovationPortfolio.js'
 import { studioPage } from './interiorStudio.js'
 import { hasHomeCopy, homeDefault } from './enquiry.js'
 import { homeExamples } from './homeExamples.js'
-import { companyStats } from './aboutContent.js'
-import { homeUI } from './homeUI.js'
-import { isListingPlatform } from './homeShowcase.js'
+import { companyStats, isLegacyFactCaption } from './aboutContent.js'
 import { resolveCmsField } from './pageContentResolve.js'
 
 import { PAGE_CONTENT_CATALOGUE_PATHS } from './pageContentPaths.js'
@@ -48,12 +46,9 @@ export function pageFieldPreview(page, key, language, field, context = {}) {
     if (group === 'stats') {
       conditional = true
       const metrics = companyStats(context.about, language, t.aboutPage.stats)
-      fallback = metrics[Number(key.slice(-1)) - 1]?.label || ''
-    }
-    if (key === 'partnersLabel' && context.partners?.length) {
-      const platforms = context.partners.filter(isListingPlatform)
-      if (platforms.length === context.partners.length) fallback = t.homeExtras.platforms
-      else if (platforms.length) fallback = homeUI(language).partnersAndPlatforms
+      const metric = metrics[Number(key.slice(-1)) - 1]
+      fallback = metric?.label || ''
+      if (isLegacyFactCaption(metric, field)) return { text: fallback, builtIn: fallback, conditional, replaced: true }
     }
   }
 

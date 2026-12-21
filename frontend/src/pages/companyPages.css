@@ -32,6 +32,27 @@
   color: var(--vk-text-muted-on-dark, #c2c8c0);
   text-wrap: pretty;
 }
+.vk-office-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 56rem;
+  margin: clamp(1.8rem, 4vw, 3.5rem) auto 0;
+  row-gap: 1.35rem;
+}
+.vk-office-facts > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: .4rem;
+  padding-inline: .6rem;
+}
+.vk-office-facts > div + div { border-inline-start: 1px solid #ffffff30; }
+.vk-office-facts dt { font-size: .94rem; line-height: 1.4; text-wrap: balance; }
+.vk-office-facts dd { margin: 0; color: var(--vk-gold); font: 600 clamp(1.9rem, 3vw, 2.75rem)/1.12 Cinzel, serif; }
+@media (max-width: 640px) {
+  .vk-office-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vk-office-facts > div:nth-child(3) { border-inline-start: none; }
+}
 .vk-company-wrap {
   width: min(89%, 1200px);
   margin: 0 auto;

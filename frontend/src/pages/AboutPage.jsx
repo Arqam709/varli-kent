@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import './companyPages.css'
 import { profileField } from '../lib/memberLinks.js'
 import { companyValues } from '../lib/companyProfiles.js'
-import { publicAboutContent, statementFields } from '../lib/aboutContent.js'
+import { officeFacts, publicAboutContent, statementFields } from '../lib/aboutContent.js'
 import api from '../lib/api'
 import { useLanguage } from '../contexts/LanguageContext'
 import { localizedText } from '../lib/localizedText'
@@ -59,6 +59,7 @@ const AboutPage = () => {
 
   const data = { ...defaults, ...about }
   const content = publicAboutContent(data, defaults)
+  const facts = officeFacts(about, language)
   const values = { ...copy, ...Object.fromEntries(
     statementFields(data.contentBlocks, language).map(field => [field.key, field.text]),
   ) }
@@ -81,6 +82,16 @@ const AboutPage = () => {
           <p className="vk-company-lede">
             {loc(content.heroSubtext, defaults.heroSubtext)}
           </p>
+          {facts.length > 0 && (
+            <dl className="vk-office-facts" aria-label={t.accessibility?.statsSection}>
+              {facts.map(({ label, text }) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{text}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
       </section>
 

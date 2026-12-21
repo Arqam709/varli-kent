@@ -33,21 +33,27 @@ const districts = Object.keys(neighborhoods)
 const locationKey = name => name.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ı', 'i')
 
 function SiteRequest({ copy }) {
-  const { key, state } = useLocation()
+  const { key, state, search } = useLocation()
   const request = useRef(null)
-  const [intent, setIntent] = useState('urban')
+  // The same canonical page accepts separate links for owners of vacant land
+  // and owners of an existing building. Users can always switch in the form.
+  const topic = new URLSearchParams(search).get('konu')
+  const initialIntent = topic === 'kat-karsiligi' ? 'land' : 'urban'
+  const [intent, setIntent] = useState(initialIntent)
   // Chat handoff carries the selected project type only. Reusing the form
   // preserves any location fields the visitor has already entered.
   useEffect(() => {
-    if (state?.parcelIntent !== 'land' && state?.parcelIntent !== 'urban') return
+    const fromChat = state?.parcelIntent === 'land' || state?.parcelIntent === 'urban'
+    if (!fromChat && topic !== 'kat-karsiligi' && topic !== 'kentsel-donusum') return
     const frame = requestAnimationFrame(() => {
-      setIntent(state.parcelIntent)
+      setIntent(fromChat ? state.parcelIntent : initialIntent)
+      if (!fromChat) return
       const button = request.current?.querySelector('[data-intent="' + state.parcelIntent + '"]')
       button?.focus({ preventScroll: true })
       button?.scrollIntoView({ block: 'center', behavior: 'instant' })
     })
     return () => cancelAnimationFrame(frame)
-  }, [key, state])
+  }, [key, state, topic, initialIntent])
   const [place, setPlace] = useState({ province: 'İstanbul', district: '', neighborhood: '' })
   const [draft, setDraft] = useState('')
   const local = locationKey(place.province) === 'istanbul'
@@ -146,7 +152,7 @@ export default function RenewalPage() {
         <img className="vi-hero-photo" src="/images/renewal.webp" alt="" width="1080" height="720" fetchPriority="high" />
         <div className="vi-wrap">
           <div className="vi-intro">
-            <p className="vi-label">Varlı Kent · İstanbul</p>
+            <p className="vi-label">Beylikdüzü · Büyükçekmece</p>
             <h1>{copy.h1}</h1>
             <p className="vi-subtitle">{copy.intro}</p>
             <div className="vi-actions">

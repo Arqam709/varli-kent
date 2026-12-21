@@ -7,12 +7,9 @@ function galleryPhrase(source, tr, en, de, ar, es, ru, zh, ja) {
   for (const key of Array.isArray(source) ? source : [source]) galleryPhrases.set(key, copy)
 }
 
-galleryPhrase('Marina 24',
+galleryPhrase(['Marina 24', 'Marina 24 PROJESİ'],
   'Marina 24', 'Marina 24', 'Marina 24', 'مارينا 24',
   'Marina 24', 'Марина 24', 'Marina 24', 'Marina 24')
-galleryPhrase('Marina 24 PROJESİ',
-  'Marina 24 projesi', 'Marina 24 project', 'Projekt Marina 24', 'مشروع مارينا 24',
-  'Proyecto Marina 24', 'Проект «Марина 24»', 'Marina 24 项目', 'Marina 24 プロジェクト')
 galleryPhrase(['Feza Park Villaları', 'Feza park villaları'],
   'Feza Park Villaları', 'Feza Park Villas', 'Villen im Feza Park', 'فلل فيزا بارك',
   'Villas Feza Park', 'Виллы Feza Park', 'Feza Park 别墅', 'Feza Park ヴィラ')
