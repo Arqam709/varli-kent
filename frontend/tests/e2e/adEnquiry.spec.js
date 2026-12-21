@@ -7,6 +7,8 @@ test('a tagged interior design arrival keeps the source through the quote link w
     return route.fulfill({ status: 201, json: { success: true } })
   })
   await page.goto('/interior-design?utm_source=google&utm_medium=cpc&gclid=do-not-forward')
+  await page.getByRole('button', { name: 'Anladım', exact: true }).click()
+  await expect(page.locator('.vk-whatsapp-float')).toBeVisible()
   const href = await page.locator('.vk-whatsapp-float').getAttribute('href')
   expect(new URL(href).searchParams.get('text')).toContain('[Google Ads]')
   expect(href).not.toContain('do-not-forward')
