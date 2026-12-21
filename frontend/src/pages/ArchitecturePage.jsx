@@ -17,20 +17,20 @@ import './interiorDesign.css'
 import './architecture.css'
 
 
-const SECTION_ORDER = ['showroom', 'stats', 'services', 'process', 'cta']
+const SECTION_ORDER = ['showroom', 'process', 'services', 'stats', 'cta']
 const DEFAULT_BANDS = {
   showroom: 'light',
-  stats: 'dark',
-  services: 'light',
   process: 'dark',
+  services: 'light',
+  stats: 'dark',
   cta: 'light',
 }
 const SECTION_BG = {
   showroom: C.softWhite,
-  stats: '#252523',
-  services: C.softWhite,
   process: C.charcoal,
-  cta: C.softWhite,
+  services: C.softWhite,
+  stats: '#252523',
+  cta: C.marble,
 }
 const CANONICAL_BG = { dark: C.charcoal, light: C.softWhite }
 
@@ -71,11 +71,9 @@ export default function ArchitecturePage() {
   const scope = buildingGuide(language).scope
   const metrics = architectureMetrics(language, import.meta.env.VITE_ARCHITECTURE_NUMBERS, false)
   const withFigures = metrics.length > 0 && isSectionVisible('stats')
-  // Only count sections that render. Without the optional figures, the
-  // gallery supplies the dark band immediately above the light project scope.
-  const bands = computeBands(SECTION_ORDER,
-    withFigures ? DEFAULT_BANDS : { ...DEFAULT_BANDS, showroom: 'dark' },
-    { ...sections, showroom: hasGallery, stats: withFigures })
+  // A missing figures feed leaves the light scope and enquiry form together.
+  const order = withFigures ? SECTION_ORDER : SECTION_ORDER.filter(key => key !== 'stats')
+  const bands = computeBands(order, DEFAULT_BANDS, { ...sections, showroom: hasGallery })
   const bandFor = key => bands[key] || DEFAULT_BANDS[key]
   const bg = key => sectionBackground(key, bandFor(key), DEFAULT_BANDS, SECTION_BG, CANONICAL_BG)
   const fg = key => bandFor(key) === 'dark' ? C.textLight : C.charcoal
@@ -125,22 +123,20 @@ export default function ArchitecturePage() {
         </section>
       )}
 
-      {withFigures && (
-        <section ref={figuresRef} lang={language} aria-label={t.accessibility?.statsSection}
-          className="vi-band va-stats" data-tone={bandFor('stats')}
-          style={{ backgroundColor: bg('stats'), color: fg('stats') }}>
+      {isSectionVisible('process') && (
+        <section className="vi-band va-process" data-tone={bandFor('process')}
+          style={{ backgroundColor: bg('process'), color: fg('process') }}>
           <div className="vi-wrap">
-            <dl className="vk-figures">
-              {metrics.map(({ number, label, formatted, percent, unit }) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd dir="ltr" aria-label={formatted + (unit ? ' ' + unit : '')}>
-                    <span data-count={number} data-percent={percent ? 'true' : 'false'}>{formatted}</span>
-                    {unit && <small>{unit}</small>}
-                  </dd>
-                </div>
+            <p className="vi-label">{cms('processLabel', p.processLabel)}</p>
+            <h2>{cms('processHeading', p.processHeading)}</h2>
+            <ol role="list">
+              {p.processSteps.map((label, i) => (
+                <li key={i}>
+                  <span aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                  {cms(`processStep${i + 1}`, label)}
+                </li>
               ))}
-            </dl>
+            </ol>
           </div>
         </section>
       )}
@@ -168,20 +164,22 @@ export default function ArchitecturePage() {
         </section>
       )}
 
-      {isSectionVisible('process') && (
-        <section className="vi-band va-process" data-tone={bandFor('process')}
-          style={{ backgroundColor: bg('process'), color: fg('process') }}>
+      {withFigures && (
+        <section ref={figuresRef} lang={language} aria-label={t.accessibility?.statsSection}
+          className="vi-band va-stats" data-tone={bandFor('stats')}
+          style={{ backgroundColor: bg('stats'), color: fg('stats') }}>
           <div className="vi-wrap">
-            <p className="vi-label">{cms('processLabel', p.processLabel)}</p>
-            <h2>{cms('processHeading', p.processHeading)}</h2>
-            <ol role="list">
-              {p.processSteps.map((label, i) => (
-                <li key={i}>
-                  <span aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                  {cms(`processStep${i + 1}`, label)}
-                </li>
+            <dl className="vk-figures">
+              {metrics.map(({ number, label, formatted, percent, unit }) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd dir="ltr" aria-label={formatted + (unit ? ' ' + unit : '')}>
+                    <span data-count={number} data-percent={percent ? 'true' : 'false'}>{formatted}</span>
+                    {unit && <small>{unit}</small>}
+                  </dd>
+                </div>
               ))}
-            </ol>
+            </dl>
           </div>
         </section>
       )}

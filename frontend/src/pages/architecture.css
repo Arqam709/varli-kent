@@ -43,9 +43,11 @@
 }
 .va-stats small { font: 450 .53em/1.15 system-ui, sans-serif; margin-inline-start: .3em; letter-spacing: 0; }
 
+.va-page .va-process.vi-band > .vi-wrap { padding-block: clamp(2rem, 3.6vw, 3.75rem); }
+.va-page .vi-services + .vi-last { border-top: 1px solid var(--vi-line); }
 .va-process ol {
   grid-template-columns: repeat(4,minmax(0,1fr));
-  margin-top: clamp(2rem, 4vw, 3.5rem);
+  margin-top: clamp(1.25rem, 2.4vw, 2.1rem);
 }
 .va-process li {
   line-height: 1.5;
@@ -67,8 +69,9 @@
 
 @media (max-width: 820px) {
   .va-page .va-cue { display: none }
-  .va-process ol { grid-template-columns: 1fr }
-  .va-process li { display: grid; grid-template-columns: 3.5rem 1fr; align-items: center; padding: .9rem 0 }
+  .va-process ol { grid-template-columns: 1fr; margin-top: 1rem }
+  .va-process li { display: grid; grid-template-columns: 3rem 1fr; align-items: center; padding: .65rem 0 }
+  .va-process li:last-child { padding-bottom: 0 }
   .va-process li + li { border-top: 1px solid var(--vi-line) }
   .va-process li span { margin: 0; font-size: 1.65rem }
   .va-process li span::after { display: none }

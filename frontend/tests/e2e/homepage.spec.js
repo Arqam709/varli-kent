@@ -184,17 +184,19 @@ test('platform and contact links keep their targets without emoji arrows', async
   await expect(page.locator('dialog.vk-home-quote')).toBeVisible()
 })
 
-test('architecture gallery and scope alternate without a statistics feed', async ({ page }) => {
+test('the dark design stages sit between the light architecture gallery and project scope', async ({ page }) => {
   const images = ['Marina 24', 'Villa', 'Daire'].map((title, index) =>
     ({ title, _id: String(index), url: '/images/architectureHero.webp' }))
   await page.route('**/api/showroom/architecture', route => route.fulfill({ json: { images } }))
   await page.goto('/architecture')
   const gallery = page.locator('#architecture-portfolio')
   await expect(gallery.locator('.vwg-card')).toHaveCount(3)
-  await expect(gallery).toHaveAttribute('data-tone', 'dark')
-  await expect(gallery.locator('.vwg')).toHaveAttribute('data-dark', 'true')
-  await expect(page.locator('#architecture-portfolio + .vi-services')).toHaveAttribute('data-tone', 'light')
-  await expect(page.locator('.va-process')).toHaveAttribute('data-tone', 'dark')
+  await expect(gallery).toHaveAttribute('data-tone', 'light')
+  await expect(gallery.locator('.vwg')).not.toHaveAttribute('data-dark', 'true')
+  const stages = page.locator('#architecture-portfolio + .va-process')
+  await expect(stages).toHaveAttribute('data-tone', 'dark')
+  await expect(stages.locator('li')).toHaveCount(4)
+  await expect(page.locator('.va-process + .vi-services')).toHaveAttribute('data-tone', 'light')
   await expect(page.locator('.va-page .vi-last')).toHaveAttribute('data-tone', 'light')
   await gallery.locator('.vwg-card').first().click()
   await expect(page.locator('dialog.vwg-modal')).toBeVisible()
