@@ -17,8 +17,34 @@ for (const [code, copy] of Object.entries(catalog)) {
   const aboutPage = visitorCodes.includes(code) && code !== 'ur'
     ? { ...copy.aboutPage, heroLabel: location, heroSubtext: summary }
     : copy.aboutPage
-  const hero = code === 'tr' ? { ...copy.hero, ctaSecondary: 'İlanları gör' } : copy.hero
-  catalog[code] = { ...copy, hero, aboutPage, ...siteDocuments(code, copy.privacyPolicy) }
+  catalog[code] = { ...copy, aboutPage, ...siteDocuments(code, copy.privacyPolicy) }
+}
+// Keep field names and saved filters identical across the public and admin UIs.
+const tr = catalog.tr
+const land = { coefficient: 'İmar katsayısı (emsal)' }
+const nearbyTransport = 'Yakındaki ulaşım seçenekleri'
+catalog.tr = {
+  ...tr,
+  hero: { ...tr.hero, ctaSecondary: 'İlanları gör' },
+  contactPage: {
+    ...tr.contactPage,
+    interestLabel: 'Hangi konuda bilgi almak istiyorsunuz?',
+    namePlaceholder: 'Adınız ve soyadınız',
+  },
+  propertiesPage: {
+    ...tr.propertiesPage, ...land, nearbyTransport, sectionTransport: nearbyTransport,
+    sectionWellness: 'Havuz, sauna ve diğer olanaklar',
+    floor: 'Kat bilgileri', floorNo: 'Bulunduğu kat', totalFloors: 'Kat sayısı',
+    grossArea: 'Brüt alan (m²)',
+  },
+  propertyDetails: {
+    ...tr.propertyDetails, ...land, nearbyTransport,
+    virtualTourAvailable: 'Bu ilan için sanal tur var. Randevu almak için danışmanla iletişime geçin.',
+  },
+  adminPages: {
+    ...tr.adminPages,
+    properties: { ...tr.adminPages.properties, ...land, sectionTransport: nearbyTransport },
+  },
 }
 export default catalog
 

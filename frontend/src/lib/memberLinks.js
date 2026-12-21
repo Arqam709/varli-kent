@@ -45,10 +45,26 @@ const roleTranslations = new Map([
   ['Real Estate Agent', { es: 'Agente inmobiliario', zh: '房地产经纪人', ja: '不動産仲介担当' }],
 ])
 
+// Match the exact English role and its original machine translation.
+// A changed title, manual translation or biography stays as supplied.
+const legacyRolesTr = new Map([
+  ['Owner', ['Sahibi', 'Şirket Sahibi']],
+  ['Renovation Expert', ['Yenileme Uzmanı', 'Tadilat ve Renovasyon Uzmanı']],
+  ['Renovation', ['Yenileme', 'Tadilat ve Renovasyon']],
+  ['Real Estate Agent', ['Emlakçı', 'Gayrimenkul Danışmanı']],
+])
+
 export function profileField(member, field, language, fallback = localizedText(member[field], language)) {
   const value = member[field]
   const source = editableText(value)
   if (field === 'role' && source.trim() === 'Varlı Kent') return ''
+  if (field === 'role' && language === 'tr' && value?.sourceLang === 'en' &&
+      value?.meta?.langs?.tr?.by !== 'manual') {
+    const pair = legacyRolesTr.get(source.trim())
+    if (pair && (!isUsable(value.tr) || value.tr.trim() === pair[0] || value.tr.trim() === source.trim())) {
+      return pair[1]
+    }
+  }
   if (field === 'role' && value?.sourceLang === 'en' && isUsable(value.en) &&
       (!isUsable(value[language]) || value[language].trim() === value.en.trim())) {
     const translation = roleTranslations.get(value.en.trim())?.[language]

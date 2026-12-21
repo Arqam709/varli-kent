@@ -63,3 +63,12 @@ test('known team roles use display translations only for missing or copied Engli
   assert.equal(profileField({ role: { sourceLang: 'en', en: 'Senior Architect' } }, 'role', 'es'), 'Arquitecto sénior')
   assert.equal(profileField({ role: { sourceLang: 'en', en: 'Custom role' } }, 'role', 'ja'), 'Custom role')
 })
+
+test('Turkish job labels recognize old machine wording and preserve office edits', () => {
+  const role = { sourceLang: 'en', en: 'Real Estate Agent', tr: 'Emlakçı' }
+  assert.equal(profileField({ role }, 'role', 'tr'), 'Gayrimenkul Danışmanı')
+  assert.equal(profileField({ role }, 'role', 'en'), 'Real Estate Agent')
+  assert.equal(profileField({ role: { ...role, tr: 'Portföy Yöneticisi' } }, 'role', 'tr'), 'Portföy Yöneticisi')
+  const manual = { ...role, meta: { langs: { tr: { by: 'manual' } } } }
+  assert.equal(profileField({ role: manual }, 'role', 'tr'), manual.tr)
+})
